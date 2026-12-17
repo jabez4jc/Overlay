@@ -133,8 +133,9 @@ function getAtemExportUrlForSession(sessionId) {
 function parsePinnedSessionList(value) {
   return String(value || '')
     .split(',')
-    .map(s => normalizeSessionId(s))
-    .filter(Boolean);
+    .map(s => s.trim())
+    .filter(Boolean) // drop blanks first: normalizeSessionId('') is 'default', which would pin it
+    .map(s => normalizeSessionId(s));
 }
 
 const atemPngPinnedSessions = new Set([
