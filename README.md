@@ -137,7 +137,7 @@ Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by
 The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP or FreeShow. It reads the live slide there and sends it to an Overlay server anywhere on the internet. It connects out over HTTPS, so no port forwarding or firewall change is needed, and server-side following (`LYRICS_INTEGRATION`) can stay off.
 
 1. In Overlay, open the Lyrics tab, set **Lyrics app** to **Lyrics Bridge app**, and press **Create bridge key**. Copy the key: it is shown only once.
-2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest) and run it. Set up OpenLP or FreeShow as above (Remote plugin, or API on).
+2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest). On Windows, run `overlay-lyrics-bridge-setup-windows-x64.exe`: it installs for your user (no administrator rights), adds Start menu shortcuts (including **Set up Overlay Lyrics Bridge again**), an optional desktop shortcut, an optional start-at-sign-in shortcut, and an uninstaller in **Settings → Apps**. On macOS or Linux, run the downloaded file. Set up OpenLP or FreeShow as above (Remote plugin, or API on).
 3. The bridge asks for the Overlay address (default `https://overlay.simplifyed.in`), the bridge key, the lyrics app, and that app's address and ports. It saves them in `.overlay-lyrics-bridge.json` in your home folder; run it with `--setup` to change them.
 4. The Lyrics tab shows **Bridge app: online · FreeShow connected** (or OpenLP). Press **Follow Lyrics Bridge** (Take to Air) to put the live slide on air; **CLEAR** stops.
 
@@ -146,7 +146,7 @@ The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP or 
 - **Keep keys across deploys:** keys live in `SESSION_DATA_DIR`, so mount it on persistent storage (as for saved sessions) or keys must be recreated after each redeploy.
 - **Unsigned builds:** the downloads are not code-signed. On Windows, choose **More info → Run anyway** in SmartScreen. On macOS, run `chmod +x` on the file, then right-click it and choose **Open** (or allow it in **System Settings → Privacy & Security**).
 - **Run from source** instead (Node.js 22+): `node companion/overlay-lyrics-bridge.js`.
-- **Build:** `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions and publishes them as a release.
+- **Build:** `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions, packages the Windows installer (`companion/windows-installer.iss`, Inno Setup) and tests a silent install and uninstall, then publishes them as a release.
 
 ## Styling System
 

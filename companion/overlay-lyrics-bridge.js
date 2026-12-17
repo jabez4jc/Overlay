@@ -12,7 +12,7 @@ const readline = require('node:readline/promises');
 const openlp = require('../lib/openlp');
 const freeshow = require('../lib/freeshow');
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;

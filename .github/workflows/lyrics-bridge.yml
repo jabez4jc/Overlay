@@ -38,6 +38,37 @@ jobs:
       - name: Smoke-test the executable
         shell: bash
         run: test "$(./dist/${{ matrix.file }} --version)" = "$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")"
+      - name: Build the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $version = node -p "require('./companion/overlay-lyrics-bridge').VERSION"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" companion\windows-installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Test the Windows installer (silent install, run, uninstall)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Start-Process dist\overlay-lyrics-bridge-setup-windows-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/TASKS=desktopicon' -Wait -PassThru
+          if ($setup.ExitCode) { throw "installer exited $($setup.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\Overlay Lyrics Bridge"
+          $installed = & "$app\overlay-lyrics-bridge.exe" --version
+          $expected = node -p "require('./companion/overlay-lyrics-bridge').VERSION"
+          if ($installed -ne $expected) { throw "installed app reports '$installed', expected '$expected'" }
+          $startMenu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Overlay Lyrics Bridge\Overlay Lyrics Bridge.lnk"
+          if (-not (Test-Path $startMenu)) { throw 'Start menu shortcut missing' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Overlay Lyrics Bridge.lnk")) { throw 'Desktop shortcut missing' }
+          $uninstall = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode) { throw "uninstaller exited $($uninstall.ExitCode)" }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$app\overlay-lyrics-bridge.exe") { throw 'app still present after uninstall' }
+          Write-Host "Installer OK: installed $installed, shortcuts created, uninstalled cleanly"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: overlay-lyrics-bridge-setup-windows-x64
+          path: dist/overlay-lyrics-bridge-setup-windows-x64.exe
       - shell: bash
         run: mv "dist/${{ matrix.file }}" "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
@@ -61,4 +92,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
             --title "Overlay Lyrics Bridge ${GITHUB_REF_NAME#bridge-v}" \
-            --notes "Run it on the computer with OpenLP or FreeShow, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app), and choose the app. These builds are not code-signed: see the README for how to open them on Windows and macOS."
+            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). macOS and Linux: download the file for your computer and run it. On first run, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app) and choose OpenLP or FreeShow. These builds are not code-signed: see the README for how to open them on Windows and macOS."
