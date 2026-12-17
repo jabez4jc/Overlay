@@ -54,7 +54,6 @@ const OVERLAY_STYLE_OPTIONS = [
   ['frosted', 'Frosted glass'],
   ['inline-duo', 'Inline duo'],
   ['inline-chip', 'Inline chip'],
-  ['inline-glass', 'Inline glass'],
 ];
 
 function syncOverlayStylePicker() {
@@ -744,7 +743,8 @@ function hexToRgba(hex, alpha) {
 }
 
 
-const INLINE_LOWER_THIRD_STYLES = new Set(['inline-duo', 'inline-chip', 'inline-glass']);
+const INLINE_LOWER_THIRD_STYLES = new Set(['inline-duo', 'inline-chip']);
+const SCRIPTURE_LOWER_THIRD_STYLES = new Set(['scripture', 'scripture-panel']);
 const DIRECTIONAL_LOWER_THIRD_STYLES = new Set([
   'classic',
   'gradient',
@@ -754,7 +754,6 @@ const DIRECTIONAL_LOWER_THIRD_STYLES = new Set([
   'frosted',
   'inline-duo',
   'inline-chip',
-  'inline-glass',
 ]);
 const LOWER_THIRD_BACKGROUND_MODE = Object.freeze({
   classic: 'custom-solid',
@@ -766,10 +765,9 @@ const LOWER_THIRD_BACKGROUND_MODE = Object.freeze({
   'scripture-panel': 'custom-solid',
   solid: 'style-defined',
   split: 'custom-solid',
-  frosted: 'custom-solid',
+  frosted: 'style-defined',
   'inline-duo': 'custom-solid',
   'inline-chip': 'custom-solid',
-  'inline-glass': 'custom-gradient',
 });
 
 function getLowerThirdBackgroundMode(style) {
@@ -811,6 +809,8 @@ function applyStyleAwareLowerThirdBackground(ltTextEl, settings) {
   // style-defined: preserve CSS-defined background for the selected style.
 }
 
+// Text Effects shadow and stroke apply only when switched on; when off, the
+// selected Overlay Style keeps its own text treatment (outline, halo, none).
 function applyLineEffectToEl(el, effect) {
   if (!el || !effect) return;
   el.style.fontWeight = String(effect.fontWeight || '');
@@ -824,15 +824,16 @@ function applyLineEffectToEl(el, effect) {
   const x = Math.cos(angle) * depth;
   const y = Math.sin(angle) * depth;
   const shadowColor = hexToRgba(effect.shadowColor, opacity);
-  el.style.textShadow = (shadowEnabled && (depth > 0 || blur > 0))
-    ? `${x.toFixed(1)}px ${y.toFixed(1)}px ${blur.toFixed(1)}px ${shadowColor}`
-    : 'none';
+  el.style.textShadow = !shadowEnabled ? ''
+    : (depth > 0 || blur > 0)
+      ? `${x.toFixed(1)}px ${y.toFixed(1)}px ${blur.toFixed(1)}px ${shadowColor}`
+      : 'none';
 
   const strokeEnabled = !!effect.strokeEnabled;
   const strokeWidth = Math.max(0, parseFloat(effect.strokeWidth) || 0);
   el.style.webkitTextStroke = (strokeEnabled && strokeWidth > 0)
     ? `${strokeWidth.toFixed(1)}px ${effect.strokeColor || '#000000'}`
-    : '0px transparent';
+    : '';
 }
 
 function applyLineTextEffects(line1El, line2El, settings) {
@@ -1079,7 +1080,7 @@ function applyModeDependentSettingsToUi(mode) {
 
   if (saved.style) {
     const el = document.getElementById('style-select');
-    if (el) el.value = saved.style;
+    if (el) el.value = saved.style === 'inline-glass' ? 'inline-duo' : saved.style; // Inline glass was merged into Inline duo
   }
   if (saved.accentColor) {
     const el = document.getElementById('accent-color');
@@ -2074,8 +2075,10 @@ function applyLowerThirdVisualSettings(ltEl, ltTextEl, line2El, settings) {
 
   if (line2El) {
     const inlineStyle = isInlineLowerThirdStyle(settings.style || 'gradient');
-    const multiline = !!settings.line2Multiline && !inlineStyle;
-    const maxLines = Math.max(1, Math.min(6, parseInt(settings.line2MaxLines || 2, 10)));
+    // Scripture styles always wrap (up to 6 lines, or Max Lines when Multiline is on).
+    const scriptureStyle = SCRIPTURE_LOWER_THIRD_STYLES.has(settings.style);
+    const multiline = (!!settings.line2Multiline || scriptureStyle) && !inlineStyle;
+    const maxLines = settings.line2Multiline ? Math.max(1, Math.min(6, parseInt(settings.line2MaxLines || 2, 10))) : 6;
     const hasLine2 = !!(line2El.textContent || '').trim();
 
     line2El.style.whiteSpace = multiline ? 'normal' : 'nowrap';

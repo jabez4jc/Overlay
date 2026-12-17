@@ -303,22 +303,25 @@ body.chroma-transparent { background: transparent !important; }
 .style-minimal .lt-accent   { display: none; }
 .style-minimal .lt-line1    { color: #fff; text-shadow: 0 0 28px rgba(0,0,0,1), 0 0 14px rgba(0,0,0,1), 0 2px 8px rgba(0,0,0,1); }
 .style-minimal .lt-line2    { color: rgba(255,255,255,.9);  text-shadow: 0 0 22px rgba(0,0,0,1), 0 0 10px rgba(0,0,0,1); }
-.style-minimal.lower-third { box-shadow: none; }
+.style-accent.lower-third,
+.style-minimal.lower-third { box-shadow: none; border-color: transparent; }
 
 /* ── Style: outline text ──────────────────────────────────────────────────── */
 .style-outline .lt-text     { background: transparent; }
 .style-outline .lt-accent   { display: none; }
 .style-outline .lt-line1    {
   color: #fff;
-  -webkit-text-stroke: 2px rgba(0,0,0,.95);
+  -webkit-text-stroke: 4px rgba(0,0,0,.95);
+  paint-order: stroke fill; /* stroke outside the letters, not over them */
   text-shadow: 0 0 22px rgba(0,0,0,1), 0 0 10px rgba(0,0,0,.9);
 }
 .style-outline .lt-line2    {
   color: rgba(255,255,255,.9);
-  -webkit-text-stroke: 1.5px rgba(0,0,0,.95);
+  -webkit-text-stroke: 3px rgba(0,0,0,.95);
+  paint-order: stroke fill;
   text-shadow: 0 0 16px rgba(0,0,0,1);
 }
-.style-outline.lower-third { box-shadow: none; }
+.style-outline.lower-third { box-shadow: none; border-color: transparent; }
 
 /* ── Style: gradient fade (dark left → transparent right) ─────────────────── */
 .style-gradient .lt-text {
@@ -499,7 +502,6 @@ body.chroma-transparent { background: transparent !important; }
 .style-inline-duo .lt-line2 {
   flex: 1 1 auto;
   white-space: nowrap;
-  font-size: 0.86em;
   opacity: .9;
 }
 .style-inline-duo .lt-line2::before {
@@ -525,7 +527,7 @@ body.chroma-transparent { background: transparent !important; }
 .style-inline-chip .lt-line2 {
   flex: 0 1 auto;
   white-space: nowrap;
-  font-size: 0.76em;
+  font-size: calc(clamp(18px, 2.6vw, 34px) * .8);
   letter-spacing: .04em;
   text-transform: uppercase;
   background: rgba(255,255,255,.20);
@@ -534,54 +536,29 @@ body.chroma-transparent { background: transparent !important; }
   padding: .28em .74em;
 }
 
-/* ── Style: inline glass (soft one-line gradient) ─────────────────────────── */
-.style-inline-glass.lower-third { box-shadow: 0 4px 18px rgba(0,0,0,.45); }
-.style-inline-glass .lt-text {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 14px;
-  white-space: nowrap;
-  border: 1px solid rgba(255,255,255,.18);
-}
-.style-inline-glass .lt-line1 {
-  flex: 0 1 auto;
-  white-space: nowrap;
-}
-.style-inline-glass .lt-line2 {
-  flex: 1 1 auto;
-  white-space: nowrap;
-  font-size: .84em;
-  opacity: .92;
-}
-.style-inline-glass .lt-line2::before {
-  content: '—';
-  margin-right: 10px;
-  color: var(--accent-color);
-  opacity: .9;
-}
+/* Inline styles: line 1 keeps its width (up to 65%); a long line 2 truncates instead. */
+.style-inline-duo .lt-text > .lt-line1,
+.style-inline-chip .lt-text > .lt-line1 { flex-shrink: 0; max-width: 65%; }
+.style-inline-duo .lt-text > .lt-line2,
+.style-inline-chip .lt-text > .lt-line2 { min-width: 0; }
 
 .style-inline-duo.dir-rtl .lt-text,
-.style-inline-chip.dir-rtl .lt-text,
-.style-inline-glass.dir-rtl .lt-text {
+.style-inline-chip.dir-rtl .lt-text {
   flex-direction: row-reverse;
 }
 
 .style-inline-duo .lt-text.align-left,
-.style-inline-chip .lt-text.align-left,
-.style-inline-glass .lt-text.align-left {
+.style-inline-chip .lt-text.align-left {
   justify-content: flex-start;
 }
 
 .style-inline-duo .lt-text.align-center,
-.style-inline-chip .lt-text.align-center,
-.style-inline-glass .lt-text.align-center {
+.style-inline-chip .lt-text.align-center {
   justify-content: center;
 }
 
 .style-inline-duo .lt-text.align-right,
-.style-inline-chip .lt-text.align-right,
-.style-inline-glass .lt-text.align-right {
+.style-inline-chip .lt-text.align-right {
   justify-content: flex-end;
 }
 
@@ -592,11 +569,7 @@ body.chroma-transparent { background: transparent !important; }
 .style-inline-chip .lt-text.align-center .lt-line1,
 .style-inline-chip .lt-text.align-center .lt-line2,
 .style-inline-chip .lt-text.align-right .lt-line1,
-.style-inline-chip .lt-text.align-right .lt-line2,
-.style-inline-glass .lt-text.align-center .lt-line1,
-.style-inline-glass .lt-text.align-center .lt-line2,
-.style-inline-glass .lt-text.align-right .lt-line1,
-.style-inline-glass .lt-text.align-right .lt-line2 {
+.style-inline-chip .lt-text.align-right .lt-line2 {
   flex: 0 1 auto;
 }
 .style-frosted .lt-text {

@@ -77,7 +77,8 @@ function hexToRgba(hex, alpha) {
 }
 
 
-const INLINE_LOWER_THIRD_STYLES = new Set(['inline-duo', 'inline-chip', 'inline-glass']);
+const INLINE_LOWER_THIRD_STYLES = new Set(['inline-duo', 'inline-chip']);
+const SCRIPTURE_LOWER_THIRD_STYLES = new Set(['scripture', 'scripture-panel']);
 const DIRECTIONAL_LOWER_THIRD_STYLES = new Set([
   'classic',
   'gradient',
@@ -87,13 +88,12 @@ const DIRECTIONAL_LOWER_THIRD_STYLES = new Set([
   'frosted',
   'inline-duo',
   'inline-chip',
-  'inline-glass',
 ]);
 const LOWER_THIRD_STYLE_CLASSNAMES = [
   'style-classic', 'style-accent', 'style-minimal', 'style-outline',
   'style-gradient', 'style-scripture', 'style-scripture-panel',
   'style-solid', 'style-split', 'style-frosted',
-  'style-inline-duo', 'style-inline-chip', 'style-inline-glass',
+  'style-inline-duo', 'style-inline-chip',
 ];
 const LOWER_THIRD_BACKGROUND_MODE = Object.freeze({
   classic: 'custom-solid',
@@ -105,10 +105,9 @@ const LOWER_THIRD_BACKGROUND_MODE = Object.freeze({
   'scripture-panel': 'custom-solid',
   solid: 'style-defined',
   split: 'custom-solid',
-  frosted: 'custom-solid',
+  frosted: 'style-defined',
   'inline-duo': 'custom-solid',
   'inline-chip': 'custom-solid',
-  'inline-glass': 'custom-gradient',
 });
 
 function getLowerThirdBackgroundMode(style) {
@@ -154,6 +153,8 @@ function getLineTextEffect(s, key) {
   return { ...DEFAULT_TEXT_EFFECTS[key], ...(s?.textEffects?.[key] || {}) };
 }
 
+// Text Effects shadow and stroke apply only when switched on; when off, the
+// selected Overlay Style keeps its own text treatment (outline, halo, none).
 function applyLineEffectToEl(el, effect) {
   if (!el || !effect) return;
   el.style.fontWeight = String(effect.fontWeight || '');
@@ -166,13 +167,14 @@ function applyLineEffectToEl(el, effect) {
   const x = Math.cos(angle) * depth;
   const y = Math.sin(angle) * depth;
   const shadowColor = hexToRgba(effect.shadowColor, opacity);
-  el.style.textShadow = (depth > 0 || blur > 0)
-    ? `${x.toFixed(1)}px ${y.toFixed(1)}px ${blur.toFixed(1)}px ${shadowColor}`
-    : 'none';
+  el.style.textShadow = effect.shadowEnabled === false ? ''
+    : (depth > 0 || blur > 0)
+      ? `${x.toFixed(1)}px ${y.toFixed(1)}px ${blur.toFixed(1)}px ${shadowColor}`
+      : 'none';
   const strokeWidth = Math.max(0, parseFloat(effect.strokeWidth) || 0);
-  el.style.webkitTextStroke = strokeWidth > 0
+  el.style.webkitTextStroke = (effect.strokeEnabled !== false && strokeWidth > 0)
     ? `${strokeWidth.toFixed(1)}px ${effect.strokeColor || '#000000'}`
-    : '0px transparent';
+    : '';
 }
 
 function applyLineTextEffects(s) {
@@ -517,6 +519,7 @@ function applyWrapPosition(wrapEl, s) {
 function applySettings(s) {
   if (!s) return;
   s = hydrateMediaSettings(s);
+  if (s.style === 'inline-glass') s = { ...s, style: 'inline-duo' }; // Inline glass was merged into Inline duo
   currentSettings = s;
 
   // ── Chroma key / transparent background ───────────────────────────────────
@@ -594,8 +597,10 @@ function applySettings(s) {
   }
   if (ltLine2) {
     const inlineStyle = isInlineLowerThirdStyle(s.style || 'gradient');
-    const multiline = !!s.line2Multiline && !inlineStyle;
-    const maxLines = Math.max(1, Math.min(6, parseInt(s.line2MaxLines || 2, 10)));
+    // Scripture styles always wrap (up to 6 lines, or Max Lines when Multiline is on).
+    const scriptureStyle = SCRIPTURE_LOWER_THIRD_STYLES.has(s.style);
+    const multiline = (!!s.line2Multiline || scriptureStyle) && !inlineStyle;
+    const maxLines = s.line2Multiline ? Math.max(1, Math.min(6, parseInt(s.line2MaxLines || 2, 10))) : 6;
     const hasLine2 = !!(ltLine2.textContent || '').trim();
     ltLine2.style.whiteSpace = multiline ? 'normal' : 'nowrap';
     ltLine2.style.overflow = 'hidden';

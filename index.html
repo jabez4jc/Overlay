@@ -760,7 +760,7 @@
                   <div class="sg-divider">Style &amp; Appearance</div>
                   <div class="overlay-style-section">
                     <div class="overlay-style-heading">
-                      <span class="setting-label" id="overlay-style-label">Overlay Styles · 13</span>
+                      <span class="setting-label" id="overlay-style-label">Overlay Styles · 12</span>
                       <span class="overlay-style-scope">PVW → PGM → Output</span>
                     </div>
                     <div class="overlay-style-grid" id="overlay-style-picker" role="radiogroup" aria-labelledby="overlay-style-label"></div>
@@ -777,7 +777,6 @@
                       <option value="frosted">Frosted glass</option>
                       <option value="inline-duo">Inline Duo — one-line modern</option>
                       <option value="inline-chip">Inline Chip — highlighted line 2</option>
-                      <option value="inline-glass">Inline Glass — soft gradient</option>
                     </select>
                   </div>
                   <div class="sg-3col">
@@ -1356,6 +1355,7 @@
             <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>OpenLP</h4><ol><li>In OpenLP, enable the <strong>Remote</strong> plugin (ports 4316 and 4317).</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to OpenLP.</li><li>Enter the OpenLP computer's IP address (<strong>127.0.0.1</strong> on the same computer).</li><li>Press <strong>Follow OpenLP</strong>. Blanking OpenLP, or showing an image or presentation, clears the lower third. CLEAR stops following.</li></ol></article>
           </div>
           <p class="guide-note"><strong>Network:</strong> the Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as FreeShow or OpenLP. If Overlay is on the internet, use the <strong>Lyrics Bridge app</strong> instead: set Lyrics app to Lyrics Bridge app, press <strong>Create bridge key</strong>, run the bridge (<a href="https://github.com/jabez4jc/Overlay/releases/latest" target="_blank" rel="noopener">download</a>) on the FreeShow or OpenLP computer, paste the key into its window and press <strong>Save and connect</strong>, then press <strong>Follow Lyrics Bridge</strong>.</p>
+          <p class="guide-note"><strong>Bridge on another computer:</strong> the bridge can run on a different computer from FreeShow or OpenLP, even on another subnet. In its window, enter the lyrics computer's IP address (a fixed IP works best; <code>.local</code> names usually fail across subnets). That computer must accept connections on TCP <code>4316</code> and <code>4317</code> (OpenLP) or <code>5506</code> (FreeShow): allow the app through its firewall, and between subnets or VLANs make sure the router passes those ports (guest or client-isolated Wi-Fi usually blocks them). To test, open <code>http://&lt;ip&gt;:4316</code> in a browser on the bridge computer for OpenLP; the bridge window shows the lyrics app as connected when it works. This local link is not encrypted, so keep both computers on a trusted network. Running the bridge on the lyrics computer itself avoids all of this.</p>
         </section>
 
         <section class="guide-section" id="guide-air">
