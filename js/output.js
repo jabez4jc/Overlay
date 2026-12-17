@@ -186,6 +186,7 @@ function applyLineTextEffects(s) {
     const base = parseFloat(getComputedStyle(ltLine1).fontSize) || 28;
     const scale = Math.max(0.3, parseFloat(l1.fontScale) || 1);
     ltLine1.style.fontSize = `${(base * scale).toFixed(1)}px`;
+    ltLine1.dataset.styleSize = (base * scale).toFixed(1); // the operator's size; text fitting starts here
   }
   if (ltLine2) {
     ltLine2.style.fontSize = '';
@@ -326,8 +327,29 @@ function applyCustomTextLayout(data) {
 function fitCustomTextToBox(data) {
   if (!ltLine1 || !ltText || data?.type !== 'custom') return;
   const lineCount = Math.max(1, Math.min(6, parseInt(data?.customInputLineCount || data?.customLines || 1, 10)));
-  ltLine1.style.fontSize = ''; // measure from the style's size, so refits don't drift
-  const currentSize = parseFloat(getComputedStyle(ltLine1).fontSize) || 28;
+  // Start from the operator's size (Line 1 text size), not the last fit, so refits don't drift.
+  let currentSize = parseFloat(ltLine1.dataset.styleSize);
+  if (!currentSize) {
+    ltLine1.style.fontSize = '';
+    currentSize = parseFloat(getComputedStyle(ltLine1).fontSize) || 28;
+  }
+  ltLine1.style.fontSize = `${currentSize}px`;
+  ltLine1.style.lineHeight = '1.15';
+
+  // Lyrics keep one size from slide to slide: long lines wrap and the bar grows. They shrink
+  // only if a fixed bar height (Settings) cannot hold the slide.
+  if (data.source) {
+    if (ltText.scrollHeight <= ltText.clientHeight + 1) return;
+    let low = 10, high = currentSize;
+    for (let i = 0; i < 12; i += 1) {
+      const mid = (low + high) / 2;
+      ltLine1.style.fontSize = `${mid}px`;
+      if (ltText.scrollHeight <= ltText.clientHeight + 1) low = mid; else high = mid;
+    }
+    ltLine1.style.fontSize = `${low}px`;
+    return;
+  }
+
   const availableWidth = Math.max(1, ltText.clientWidth);
   const availableHeight = Math.max(1, ltText.clientHeight);
   const maxSizeByHeight = availableHeight / Math.max(1, lineCount * 1.15);

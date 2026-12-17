@@ -1869,7 +1869,7 @@ function buildOverlayData() {
   if (currentMode === 'lyrics') {
     const text = openLpStatus.text || `Lyrics from ${lyricsSourceName()}\nappear here`;
     const lines = Math.min(6, text.split('\n').length);
-    return { type: 'custom', line1: text, line2: '', customLines: lines, customInputLineCount: lines };
+    return { type: 'custom', source: 'preview', line1: text, line2: '', customLines: lines, customInputLineCount: lines };
   }
   if (currentMode === 'ticker') {
     // Ticker mode — return a placeholder for preview only
@@ -2106,6 +2106,19 @@ function fitCustomTextToBox(line1El, textContainerEl, data, settings) {
   if (!line1El || !textContainerEl || data?.type !== 'custom') return;
   const lineCount = Math.max(1, Math.min(6, parseInt(data?.customInputLineCount || data?.customLines || 1, 10)));
   const currentSize = parseFloat(getComputedStyle(line1El).fontSize) || 20;
+  // Lyrics keep one size from slide to slide (as on the output); shrink only if a fixed bar height overflows.
+  if (data.source) {
+    line1El.style.lineHeight = '1.15';
+    if (textContainerEl.scrollHeight <= textContainerEl.clientHeight + 1) return;
+    let low = 8, high = currentSize;
+    for (let i = 0; i < 12; i += 1) {
+      const mid = (low + high) / 2;
+      line1El.style.fontSize = `${mid}px`;
+      if (textContainerEl.scrollHeight <= textContainerEl.clientHeight + 1) low = mid; else high = mid;
+    }
+    line1El.style.fontSize = `${low}px`;
+    return;
+  }
   const availableWidth = Math.max(1, textContainerEl.clientWidth);
   const availableHeight = Math.max(1, textContainerEl.clientHeight);
   const maxSizeByHeight = availableHeight / Math.max(1, lineCount * 1.15);
@@ -2360,7 +2373,8 @@ function updatePreview() {
   lt.className = 'lower-third';
   lt.classList.add('style-' + settings.style);
   lt.classList.toggle('type-custom', data.type === 'custom');
-  applyMonitorTextFit(lt, previewViewport, settings, data.type === 'custom' ? data.line1 : (data.line2 || ''));
+  // Lyrics keep one size from slide to slide (no shrinking for longer slides), as on the output.
+  applyMonitorTextFit(lt, previewViewport, settings, currentMode === 'lyrics' ? '' : data.type === 'custom' ? data.line1 : (data.line2 || ''));
 
   const accent = lt.querySelector('.lt-accent');
   if (accent) accent.style.background = settings.accentColor;
@@ -3334,7 +3348,7 @@ function updateProgramMonitor() {
         pgmLt.classList.toggle('logo-pos-right', s?.logoPosition === 'right');
         pgmLt.classList.toggle('logo-pos-left', s?.logoPosition !== 'right');
       }
-      applyMonitorTextFit(pgmLt, pgmViewport, s || {}, programOverlayData.type === 'custom' ? programOverlayData.line1 : (programOverlayData.line2 || ''));
+      applyMonitorTextFit(pgmLt, pgmViewport, s || {}, programOverlayData.source ? '' : programOverlayData.type === 'custom' ? programOverlayData.line1 : (programOverlayData.line2 || ''));
       if (pgmAccent) pgmAccent.style.background  = s?.accentColor || '#C8A951';
       if (pgmLtText) {
         pgmLtText.style.fontFamily = resolvedFontFamily(s?.line1Font || s?.font);
