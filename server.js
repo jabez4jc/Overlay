@@ -28,6 +28,7 @@ const cheerio = require('cheerio');
 const { PNG } = require('pngjs');
 const openlp = require('./lib/openlp');
 const freeshow = require('./lib/freeshow');
+const { createBridgeKeyStore } = require('./lib/bridge-keys');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
@@ -47,7 +48,7 @@ const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
   : path.join(ROOT, 'data', 'sessions');
 const ALLOWED_WS_ACTIONS = new Set([
   'settings', 'session-settings-save', 'session-presets-save', 'show', 'clear', 'show-ticker', 'clear-ticker',
-  'show-media', 'clear-media', 'media-window', 'openlp-config',
+  'show-media', 'clear-media', 'media-window', 'openlp-config', 'bridge-key',
   'atem-export-config', 'atem-export-status', 'atem-export-refresh',
 ]);
 
@@ -695,7 +696,113 @@ function getOpenLpStatusMessage(sessionId, error = '') {
     error: error || entry?.status.error || '',
     text: entry?.status.text || '',
     config: entry ? { ...entry.config, password: undefined } : null, // never echo the API password
+    bridge: getBridgeStatus(sessionId),
   });
+}
+
+// ── Overlay Lyrics Bridge (companion app pushing OpenLP/FreeShow lyrics over the internet) ──
+// The app connects with role=bridge and authenticates with a bridge key (not the Session ID).
+// It may only report the lyrics app's state; lyrics reach outputs only while a control follows 'bridge'.
+const bridgeKeys = createBridgeKeyStore(path.join(SESSION_DATA_DIR, 'bridge-keys.store'));
+const bridges = new Map(); // sessionId -> { ws, source, connected, error, text }
+const BRIDGE_AUTH_TIMEOUT_MS = 5000;
+const BRIDGE_MAX_MESSAGE_BYTES = 16 * 1024;
+const BRIDGE_OFFLINE_ERROR = 'Lyrics Bridge app is offline — waiting for it to connect.';
+
+function getBridgeStatus(sessionId) {
+  const bridge = bridges.get(sessionId);
+  return {
+    keySet: bridgeKeys.hasKey(sessionId),
+    online: !!bridge,
+    source: bridge?.source || '',
+    appConnected: !!bridge?.connected,
+    error: bridge?.error || '',
+  };
+}
+
+function bridgeFollowStatus(sessionId) {
+  const bridge = bridges.get(sessionId);
+  if (!bridge) return { connected: false, error: BRIDGE_OFFLINE_ERROR };
+  return { connected: bridge.connected, error: bridge.error };
+}
+
+function startBridgeFollow(sessionId) {
+  stopOpenLp(sessionId, false);
+  const text = bridges.get(sessionId)?.text || '';
+  const entry = { config: { source: 'bridge' }, status: { ...bridgeFollowStatus(sessionId), text }, follower: { stop() {} } };
+  openLpFollowers.set(sessionId, entry);
+  if (text) pushLyrics(sessionId, text, 'bridge');
+  broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+}
+
+// Called whenever the bridge's state changes (or it connects/disconnects).
+function onBridgeUpdate(sessionId) {
+  const entry = openLpFollowers.get(sessionId);
+  if (entry && entry.config.source === 'bridge') {
+    Object.assign(entry.status, bridgeFollowStatus(sessionId));
+    const bridge = bridges.get(sessionId);
+    if (bridge && bridge.text !== entry.status.text) {
+      entry.status.text = bridge.text;
+      pushLyrics(sessionId, bridge.text, 'bridge');
+    }
+  }
+  broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+}
+
+function closeBridge(sessionId, code, reason) {
+  const bridge = bridges.get(sessionId);
+  if (!bridge) return;
+  bridges.delete(sessionId);
+  try { bridge.ws.close(code, reason); } catch (_) {}
+  onBridgeUpdate(sessionId);
+}
+
+function handleBridgeConnection(ws) {
+  let sessionId = null;
+  const authTimer = setTimeout(() => ws.close(4001, 'Bridge key required'), BRIDGE_AUTH_TIMEOUT_MS);
+
+  ws.on('message', (raw) => {
+    if (raw.length > BRIDGE_MAX_MESSAGE_BYTES) return;
+    let msg;
+    try { msg = JSON.parse(raw); } catch (_) { return; }
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
+
+    if (!sessionId) {
+      if (msg.action !== 'bridge-hello') return;
+      const found = bridgeKeys.lookup(msg.key);
+      clearTimeout(authTimer);
+      if (!found) {
+        ws.close(4001, 'Invalid bridge key');
+        return;
+      }
+      sessionId = found;
+      if (bridges.has(sessionId)) closeBridge(sessionId, 4002, 'Another Lyrics Bridge connected for this session');
+      bridges.set(sessionId, { ws, source: '', connected: false, error: '', text: '' });
+      console.log(`  [WS+] bridge   session=${sessionId}`);
+      try { ws.send(JSON.stringify({ action: 'bridge-welcome' })); } catch (_) {}
+      onBridgeUpdate(sessionId);
+      return;
+    }
+
+    const bridge = bridges.get(sessionId);
+    if (!bridge || bridge.ws !== ws || msg.action !== 'bridge-state') return;
+    bridge.source = msg.source === 'freeshow' ? 'freeshow' : 'openlp';
+    bridge.connected = !!msg.connected;
+    bridge.error = String(msg.error || '').slice(0, 300);
+    bridge.text = freeshow.cleanText(String(msg.text || '').slice(0, 4000));
+    onBridgeUpdate(sessionId);
+  });
+
+  const onGone = () => {
+    clearTimeout(authTimer);
+    if (sessionId && bridges.get(sessionId)?.ws === ws) {
+      bridges.delete(sessionId);
+      console.log(`  [WS-] bridge   session=${sessionId}`);
+      onBridgeUpdate(sessionId);
+    }
+  };
+  ws.on('close', onGone);
+  ws.on('error', onGone);
 }
 
 function pushLyrics(sessionId, text, source) {
@@ -802,6 +909,11 @@ wss.on('connection', (ws, req) => {
   const rawSessionId = params.get('session') || 'default';
   const sessionId = normalizeSessionId(rawSessionId);
   const role      = params.get('role') || 'unknown';
+
+  if (role === 'bridge') {
+    handleBridgeConnection(ws);
+    return;
+  }
 
   if (!isValidSessionId(rawSessionId) || (role !== 'control' && role !== 'output')) {
     ws.close(1008, 'Invalid connection parameters');
@@ -970,10 +1082,27 @@ wss.on('connection', (ws, req) => {
         // Rebuilt from validated numbers so only these fields reach outputs and late joiners.
         raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h) } });
         state.mediaWindow = raw;
+      } else if (msg.action === 'bridge-key') {
+        if (msg.op === 'generate') {
+          const key = bridgeKeys.generate(sessionId);
+          closeBridge(sessionId, 4001, 'Bridge key replaced');
+          // The key goes only to the control that asked, once; it is never relayed or stored in plain text.
+          try { ws.send(JSON.stringify({ action: 'bridge-key', key })); } catch (_) {}
+        } else if (msg.op === 'revoke') {
+          bridgeKeys.revoke(sessionId);
+          closeBridge(sessionId, 4001, 'Bridge key revoked');
+        }
+        broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+        return;
       } else if (msg.action === 'openlp-config') {
         if (!msg.follow) {
           stopOpenLp(sessionId, true);
           broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+          return;
+        }
+        if (msg.source === 'bridge') {
+          // The church's bridge app connects out to us, so this works even with server-side following off.
+          startBridgeFollow(sessionId);
           return;
         }
         const sourceId = msg.source === 'freeshow' ? 'freeshow' : 'openlp';

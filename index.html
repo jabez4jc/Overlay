@@ -407,9 +407,10 @@
           <select id="lyrics-source" onchange="onOpenLpConfigChange()">
             <option value="openlp">OpenLP</option>
             <option value="freeshow">FreeShow</option>
+            <option value="bridge">Lyrics Bridge app (OpenLP or FreeShow over the internet)</option>
           </select>
         </div>
-        <div class="field-group">
+        <div class="field-group" data-lyrics-source="openlp freeshow">
           <label for="openlp-host">Computer running it (host name or IP)</label>
           <input type="text" id="openlp-host" value="127.0.0.1" autocomplete="off" spellcheck="false" onchange="onOpenLpConfigChange()" />
         </div>
@@ -417,11 +418,22 @@
         <div class="field-group" data-lyrics-source="openlp"><label for="openlp-ws-port">WebSocket port</label><input type="number" id="openlp-ws-port" min="1" max="65535" value="4317" onchange="onOpenLpConfigChange()" /></div>
         <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-port">REST API port</label><input type="number" id="freeshow-port" min="1" max="65535" value="5506" onchange="onOpenLpConfigChange()" /></div>
         <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-password">API password (if set)</label><input type="password" id="freeshow-password" autocomplete="off" onchange="onOpenLpConfigChange()" /></div>
+        <div class="field-group span-full" data-lyrics-source="bridge" hidden>
+          <label for="bridge-key-value">Bridge key</label>
+          <div class="bridge-key-row">
+            <input type="text" id="bridge-key-value" readonly autocomplete="off" spellcheck="false" placeholder="Shown once, when you create it" />
+            <button type="button" class="btn-preset-io" onclick="copyBridgeKey()">Copy</button>
+            <button type="button" class="btn-preset-io" id="btn-bridge-generate" onclick="requestBridgeKey('generate')">Create bridge key</button>
+            <button type="button" class="btn-preset-io" id="btn-bridge-revoke" onclick="requestBridgeKey('revoke')" disabled>Revoke</button>
+          </div>
+          <span id="bridge-app-status" role="status" aria-live="polite">No bridge key yet.</span>
+        </div>
         <div class="field-group span-full">
           <span id="openlp-status" role="status" aria-live="polite">Not following.</span>
         </div>
         <p class="ticker-export-note span-full" data-lyrics-source="openlp">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
         <p class="ticker-export-note span-full" data-lyrics-source="freeshow" hidden>Take to Air starts following: the text of the slide FreeShow shows live appears as the lower third, using the current lower-third style. Clearing the slide in FreeShow clears it. CLEAR stops following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; re-enter it after reloading.</p>
+        <p class="ticker-export-note span-full" data-lyrics-source="bridge" hidden>For an Overlay server outside your network. Install the Overlay Lyrics Bridge on the computer running OpenLP or FreeShow (<a href="https://github.com/jabez4jc/Overlay/releases/latest" target="_blank" rel="noopener">download</a>), create a bridge key here, and paste it into the bridge when it asks. Take to Air (Follow Lyrics Bridge) puts its live slide on air as the lower third; CLEAR stops. The key only lets the bridge send lyrics: it cannot change graphics or settings, and it does not reveal the Session ID. The key is shown once; creating a new one disconnects the old bridge.</p>
       </div>
     </section>
 
@@ -1343,7 +1355,7 @@
             <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>FreeShow</h4><ol><li>In FreeShow, open <strong>Settings → Connection</strong> and turn on <strong>API</strong> (it is off by default). Optionally set an API password.</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to FreeShow.</li><li>Enter the FreeShow computer's IP address (<strong>127.0.0.1</strong> on the same computer). Keep REST API port <strong>5506</strong> unless you changed FreeShow's API port (REST is that port + 1).</li><li>Enter the API password if you set one. It is not saved, so re-enter it after reloading.</li><li>Press <strong>Follow FreeShow</strong>. The live slide's text appears as the lower third; clearing the slide in FreeShow clears it. CLEAR stops following.</li></ol></article>
             <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>OpenLP</h4><ol><li>In OpenLP, enable the <strong>Remote</strong> plugin (ports 4316 and 4317).</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to OpenLP.</li><li>Enter the OpenLP computer's IP address (<strong>127.0.0.1</strong> on the same computer).</li><li>Press <strong>Follow OpenLP</strong>. Blanking OpenLP, or showing an image or presentation, clears the lower third. CLEAR stops following.</li></ol></article>
           </div>
-          <p class="guide-note"><strong>Network:</strong> the Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as FreeShow or OpenLP. An Overlay server on the internet cannot reach them.</p>
+          <p class="guide-note"><strong>Network:</strong> the Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as FreeShow or OpenLP. If Overlay is on the internet, use the <strong>Lyrics Bridge app</strong> instead: set Lyrics app to Lyrics Bridge app, press <strong>Create bridge key</strong>, run the bridge (<a href="https://github.com/jabez4jc/Overlay/releases/latest" target="_blank" rel="noopener">download</a>) on the FreeShow or OpenLP computer, paste the key when it asks, then press <strong>Follow Lyrics Bridge</strong>.</p>
         </section>
 
         <section class="guide-section" id="guide-air">
@@ -1412,7 +1424,7 @@
             <details><summary>Controls are not syncing</summary><p>Confirm every device uses the same session ID and shows an active WebSocket connection. Reload the page after restoring the network.</p></details>
             <details><summary>Output does not match the preview</summary><p>Check PGM, not only PVW. Confirm the active mode and Overlay Style, then take the corrected preview to air.</p></details>
             <details><summary>ATEM image looks different</summary><p>Choose Regenerate, then compare the straight and premultiplied PNG variants. ATEM production normally uses premultiplied alpha.</p></details>
-            <details><summary>Lyrics are not following</summary><p>Read the status line under the Lyrics fields. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow's API or OpenLP's Remote plugin is on. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; run Overlay on the church network instead.</p></details>
+            <details><summary>Lyrics are not following</summary><p>Read the status line under the Lyrics fields. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow's API or OpenLP's Remote plugin is on. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; use the Lyrics Bridge app or run Overlay on the church network instead. “Lyrics Bridge app is offline” means the bridge is not running, cannot reach the internet, or was set up with an old key.</p></details>
             <details><summary>A saved setting is missing</summary><p>Confirm the session ID, connection status, and automatic-save confirmation. Presets and settings belong to the session in which they were saved.</p></details>
           </div>
         </section>

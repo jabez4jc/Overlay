@@ -199,3 +199,82 @@ test('follows the FreeShow live slide text and never echoes the API password', a
   control.socket.close();
   output.socket.close();
 });
+
+test('Lyrics Bridge: key-authenticated, lyrics-only, and on air only while a control follows it', async () => {
+  const { startBridge, validateBridgeConfig } = require('../companion/overlay-lyrics-bridge');
+  const control = await connect(`${overlayWs}/?session=bridged&role=control`);
+  const output = await connect(`${overlayWs}/?session=bridged&role=output`);
+  const status = () => [...control.messages].reverse().find((m) => m.action === 'openlp-status');
+  await waitFor(() => status());
+  assert.equal(status().bridge.keySet, false);
+
+  // A made-up key is refused.
+  const closeCode = (url, key) => new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    socket.on('open', () => socket.send(JSON.stringify({ action: 'bridge-hello', key })));
+    socket.on('close', (code) => resolve(code));
+  });
+  assert.equal(await closeCode(`${overlayWs}/?role=bridge`, `obk_${'A'.repeat(32)}`), 4001);
+
+  // The key goes only to the control that asked for it.
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
+  const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
+  assert.match(key, /^obk_[A-Za-z0-9_-]{32}$/);
+  await waitFor(() => status().bridge.keySet);
+  assert.equal(output.messages.some((m) => m.action === 'bridge-key' || JSON.stringify(m).includes(key)), false);
+  assert.equal(fs.readFileSync(path.join(sessionDataDir, 'bridge-keys.store'), 'utf8').includes(key), false);
+
+  freeShowText = 'Bridge verse one';
+  const logs = [];
+  const config = validateBridgeConfig({
+    server: overlayWs.replace('ws:', 'http:'), key, app: 'freeshow', host: '127.0.0.1', port: freeShowPort, password: 'secret',
+  });
+  const bridge = startBridge(config, { log: (line) => logs.push(line) });
+  await waitFor(() => status().bridge.online && status().bridge.appConnected);
+  assert.equal(status().bridge.source, 'freeshow');
+
+  // Not following yet: nothing reaches the output.
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.equal(output.messages.some((m) => m.action === 'show'), false);
+
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'bridge' }));
+  const shown = await waitFor(() => output.messages.find((m) => m.action === 'show'));
+  assert.equal(shown.data.line1, 'Bridge verse one');
+  assert.equal(shown.data.source, 'bridge');
+  freeShowText = 'Bridge verse two';
+  await waitFor(() => output.messages.some((m) => m.action === 'show' && m.data.line1 === 'Bridge verse two'));
+  freeShowText = null;
+  await waitFor(() => output.messages.some((m) => m.action === 'clear'));
+
+  // A new key disconnects the bridge; the old key no longer works.
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
+  await waitFor(() => logs.some((line) => line.includes('Bridge key replaced')));
+  await waitFor(() => !status().bridge.online && status().following && status().error.includes('offline'));
+  assert.equal(await closeCode(`${overlayWs}/?role=bridge`, key), 4001);
+  bridge.stop();
+
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'revoke' }));
+  await waitFor(() => !status().bridge.keySet);
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
+  await waitFor(() => !status().following);
+  control.socket.close();
+  output.socket.close();
+});
+
+test('Lyrics Bridge: a bridge cannot send graphics or settings', async () => {
+  const control = await connect(`${overlayWs}/?session=bridge-limits&role=control`);
+  const output = await connect(`${overlayWs}/?session=bridge-limits&role=output`);
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
+  const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
+  const bridge = await connect(`${overlayWs}/?role=bridge`);
+  bridge.socket.send(JSON.stringify({ action: 'bridge-hello', key }));
+  await waitFor(() => bridge.messages.some((m) => m.action === 'bridge-welcome'));
+  bridge.socket.send(JSON.stringify({ action: 'show', data: { type: 'custom', line1: 'not allowed' } }));
+  bridge.socket.send(JSON.stringify({ action: 'show-media', data: { src: 'data:image/png;base64,AAAA' } }));
+  bridge.socket.send(JSON.stringify({ action: 'settings', settings: { style: 'x' } }));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(output.messages.some((m) => ['show', 'show-media', 'settings'].includes(m.action) && JSON.stringify(m).includes('not allowed')), false);
+  assert.equal(output.messages.some((m) => m.action === 'show-media'), false);
+  assert.equal(bridge.messages.length, 1); // only the welcome: no session content is sent to a bridge
+  [control, output, bridge].forEach(({ socket }) => socket.close());
+});

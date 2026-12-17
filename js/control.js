@@ -3678,12 +3678,13 @@ function sendOpenLpConfig(msg) {
 }
 
 function lyricsSourceName() {
-  return document.getElementById('lyrics-source')?.value === 'freeshow' ? 'FreeShow' : 'OpenLP';
+  const source = document.getElementById('lyrics-source')?.value;
+  return source === 'freeshow' ? 'FreeShow' : source === 'bridge' ? 'Lyrics Bridge' : 'OpenLP';
 }
 
 function showLyricsSourceFields() {
   const source = document.getElementById('lyrics-source')?.value || 'openlp';
-  document.querySelectorAll('[data-lyrics-source]').forEach((el) => { el.hidden = el.dataset.lyricsSource !== source; });
+  document.querySelectorAll('[data-lyrics-source]').forEach((el) => { el.hidden = !el.dataset.lyricsSource.split(' ').includes(source); });
 }
 
 // includePassword: false when saving to localStorage (the FreeShow API password is never persisted).
@@ -3702,7 +3703,7 @@ function restoreOpenLpConfig() {
   try {
     const saved = JSON.parse(localStorage.getItem(OPENLP_CONFIG_KEY) || 'null');
     if (saved) {
-      if (saved.source === 'freeshow') document.getElementById('lyrics-source').value = 'freeshow';
+      if (saved.source === 'freeshow' || saved.source === 'bridge') document.getElementById('lyrics-source').value = saved.source;
       if (saved.port) document.getElementById('freeshow-port').value = saved.port;
       if (saved.host) document.getElementById('openlp-host').value = saved.host;
       if (saved.httpPort) document.getElementById('openlp-http-port').value = saved.httpPort;
@@ -3720,7 +3721,48 @@ function onOpenLpConfigChange() {
   if (openLpStatus.following) sendOpenLpConfig({ action: 'openlp-config', follow: true, ...getOpenLpConfig() });
 }
 
+// ── Lyrics Bridge key (the server returns a new key once, only to this control) ──
+let bridgeStatus = { keySet: false, online: false, source: '', appConnected: false, error: '' };
+
+function requestBridgeKey(op) {
+  if (op === 'generate' && bridgeStatus.keySet
+    && !confirm('Replace the bridge key? The Lyrics Bridge using the current key disconnects until you paste the new key into it.')) return;
+  if (op === 'revoke' && !confirm('Revoke the bridge key? The Lyrics Bridge disconnects and cannot reconnect with it.')) return;
+  document.getElementById('bridge-key-value').value = '';
+  sendOpenLpConfig({ action: 'bridge-key', op });
+}
+
+function showBridgeKey(key) {
+  const input = document.getElementById('bridge-key-value');
+  if (!input || typeof key !== 'string') return;
+  input.value = key;
+  input.focus();
+  input.select();
+}
+
+async function copyBridgeKey() {
+  const input = document.getElementById('bridge-key-value');
+  if (!input?.value) return;
+  try { await navigator.clipboard.writeText(input.value); } catch (_) { input.select(); document.execCommand('copy'); }
+}
+
+function renderBridgeStatus(bridge) {
+  if (bridge && typeof bridge === 'object') bridgeStatus = bridge;
+  const generate = document.getElementById('btn-bridge-generate');
+  const revoke = document.getElementById('btn-bridge-revoke');
+  const el = document.getElementById('bridge-app-status');
+  if (generate) generate.textContent = bridgeStatus.keySet ? 'New key' : 'Create bridge key';
+  if (revoke) revoke.disabled = !bridgeStatus.keySet;
+  if (!el) return;
+  const app = bridgeStatus.source === 'freeshow' ? 'FreeShow' : 'OpenLP';
+  el.textContent = !bridgeStatus.keySet ? 'No bridge key yet.'
+    : !bridgeStatus.online ? 'Bridge app: offline.'
+    : !bridgeStatus.appConnected ? `Bridge app: online · ${app} not reachable${bridgeStatus.error ? ` (${bridgeStatus.error})` : ''}`
+    : `Bridge app: online · ${app} connected`;
+}
+
 function applyOpenLpStatus(msg) {
+  renderBridgeStatus(msg.bridge);
   openLpStatus = {
     following: !!msg.following,
     connected: !!msg.connected,
@@ -4288,6 +4330,11 @@ function handleRemoteCommand(msg) {
   if (msg.action === 'atem-export-config-ack') {
     const sessions = Array.isArray(msg.pinnedSessions) ? msg.pinnedSessions : [];
     updateAtemExportUiState(sessions.includes(SESSION_ID));
+    return;
+  }
+
+  if (msg.action === 'bridge-key') {
+    showBridgeKey(msg.key);
     return;
   }
 

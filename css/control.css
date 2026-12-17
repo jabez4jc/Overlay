@@ -4024,6 +4024,11 @@ html[data-control-theme="modernist"] .guide-nav-item.active span { color: #fff; 
   pointer-events: none;
 }
 
+/* Lyrics Bridge key row */
+.bridge-key-row { display: flex; gap: 8px; align-items: center; }
+.bridge-key-row input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+#bridge-app-status { display: block; margin-top: 6px; }
+
 /* Lyrics: fields for the other source stay hidden */
 [data-lyrics-source][hidden] { display: none; }
 

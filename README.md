@@ -109,7 +109,7 @@ Recommended runbook:
 
 ### Lyrics (OpenLP or FreeShow)
 
-Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by slide. Pick the app in **Lyrics app**.
+Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by slide. Pick the app in **Lyrics app**. If Overlay runs outside the church network (for example on a cloud server), use the [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) instead.
 
 #### OpenLP
 
@@ -131,6 +131,22 @@ Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by
 
 - The **Overlay server** connects to the lyrics app (not the browser), so it must be able to reach that computer. A cloud-hosted Overlay cannot reach a church LAN; run Overlay on the LAN for this feature.
 - Following stops when every control and output for the session disconnects, or the server restarts; press Follow again afterwards.
+
+#### Lyrics Bridge app (over the internet)
+
+The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP or FreeShow. It reads the live slide there and sends it to an Overlay server anywhere on the internet. It connects out over HTTPS, so no port forwarding or firewall change is needed, and server-side following (`LYRICS_INTEGRATION`) can stay off.
+
+1. In Overlay, open the Lyrics tab, set **Lyrics app** to **Lyrics Bridge app**, and press **Create bridge key**. Copy the key: it is shown only once.
+2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest) and run it. Set up OpenLP or FreeShow as above (Remote plugin, or API on).
+3. The bridge asks for the Overlay address (default `https://overlay.simplifyed.in`), the bridge key, the lyrics app, and that app's address and ports. It saves them in `.overlay-lyrics-bridge.json` in your home folder; run it with `--setup` to change them.
+4. The Lyrics tab shows **Bridge app: online · FreeShow connected** (or OpenLP). Press **Follow Lyrics Bridge** (Take to Air) to put the live slide on air; **CLEAR** stops.
+
+- **What the key allows:** only reporting the lyrics app's live slide. The bridge cannot show, clear, or change graphics, media, or settings, never receives session content, and does not know the Session ID. Lyrics reach the output only while a control follows the bridge.
+- **New key / Revoke:** creating a new key, or revoking it, disconnects the bridge at once; it then asks to be set up again. Only a SHA-256 hash of each key is stored on the server (`bridge-keys.store` in `SESSION_DATA_DIR`).
+- **Keep keys across deploys:** keys live in `SESSION_DATA_DIR`, so mount it on persistent storage (as for saved sessions) or keys must be recreated after each redeploy.
+- **Unsigned builds:** the downloads are not code-signed. On Windows, choose **More info → Run anyway** in SmartScreen. On macOS, run `chmod +x` on the file, then right-click it and choose **Open** (or allow it in **System Settings → Privacy & Security**).
+- **Run from source** instead (Node.js 22+): `node companion/overlay-lyrics-bridge.js`.
+- **Build:** `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions and publishes them as a release.
 
 ## Styling System
 
@@ -331,6 +347,8 @@ If you still prefer Nixpacks:
 - `server.js` - HTTP/WebSocket + ATEM PNG export pipeline
 - `lib/openlp.js` - OpenLP live-slide follower (server-side; not served to browsers)
 - `lib/freeshow.js` - FreeShow live-slide follower (server-side; not served to browsers)
+- `lib/bridge-keys.js` - Lyrics Bridge key store (hashes only)
+- `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`) and its single-executable build (`build.js`)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests
 - `Design/Overlay Design System Template/` - retained Modernist and Nocturne design-system source
 - `scripts/bootstrap_ubuntu_server.sh` - Ubuntu bootstrap
@@ -340,7 +358,8 @@ Generated runtime content is intentionally not tracked:
 
 - `node_modules/` - installed dependencies
 - `exports/` - generated ATEM PNGs
-- `data/sessions/` - server-owned session snapshots; back this directory up separately when needed
+- `data/sessions/` - server-owned session snapshots and Lyrics Bridge key hashes; back this directory up separately when needed
+- `dist/` - Lyrics Bridge build output
 
 ## License and Copyright
 

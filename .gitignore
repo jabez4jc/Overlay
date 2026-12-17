@@ -19,3 +19,6 @@ Thumbs.db
 .vscode/
 exports/
 data/sessions/
+
+# Lyrics Bridge build output
+dist/

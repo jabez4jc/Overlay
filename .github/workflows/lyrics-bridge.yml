@@ -1,0 +1,64 @@
+name: Lyrics Bridge
+
+# Builds the Overlay Lyrics Bridge single executables. Push a tag like bridge-v1.0.0
+# to publish them as a GitHub release (the Lyrics panel's download link points there).
+on:
+  push:
+    tags: ['bridge-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            asset: overlay-lyrics-bridge-windows-x64.exe
+            file: overlay-lyrics-bridge.exe
+          - os: macos-latest
+            asset: overlay-lyrics-bridge-macos-arm64
+            file: overlay-lyrics-bridge
+          - os: macos-15-intel
+            asset: overlay-lyrics-bridge-macos-x64
+            file: overlay-lyrics-bridge
+          - os: ubuntu-latest
+            asset: overlay-lyrics-bridge-linux-x64
+            file: overlay-lyrics-bridge
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'   # --build-sea needs Node 25.5+
+      - run: node companion/build.js
+      - run: node dist/overlay-lyrics-bridge.cjs --version
+      - name: Smoke-test the executable
+        shell: bash
+        run: test "$(./dist/${{ matrix.file }} --version)" = "$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")"
+      - shell: bash
+        run: mv "dist/${{ matrix.file }}" "dist/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/bridge-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
+            --title "Overlay Lyrics Bridge ${GITHUB_REF_NAME#bridge-v}" \
+            --notes "Run it on the computer with OpenLP or FreeShow, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app), and choose the app. These builds are not code-signed: see the README for how to open them on Windows and macOS."
