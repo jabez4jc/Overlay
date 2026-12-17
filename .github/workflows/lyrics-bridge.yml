@@ -33,6 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'   # --build-sea needs Node 25.5+
+      - run: npm ci --ignore-scripts   # atem-connection and esbuild, bundled into the bridge
       - run: node companion/build.js
       - run: node dist/overlay-lyrics-bridge.cjs --version
       - name: Smoke-test the executable

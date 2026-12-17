@@ -784,6 +784,9 @@ function handleBridgeConnection(ws) {
     bridge.connected = !!msg.connected;
     bridge.error = String(msg.error || '').slice(0, 300);
     bridge.text = freeshow.cleanText(String(msg.text || '').slice(0, 4000));
+    const wantsAtem = msg.atem === true; // the bridge uploads each new PNG to an ATEM media pool
+    if (wantsAtem && !bridge.atem) { bridge.atem = true; schedulePngExport(sessionId); }
+    bridge.atem = wantsAtem;
     onBridgeUpdate(sessionId);
   });
 
@@ -888,6 +891,7 @@ function sendSessionSaveAck(ws, requestId, ok, message, updatedAt = 0) {
 
 function shouldExportSession(sessionId) {
   if (!atemPngPinnedSessions.size) return true;
+  if (bridges.get(normalizeSessionId(sessionId))?.atem) return true;
   return atemPngPinnedSessions.has(normalizeSessionId(sessionId));
 }
 
@@ -1170,12 +1174,17 @@ async function ensureExporterPage(sessionId) {
     return null;
   }
 
+  if (exportBrowser && !exportBrowser.isConnected()) {
+    // Chromium crashed or was closed: start a new one instead of failing every export until restart.
+    exportBrowser = null;
+    for (const e of exportSessions.values()) { e.page = null; e.context = null; }
+  }
   if (!exportBrowser) {
     exportBrowser = await chromium.launch({ headless: true });
   }
 
   const exp = getExportSession(sessionId);
-  if (exp.page) return exp;
+  if (exp.page && !exp.page.isClosed()) return exp;
 
   exp.context = await exportBrowser.newContext({
     viewport: { width: ATEM_PNG_WIDTH, height: ATEM_PNG_HEIGHT },
@@ -1246,7 +1255,8 @@ async function applyStateToExportPage(page, state) {
       document.head.appendChild(freeze);
     }
 
-    document.body.classList.remove('chroma-blue', 'chroma-green', 'chroma-magenta', 'chroma-custom', 'chroma-transparent');
+    document.body.classList.remove('chroma-blue', 'chroma-green', 'chroma-magenta', 'chroma-custom');
+    document.body.classList.add('chroma-transparent');
     document.body.style.background = '';
 
     const watermark = document.getElementById('session-watermark');
@@ -1352,6 +1362,11 @@ async function renderPngExport(sessionId) {
   fs.writeFileSync(tmpPath, finalBuffer);
   fs.renameSync(tmpPath, exportPath);
   void triggerAtemPngWebhook(sessionId);
+  // The bridge gets the image itself (a binary message), not its URL, which holds the Session ID.
+  const bridge = bridges.get(sessionId);
+  if (bridge?.atem && bridge.ws.readyState === 1) {
+    try { bridge.ws.send(premultBuffer); } catch (_) {}
+  }
 }
 function schedulePngExport(sessionId) {
   if (!ATEM_PNG_EXPORT_ENABLED) return;
@@ -1369,6 +1384,10 @@ function schedulePngExport(sessionId) {
       await renderPngExport(sessionId);
     } catch (err) {
       console.warn(`  ⚠  PNG export failed for session "${sessionId}": ${err && err.message ? err.message : err}`);
+      // Start this session's export page afresh next time.
+      if (exp.context) exp.context.close().catch(() => {});
+      exp.page = null;
+      exp.context = null;
     } finally {
       exp.running = false;
       if (exp.queued) {

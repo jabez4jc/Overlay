@@ -11,13 +11,15 @@ const path = require('node:path');
 const readline = require('node:readline/promises');
 const openlp = require('../lib/openlp');
 const freeshow = require('../lib/freeshow');
+const { createAtemUploader } = require('./atem-upload');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
 const PING_MS = 25000;
 const MAX_RETRY_MS = 30000;
+const MAX_ATEM_SLOT = 64;
 
 function toBridgeUrl(server) {
   const url = new URL(server);
@@ -38,10 +40,16 @@ function validateBridgeConfig(input) {
   const app = input?.app === 'freeshow' ? 'freeshow' : 'openlp';
   const lyrics = app === 'freeshow' ? freeshow.validateConfig(input) : openlp.validateConfig(input);
   if (!lyrics) throw new Error(`Invalid ${app === 'freeshow' ? 'FreeShow' : 'OpenLP'} computer address or port.`);
-  return { server, key, app, ...lyrics };
+  // ATEM media pool upload: off when there is no ATEM address.
+  const atemHost = String(input?.atemHost || '').trim();
+  if (!atemHost) return { server, key, app, ...lyrics };
+  if (!openlp.HOST_PATTERN.test(atemHost)) throw new Error('Invalid ATEM address: use its IP address, for example 192.168.10.240.');
+  const atemSlot = Number(input?.atemSlot ?? 1);
+  if (!Number.isInteger(atemSlot) || atemSlot < 1 || atemSlot > MAX_ATEM_SLOT) throw new Error(`The ATEM still slot must be a number from 1 to ${MAX_ATEM_SLOT}.`);
+  return { server, key, app, ...lyrics, atemHost, atemSlot };
 }
 
-function startBridge(config, { log = console.log, onRejected = () => {}, onOverlay = () => {}, WebSocketImpl = globalThis.WebSocket, fetchImpl = fetch } = {}) {
+function startBridge(config, { log = console.log, onRejected = () => {}, onOverlay = () => {}, WebSocketImpl = globalThis.WebSocket, fetchImpl = fetch, AtemImpl } = {}) {
   const appName = config.app === 'freeshow' ? 'FreeShow' : 'OpenLP';
   const state = { source: config.app, connected: false, error: '', text: '' };
   let ws = null;
@@ -56,7 +64,8 @@ function startBridge(config, { log = console.log, onRejected = () => {}, onOverl
       try { ws.send(JSON.stringify(msg)); } catch (_) {}
     }
   };
-  const sendState = () => send({ action: 'bridge-state', ...state });
+  const atem = config.atemHost ? createAtemUploader({ host: config.atemHost, slot: config.atemSlot, log, AtemImpl }) : null;
+  const sendState = () => send({ action: 'bridge-state', ...state, atem: Boolean(atem) });
 
   const onStatus = ({ connected, error }) => {
     if (state.connected !== connected) log(connected ? `${appName}: connected` : `${appName}: not reachable`);
@@ -78,12 +87,18 @@ function startBridge(config, { log = console.log, onRejected = () => {}, onOverl
     if (stopped) return;
     welcomed = false;
     const socket = new WebSocketImpl(toBridgeUrl(config.server));
+    socket.binaryType = 'arraybuffer'; // binary messages are ATEM PNGs
     ws = socket;
     socket.onopen = () => socket.send(JSON.stringify({ action: 'bridge-hello', key: config.key, version: VERSION }));
     socket.onmessage = (event) => {
+      if (socket !== ws) return;
+      if (typeof event.data !== 'string') {
+        if (welcomed && atem) atem.update(Buffer.from(event.data));
+        return;
+      }
       let msg;
-      try { msg = JSON.parse(String(event.data)); } catch (_) { return; }
-      if (msg?.action !== 'bridge-welcome' || socket !== ws) return;
+      try { msg = JSON.parse(event.data); } catch (_) { return; }
+      if (msg?.action !== 'bridge-welcome') return;
       welcomed = true;
       retryMs = 1000;
       log(`Overlay: connected to ${config.server}`);
@@ -121,11 +136,12 @@ function startBridge(config, { log = console.log, onRejected = () => {}, onOverl
     clearTimeout(retryTimer);
     clearInterval(pingTimer);
     follower.stop();
+    if (atem) atem.stop();
     if (ws) try { ws.close(); } catch (_) {}
   }
 
   connect();
-  return { stop, state };
+  return { stop, state, atem: atem && atem.status };
 }
 
 // ── Command line ─────────────────────────────────────────────────────────────
@@ -159,6 +175,9 @@ async function setup(rl, file, previous) {
         input.httpPort = await ask('OpenLP remote port', String(previous?.httpPort || 4316));
         input.wsPort = await ask('OpenLP WebSocket port', String(previous?.wsPort || 4317));
       }
+      input.atemHost = await ask(`ATEM switcher IP address, to upload the lower third to its media pool (${previous?.atemHost ? 'type none to turn it off' : 'leave empty to skip'})`, previous?.atemHost || '');
+      if (/^none$/i.test(input.atemHost)) input.atemHost = '';
+      if (input.atemHost) input.atemSlot = await ask('ATEM media pool still slot', String(previous?.atemSlot || 1));
       const config = validateBridgeConfig(input);
       saveConfig(config, file);
       console.log(`\nSaved to ${file}. Run with --cli --setup to change it.\n`);

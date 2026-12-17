@@ -149,13 +149,14 @@ The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP or 
 
 - **The bridge window:** closing the browser tab leaves the bridge running; open the app again to bring the window back. **Quit the bridge** in the window stops it. The window is served only to this computer (`http://127.0.0.1:4319`) and never shows the saved key or FreeShow password. Without a desktop (for example a Linux server), run it with `--cli` for the terminal version (`--cli --setup` to change its settings).
 - **Lyrics app on another computer:** the bridge can run on a different computer from OpenLP or FreeShow, on the same subnet or a different one. Enter the lyrics computer's IPv4 address (not a `.local` name, which usually does not work across subnets; give it a fixed IP or DHCP reservation). The bridge computer must reach TCP ports `4316` and `4317` (OpenLP) or `5506` (FreeShow API) there: allow OpenLP or FreeShow through that computer's firewall (Windows: **Private** networks), and between subnets or VLANs make sure the router routes them and no rule blocks those ports (guest Wi-Fi and client-isolated networks usually do). To check, open `http://<ip>:4316` in a browser on the bridge computer (OpenLP) or run `nc -vz <ip> 5506` (FreeShow). This local link is plain HTTP, so the FreeShow password and slide text cross the local network unencrypted; keep both computers on a trusted network. Running the bridge on the lyrics computer itself (`127.0.0.1`) avoids all of this.
-- **What the key allows:** only reporting the lyrics app's live slide. The bridge cannot show, clear, or change graphics, media, or settings, never receives session content, and does not know the Session ID. Lyrics reach the output only while a control follows the bridge.
+- **ATEM media pool upload (optional):** the bridge can put the lower third straight into an ATEM switcher's media pool. In the bridge window, enter the ATEM's IP address and a still slot (1 = the first still), then press **Save and connect**. Each time the ATEM PNG changes, the server sends the premultiplied image to the bridge, and the bridge uploads it to that still over the local network (UDP port `9910`, as ATEM Software Control uses). In the ATEM, set a media player to that still and key it with **Pre Multiplied Key** on. The window shows whether the ATEM is connected and when the still was last updated. The ATEM must be in a 1920×1080 video mode (1080i or 1080p). While the bridge has ATEM upload on, its session is always exported, whatever **Include this session in ATEM export** says. A 1080 still takes a moment to transfer, so it reaches the ATEM shortly after the Take.
+- **What the key allows:** only reporting the lyrics app's live slide, and (with ATEM upload on) receiving the rendered ATEM PNG. The bridge cannot show, clear, or change graphics, media, or settings, never receives other session content, and does not know the Session ID. Lyrics reach the output only while a control follows the bridge.
 - **New key / Revoke:** creating a new key, or revoking it, disconnects the bridge at once; its window then asks for a new key. Only a SHA-256 hash of each key is stored on the server (`bridge-keys.store` in `SESSION_DATA_DIR`).
 - **Keep keys across deploys:** keys live in `SESSION_DATA_DIR`, so mount it on persistent storage (as for saved sessions) or keys must be recreated after each redeploy.
 - **Unsigned builds:** the downloads are not code-signed. On Windows, choose **More info → Run anyway** in SmartScreen. On macOS, the first time you open the installer it is blocked: open **System Settings → Privacy & Security**, choose **Open Anyway** next to the installer's name, and confirm. The installed app then opens normally.
 - **Uninstall on macOS:** quit the bridge, delete **Overlay Lyrics Bridge** from Applications, and in Terminal run `sudo rm /usr/local/bin/overlay-lyrics-bridge`.
 - **Run from source** instead (Node.js 22+): `node companion/overlay-lyrics-bridge.js`; the window is `companion/gui.js`.
-- **Build:** `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions, packages the Windows installer (`companion/windows-installer.iss`, Inno Setup) and the macOS installer (`companion/build-macos-pkg.sh`, one package for Apple Silicon and Intel), tests installing and removing each, then publishes them as a release.
+- **Build:** run `npm ci` (the ATEM library `atem-connection` and `esbuild` are dev dependencies bundled into the bridge), then `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions, packages the Windows installer (`companion/windows-installer.iss`, Inno Setup) and the macOS installer (`companion/build-macos-pkg.sh`, one package for Apple Silicon and Intel), tests installing and removing each, then publishes them as a release.
 
 ## Styling System
 
@@ -240,6 +241,8 @@ Typical endpoints:
 - `/atem-live/<session>.png`
 - `/atem-live/<session>.png?alpha=premultiplied`
 - `/atem-live/<session>.png?alpha=straight`
+
+To load the PNG into the ATEM media pool automatically, use the [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) with ATEM upload on.
 
 Recommended ATEM runbook:
 1. Pin the active session.
@@ -357,7 +360,7 @@ If you still prefer Nixpacks:
 - `lib/openlp.js` - OpenLP live-slide follower (server-side; not served to browsers)
 - `lib/freeshow.js` - FreeShow live-slide follower (server-side; not served to browsers)
 - `lib/bridge-keys.js` - Lyrics Bridge key store (hashes only)
-- `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`) and its single-executable build (`build.js`)
+- `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`, ATEM media pool upload `atem-upload.js`) and its single-executable build (`build.js`)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests
 - `Design/Overlay Design System Template/` - retained Modernist and Nocturne design-system source
 - `scripts/bootstrap_ubuntu_server.sh` - Ubuntu bootstrap

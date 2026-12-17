@@ -81,6 +81,7 @@ function serve(argv, { configFile = bridge.CONFIG_PATH, port = PORT, open = !arg
       config: config ? {
         server: config.server, app: config.app, host: config.host,
         port: config.port, httpPort: config.httpPort, wsPort: config.wsPort,
+        atemHost: config.atemHost || '', atemSlot: config.atemSlot || 1,
         hasKey: true, hasPassword: Boolean(config.password),
       } : null,
       defaultServer: bridge.DEFAULT_SERVER,
@@ -89,6 +90,7 @@ function serve(argv, { configFile = bridge.CONFIG_PATH, port = PORT, open = !arg
       appConnected: Boolean(s.connected),
       appError: s.error || '',
       text: s.text || '',
+      atem: running?.atem ? { ...running.atem } : null,
       logs,
     };
   }
@@ -215,6 +217,7 @@ const PAGE = `<!DOCTYPE html>
     <dl class="status">
       <dt>Overlay</dt><dd id="st-overlay">…</dd>
       <dt id="st-app-label">Lyrics app</dt><dd id="st-app">…</dd>
+      <dt>ATEM media pool</dt><dd id="st-atem">…</dd>
     </dl>
     <label>Live slide</label>
     <pre id="live"></pre>
@@ -245,6 +248,12 @@ const PAGE = `<!DOCTYPE html>
     <div class="row" data-app="freeshow" hidden>
       <div><label for="port">FreeShow API port <span class="hint">— Settings → Connection → API</span></label><input type="number" id="port" min="1" max="65535"></div>
       <div><label for="password">FreeShow API password</label><input type="password" id="password"></div>
+    </div>
+    <h2 style="margin-top:20px">ATEM media pool <span class="hint">— optional</span></h2>
+    <p class="hint" style="margin:0">Uploads the lower third to a still in your ATEM switcher every time it changes. Set a media player to that still and turn on Pre Multiplied Key in the keyer.</p>
+    <div class="row">
+      <div><label for="atemHost">ATEM IP address <span class="hint">— empty = off</span></label><input type="text" id="atemHost" placeholder="192.168.10.240" spellcheck="false"></div>
+      <div><label for="atemSlot">Still slot</label><input type="number" id="atemSlot" min="1" max="64"></div>
     </div>
     <div class="buttons"><button class="primary" type="submit">Save and connect</button></div>
     <div id="message" role="status"></div>
@@ -282,6 +291,8 @@ const PAGE = `<!DOCTYPE html>
     $('port').value = c.port || 5506;
     $('password').value = '';
     $('password').placeholder = c.hasPassword ? 'Saved. Leave empty to keep it.' : 'Leave empty if none';
+    $('atemHost').value = c.atemHost || '';
+    $('atemSlot').value = c.atemSlot || 1;
     showAppFields();
   }
 
@@ -301,6 +312,11 @@ const PAGE = `<!DOCTYPE html>
     else if (state.appConnected) setStatus($('st-app'), 'Connected', 'ok');
     else setStatus($('st-app'), state.appError || 'Not reachable yet', 'warn');
     $('live').textContent = state.text || (state.running ? '(no slide on screen)' : '');
+    const a = state.atem;
+    if (!a) setStatus($('st-atem'), state.config && state.config.atemHost ? '—' : 'Off', '');
+    else if (a.error) setStatus($('st-atem'), a.error, a.connected ? 'bad' : 'warn');
+    else if (!a.connected) setStatus($('st-atem'), 'Connecting to ' + state.config.atemHost + '…', 'warn');
+    else setStatus($('st-atem'), 'Connected' + (a.uploadedAt ? ', still ' + state.config.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() : ''), 'ok');
     $('btn-start').disabled = state.running || !state.config;
     $('btn-stop').disabled = !state.running;
     const logs = state.logs.join('\\n');
@@ -317,7 +333,7 @@ const PAGE = `<!DOCTYPE html>
   $('settings').addEventListener('submit', (e) => {
     e.preventDefault();
     const app = chosenApp();
-    const body = { server: $('server').value, key: $('key').value, app, host: $('host').value };
+    const body = { server: $('server').value, key: $('key').value, app, host: $('host').value, atemHost: $('atemHost').value, atemSlot: Number($('atemSlot').value) };
     if (app === 'freeshow') Object.assign(body, { port: $('port').value, password: $('password').value });
     else Object.assign(body, { httpPort: $('httpPort').value, wsPort: $('wsPort').value });
     setStatus($('message'), 'Saving…', '');
