@@ -47,7 +47,7 @@ const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
   : path.join(ROOT, 'data', 'sessions');
 const ALLOWED_WS_ACTIONS = new Set([
   'settings', 'session-settings-save', 'session-presets-save', 'show', 'clear', 'show-ticker', 'clear-ticker',
-  'show-media', 'clear-media', 'openlp-config',
+  'show-media', 'clear-media', 'media-window', 'openlp-config',
   'atem-export-config', 'atem-export-status', 'atem-export-refresh',
 ]);
 
@@ -156,6 +156,7 @@ function makeEmptySessionState() {
     show: null,
     showTicker: null,
     showMedia: null,
+    mediaWindow: null,
     overlayVisible: false,
     tickerVisible: false,
     mediaVisible: false,
@@ -846,6 +847,7 @@ wss.on('connection', (ws, req) => {
     }
     if (state.mediaVisible && state.showMedia) {
       try { ws.send(state.showMedia); } catch (_) {}
+      if (state.mediaWindow) try { ws.send(state.mediaWindow); } catch (_) {}
     }
   }
 
@@ -955,10 +957,19 @@ wss.on('connection', (ws, req) => {
         if (!msg.data || typeof msg.data !== 'object' || typeof msg.data.src !== 'string'
           || !msg.data.src.startsWith('data:image/')) return;
         state.showMedia = raw.toString();
+        state.mediaWindow = null; // show-media carries its own window
         state.mediaVisible = true;
       } else if (msg.action === 'clear-media') {
         state.mediaVisible = false;
         state.showMedia = null;
+        state.mediaWindow = null;
+      } else if (msg.action === 'media-window') {
+        const w = msg.data;
+        if (!state.mediaVisible || !w || typeof w !== 'object' || Array.isArray(w)) return;
+        const num = (v) => Math.max(0, Math.min(100, Number(v) || 0));
+        // Rebuilt from validated numbers so only these fields reach outputs and late joiners.
+        raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h) } });
+        state.mediaWindow = raw;
       } else if (msg.action === 'openlp-config') {
         if (!msg.follow) {
           stopOpenLp(sessionId, true);

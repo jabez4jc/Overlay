@@ -264,6 +264,9 @@ function handleMessage(msg) {
     case 'clear-media':
       hideMedia();
       break;
+    case 'media-window':
+      if (msg.data && typeof msg.data === 'object') mediaLayer.style.clipPath = mediaClipPath(msg.data);
+      break;
   }
 }
 

@@ -360,6 +360,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sessionId = await getOrCreateSessionId();
   configureSessionKeys(sessionId);
   restoreMediaWindow();
+  initMediaWindowDrag();
   restoreOpenLpConfig();
 
   populateBooks();
@@ -892,6 +893,11 @@ function setMode(mode) {
 
   const presetsSection = document.querySelector('.presets-section');
   if (presetsSection) presetsSection.style.display = mode === 'media' || mode === 'lyrics' ? 'none' : '';
+  const keyWindowPanel = document.getElementById('panel-key-window');
+  if (keyWindowPanel) {
+    keyWindowPanel.hidden = mode !== 'media' && mode !== 'lyrics';
+    keyWindowPanel.classList.toggle('hidden', keyWindowPanel.hidden);
+  }
 
   renderPresets();
   updatePreview();
@@ -2282,7 +2288,9 @@ function updatePreview() {
     renderMonitorMedia(mediaPreview, buildMediaData());
     return;
   }
-  renderMonitorMedia(mediaPreview, null);
+  // Lyrics mode: show the media on air behind the lyrics, with the window being edited.
+  renderMonitorMedia(mediaPreview, currentMode === 'lyrics' && programMediaLive && programMediaData
+    ? { ...programMediaData, window: getMediaWindow() } : null);
 
   // ── Ticker mode preview ─────────────────────────────────────────────────────
   if (currentMode === 'ticker') {
@@ -3438,10 +3446,127 @@ function restoreMediaWindow() {
   } catch (_) {}
 }
 
-// Window edits only change PVW; the next Take (or slide change while live) sends them to air.
+// Window edits change PVW; while media is on air they also go straight to air (if allowed),
+// otherwise the next Take (or slide change while live) sends them.
 function onMediaWindowChange() {
   try { localStorage.setItem(MEDIA_WINDOW_KEY_PREFIX + SESSION_ID, JSON.stringify(getMediaWindow())); } catch (_) {}
   updatePreview();
+  pushMediaWindowLive();
+}
+
+// Sends only the window (not the image) so dragging stays light; throttled to ~25 updates a second.
+let mediaWindowLiveTimer = null;
+function pushMediaWindowLive() {
+  if (!programMediaLive || !document.getElementById('media-window-live')?.checked || mediaWindowLiveTimer) return;
+  mediaWindowLiveTimer = setTimeout(() => {
+    mediaWindowLiveTimer = null;
+    if (!programMediaLive) return;
+    const win = getMediaWindow();
+    broadcast({ action: 'media-window', data: win });
+    if (programMediaData) programMediaData = { ...programMediaData, window: win };
+    updateProgramMonitor();
+  }, 40);
+}
+
+// Clamps the window inside the frame (percent, 0.1 steps) and writes it to the fields.
+function setMediaWindow(patch) {
+  const win = { ...getMediaWindow(), ...patch };
+  const round = (v) => Math.round(v * 10) / 10;
+  const w = round(Math.max(1, Math.min(100, win.w)));
+  const h = round(Math.max(1, Math.min(100, win.h)));
+  const values = { x: round(Math.max(0, Math.min(100 - w, win.x))), y: round(Math.max(0, Math.min(100 - h, win.y))), w, h };
+  Object.entries(values).forEach(([k, v]) => { document.getElementById(`media-window-${k}`).value = v; });
+  onMediaWindowChange();
+}
+
+// One-click layouts, in percent of the frame (the window is where the camera shows).
+const MEDIA_WINDOW_LAYOUTS = {
+  'split-left':  { x: 0,  y: 0,  w: 50, h: 100 },
+  'split-right': { x: 50, y: 0,  w: 50, h: 100 },
+  'split-top':   { x: 0,  y: 0,  w: 100, h: 50 },
+  'pip-tr':      { x: 66, y: 5,  w: 30, h: 30 },
+  'pip-br':      { x: 66, y: 63, w: 30, h: 30 },
+  large:         { x: 10, y: 10, w: 80, h: 80 },
+};
+
+function applyMediaWindowLayout(name) {
+  const layout = MEDIA_WINDOW_LAYOUTS[name];
+  if (!layout) return;
+  document.getElementById('media-window-enabled').checked = true;
+  setMediaWindow(layout);
+}
+
+function mediaWindowEditable() {
+  const preview = document.getElementById('preview-media');
+  return (currentMode === 'media' || currentMode === 'lyrics')
+    && !!document.getElementById('media-window-enabled')?.checked
+    && !!preview && preview.style.display !== 'none';
+}
+
+// Arrow keys move the window; Alt/Option + arrows resize it; Shift makes the step bigger.
+function nudgeMediaWindow(e) {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!dir || !mediaWindowEditable()) return false;
+  const step = e.shiftKey ? 5 : 0.5;
+  const win = getMediaWindow();
+  setMediaWindow(e.altKey
+    ? { w: win.w + dir[0] * step, h: win.h + dir[1] * step }
+    : { x: win.x + dir[0] * step, y: win.y + dir[1] * step });
+  return true;
+}
+
+// Mouse/touch on the PVW monitor: drag inside the window to move it, drag the bottom-right
+// corner to resize it, drag elsewhere on the image to draw a new window.
+function initMediaWindowDrag() {
+  const viewport = document.querySelector('.preview-viewport');
+  const media = document.getElementById('preview-media');
+  if (!viewport || !media) return;
+  const HANDLE_PX = 14;
+  let drag = null;
+
+  const hit = (e) => {
+    const rect = media.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
+    const win = getMediaWindow();
+    const right = rect.left + ((win.x + win.w) / 100) * rect.width;
+    const bottom = rect.top + ((win.y + win.h) / 100) * rect.height;
+    const inside = px >= win.x && px <= win.x + win.w && py >= win.y && py <= win.y + win.h;
+    const corner = Math.abs(e.clientX - right) <= HANDLE_PX && Math.abs(e.clientY - bottom) <= HANDLE_PX;
+    return { rect, px, py, win, zone: corner ? 'resize' : inside ? 'move' : 'draw' };
+  };
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (drag) {
+      const dx = ((e.clientX - drag.startX) / drag.rect.width) * 100;
+      const dy = ((e.clientY - drag.startY) / drag.rect.height) * 100;
+      const { win } = drag;
+      if (drag.zone === 'move') setMediaWindow({ x: win.x + dx, y: win.y + dy });
+      else if (drag.zone === 'resize') setMediaWindow({ w: win.w + dx, h: win.h + dy });
+      else {
+        const x2 = Math.max(0, Math.min(100, drag.px + dx));
+        const y2 = Math.max(0, Math.min(100, drag.py + dy));
+        setMediaWindow({ x: Math.min(drag.px, x2), y: Math.min(drag.py, y2), w: Math.abs(x2 - drag.px), h: Math.abs(y2 - drag.py) });
+      }
+      return;
+    }
+    viewport.style.cursor = mediaWindowEditable()
+      ? { resize: 'nwse-resize', move: 'move', draw: 'crosshair' }[hit(e).zone] : '';
+  });
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !mediaWindowEditable()) return;
+    const h = hit(e);
+    if (h.px < 0 || h.px > 100 || h.py < 0 || h.py > 100) return;
+    e.preventDefault();
+    document.activeElement?.blur?.(); // so arrow keys nudge the window next, not a focused field
+    drag = { ...h, startX: e.clientX, startY: e.clientY };
+    viewport.setPointerCapture(e.pointerId);
+  });
+
+  const end = () => { drag = null; };
+  viewport.addEventListener('pointerup', end);
+  viewport.addEventListener('pointercancel', end);
 }
 
 function buildMediaData() {
@@ -3590,7 +3715,7 @@ function broadcast(msg) {
   }
 
   // 3. localStorage fallback (skipped for media: images can exceed the storage quota)
-  if (!msg.action.endsWith('-media')) try {
+  if (!msg.action.endsWith('-media') && msg.action !== 'media-window') try {
     const lsMsg = { ...msg };
     if (lsMsg.settings) lsMsg.settings = { ...lsMsg.settings, logoDataUrl: null };
     localStorage.setItem(LS_KEY, JSON.stringify({ ...lsMsg, _ts: Date.now() }));
@@ -4083,6 +4208,12 @@ function applyRemoteLiveStateAction(msg) {
     programTickerData = null;
     programTickerLive = false;
     setTickerStatus(false);
+    updateProgramMonitor();
+    return;
+  }
+
+  if (msg.action === 'media-window') {
+    if (programMediaData && msg.data) programMediaData = { ...programMediaData, window: msg.data };
     updateProgramMonitor();
     return;
   }
@@ -4817,6 +4948,10 @@ function bindKeyboard() {
 
     const tag = document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+      if (document.activeElement.type === 'checkbox' && nudgeMediaWindow(e)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'Enter' && document.activeElement.type === 'text') {
         const id = document.activeElement.id;
         if (id === 'verse-ref' || id === 'speaker-name' || id === 'speaker-title' || id === 'custom-text') {
@@ -4824,6 +4959,11 @@ function bindKeyboard() {
           sendShow();
         }
       }
+      return;
+    }
+
+    if (!e.defaultPrevented && nudgeMediaWindow(e)) {
+      e.preventDefault();
       return;
     }
 

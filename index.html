@@ -394,17 +394,7 @@
           <span id="media-counter" role="status" aria-live="polite">No images loaded</span>
           <button type="button" class="btn-preset-io" onclick="stepMedia(1)" aria-label="Next slide">Next ▶</button>
         </div>
-        <div class="field-group span-full">
-          <label class="verse-text-include">
-            <input type="checkbox" id="media-window-enabled" onchange="onMediaWindowChange()" />
-            Cut a video window (keyed area) out of the image
-          </label>
-        </div>
-        <div class="field-group"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="0" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-h">Window height (%)</label><input type="number" id="media-window-h" min="0" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
-        <p class="ticker-export-note span-full">The window shows the output's key colour (or transparency), so your switcher's chroma key reveals the camera there. Use PageDown / PageUp (or a presentation clicker) to change slides; while media is live the change goes straight to air. Media is not included in ATEM PNG export.</p>
+        <p class="ticker-export-note span-full">Use PageDown / PageUp (or a presentation clicker) to change slides; while media is live the change goes straight to air. Media is not included in ATEM PNG export.</p>
       </div>
     </section>
 
@@ -432,6 +422,39 @@
         </div>
         <p class="ticker-export-note span-full" data-lyrics-source="openlp">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
         <p class="ticker-export-note span-full" data-lyrics-source="freeshow" hidden>Take to Air starts following: the text of the slide FreeShow shows live appears as the lower third, using the current lower-third style. Clearing the slide in FreeShow clears it. CLEAR stops following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; re-enter it after reloading.</p>
+      </div>
+    </section>
+
+    <!-- ── Video window (keyed area) — shared by Media and Lyrics ──────── -->
+    <section id="panel-key-window" class="panel hidden" aria-labelledby="key-window-title" hidden>
+      <div class="panel-kicker"><span>Key</span><strong id="key-window-title">Video window</strong></div>
+      <div class="ticker-panel-grid">
+        <div class="field-group span-full">
+          <label class="verse-text-include">
+            <input type="checkbox" id="media-window-enabled" onchange="onMediaWindowChange()" />
+            Cut a video window (keyed area) out of the image
+          </label>
+          <label class="verse-text-include">
+            <input type="checkbox" id="media-window-live" checked />
+            While media is on air, window changes go straight to air
+          </label>
+        </div>
+        <div class="field-group span-full">
+          <span class="setting-label">Layouts (one click; also turns the window on)</span>
+          <div class="key-window-layouts" role="group" aria-label="Video window layouts">
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-left')" title="Camera on the left half, image on the right">Split ◧ video left</button>
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-right')" title="Image on the left half, camera on the right">Split ◨ video right</button>
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-top')" title="Camera on the top half, image below">Split ⬒ video top</button>
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('pip-tr')" title="Small camera inset, top right">Inset ↗</button>
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('pip-br')" title="Small camera inset, bottom right">Inset ↘</button>
+            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('large')" title="Large centred camera window with an image frame around it">Large centre</button>
+          </div>
+        </div>
+        <div class="field-group"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
+        <div class="field-group"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
+        <div class="field-group"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
+        <div class="field-group"><label for="media-window-h">Window height (%)</label><input type="number" id="media-window-h" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
+        <p class="ticker-export-note span-full">On the PVW monitor: drag inside the window to move it, drag its corner handle to resize it, or drag on the image to draw a new window. Keyboard: arrow keys move it (Shift for bigger steps); Alt/Option + arrows resize it. The window shows the output's key colour (or transparency), so your switcher's chroma key reveals the camera there. In Lyrics mode it cuts the window out of the media on air behind the lyrics.</p>
       </div>
     </section>
 
@@ -1313,9 +1336,14 @@
             <article class="guide-card"><span class="guide-card-icon">Aa</span><h4>Speaker</h4><p>Use the speaker’s name as the primary line and their title or role as the optional second line.</p></article>
             <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose one or two lines. Keep each line short enough to read at a glance.</p></article>
             <article class="guide-card"><span class="guide-card-icon">→</span><h4>Ticker</h4><p>Set the message, badge, speed, position, and colors. The ticker can run independently of the lower third.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there. PageDown / PageUp change slides.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides.</p></article>
             <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP or FreeShow, enter that computer's address and take to air. The live slide follows automatically as the lower third until you press CLEAR.</p></article>
           </div>
+          <div class="guide-output-grid">
+            <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>FreeShow</h4><ol><li>In FreeShow, open <strong>Settings → Connection</strong> and turn on <strong>API</strong> (it is off by default). Optionally set an API password.</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to FreeShow.</li><li>Enter the FreeShow computer's IP address (<strong>127.0.0.1</strong> on the same computer). Keep REST API port <strong>5506</strong> unless you changed FreeShow's API port (REST is that port + 1).</li><li>Enter the API password if you set one. It is not saved, so re-enter it after reloading.</li><li>Press <strong>Follow FreeShow</strong>. The live slide's text appears as the lower third; clearing the slide in FreeShow clears it. CLEAR stops following.</li></ol></article>
+            <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>OpenLP</h4><ol><li>In OpenLP, enable the <strong>Remote</strong> plugin (ports 4316 and 4317).</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to OpenLP.</li><li>Enter the OpenLP computer's IP address (<strong>127.0.0.1</strong> on the same computer).</li><li>Press <strong>Follow OpenLP</strong>. Blanking OpenLP, or showing an image or presentation, clears the lower third. CLEAR stops following.</li></ol></article>
+          </div>
+          <p class="guide-note"><strong>Network:</strong> the Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as FreeShow or OpenLP. An Overlay server on the internet cannot reach them.</p>
         </section>
 
         <section class="guide-section" id="guide-air">
@@ -1384,6 +1412,7 @@
             <details><summary>Controls are not syncing</summary><p>Confirm every device uses the same session ID and shows an active WebSocket connection. Reload the page after restoring the network.</p></details>
             <details><summary>Output does not match the preview</summary><p>Check PGM, not only PVW. Confirm the active mode and Overlay Style, then take the corrected preview to air.</p></details>
             <details><summary>ATEM image looks different</summary><p>Choose Regenerate, then compare the straight and premultiplied PNG variants. ATEM production normally uses premultiplied alpha.</p></details>
+            <details><summary>Lyrics are not following</summary><p>Read the status line under the Lyrics fields. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow's API or OpenLP's Remote plugin is on. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; run Overlay on the church network instead.</p></details>
             <details><summary>A saved setting is missing</summary><p>Confirm the session ID, connection status, and automatic-save confirmation. Presets and settings belong to the session in which they were saved.</p></details>
           </div>
         </section>

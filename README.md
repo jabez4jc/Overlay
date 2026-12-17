@@ -95,9 +95,14 @@ Recommended runbook:
 
 - Load one or more images (PNG, JPEG, WebP, GIF, SVG). Multiple files become a slide deck ordered by file name (`slide-2` before `slide-10`).
 - PowerPoint, Keynote, and Google Slides decks: export the deck as PNG images (PowerPoint: **File → Export → PNG → All Slides**) and select every exported file.
-- Optional **video window**: cut a rectangle (X, Y, width, height as % of the frame) out of the image. The window shows the output's key colour, or true transparency in `Transparent` mode, so the switcher's chroma key reveals the camera inside it.
+- Optional **video window**: cut a rectangle out of the image. The window shows the output's key colour, or true transparency in `Transparent` mode, so the switcher's chroma key reveals the camera inside it. Set it any of these ways (the **Video window** panel appears in Media and Lyrics modes):
+  - **Layouts**: one click for split screen (video left, right, or top half), a corner inset, or a large centred window.
+  - **Mouse or touch on PVW**: drag inside the window to move it, drag its corner handle to resize it, or drag elsewhere on the image to draw a new window.
+  - **Keyboard**: arrow keys move it by 0.5% (`Shift`: 5%); `Alt`/`Option` + arrows resize it.
+  - **Numbers**: X, Y, width, and height as % of the frame.
 - Media sits beneath lower thirds and the ticker, so both can run over slides.
-- While media is live, changing slides (buttons, `PageDown`/`PageUp`) goes straight to air. Window edits update PVW and go to air on the next Take or slide change.
+- While media is live, changing slides (buttons, `PageDown`/`PageUp`) goes straight to air. Window edits also go straight to air while **While media is on air, window changes go straight to air** is ticked (the default); untick it to stage them in PVW until the next Take or slide change.
+- In Lyrics mode, PVW shows the media on air behind the lyrics, so you can adjust its window while following OpenLP or FreeShow.
 - Images stay in the control's memory and the server's live state only; they are not saved with the session. Each image must be under ~8 MB.
 - Media is delivered to outputs over WebSocket and is not included in the ATEM PNG export.
 

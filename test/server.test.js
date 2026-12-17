@@ -151,6 +151,20 @@ test('relays media to outputs, replays it to late outputs, and rejects non-image
   const state = await fetch(`${baseUrl}/api/state?session=media-test`).then((response) => response.json());
   assert.equal(state.mediaVisible, true);
 
+  // A live window move relays only validated numbers and is replayed after the image to late outputs.
+  control.socket.send(JSON.stringify({
+    action: 'media-window',
+    data: { enabled: true, x: 150, y: 10, w: 40, h: '30', note: '<script>' },
+  }));
+  await waitFor(() => output.messages.some((message) => message.action === 'media-window'));
+  const moved = { enabled: true, x: 100, y: 10, w: 40, h: 30 };
+  assert.deepEqual(output.messages.find((m) => m.action === 'media-window').data, moved);
+  const movedOutput = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
+  await waitFor(() => movedOutput.messages.some((message) => message.action === 'media-window'));
+  const actions = movedOutput.messages.map((m) => m.action);
+  assert.ok(actions.indexOf('show-media') < actions.indexOf('media-window'));
+  movedOutput.socket.close();
+
   control.socket.send(JSON.stringify({ action: 'clear-media' }));
   await waitFor(() => output.messages.some((message) => message.action === 'clear-media'));
   const clearedOutput = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
