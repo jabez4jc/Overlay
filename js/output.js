@@ -265,7 +265,11 @@ function handleMessage(msg) {
       hideMedia();
       break;
     case 'media-window':
-      if (msg.data && typeof msg.data === 'object') mediaLayer.style.clipPath = mediaClipPath(msg.data);
+      if (msg.data && typeof msg.data === 'object') {
+        mediaLayer.style.clipPath = mediaClipPath(msg.data);
+        currentMediaWindow = msg.data;
+        updateLyricsPlacement();
+      }
       break;
   }
 }
@@ -274,6 +278,7 @@ function handleMessage(msg) {
 function showOverlay(data) {
   if (!data) return;
   currentOverlayData = data;
+  updateLyricsPlacement(false);
 
   if (usingCustomTemplate) {
     // Substitute template variables and inject into custom container
@@ -321,6 +326,7 @@ function applyCustomTextLayout(data) {
 function fitCustomTextToBox(data) {
   if (!ltLine1 || !ltText || data?.type !== 'custom') return;
   const lineCount = Math.max(1, Math.min(6, parseInt(data?.customInputLineCount || data?.customLines || 1, 10)));
+  ltLine1.style.fontSize = ''; // measure from the style's size, so refits don't drift
   const currentSize = parseFloat(getComputedStyle(ltLine1).fontSize) || 28;
   const availableWidth = Math.max(1, ltText.clientWidth);
   const availableHeight = Math.max(1, ltText.clientHeight);
@@ -416,15 +422,59 @@ function mediaClipPath(win) {
   return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}% ${y}%, ${r}% ${y}%, ${r}% ${b}%, ${x}% ${b}%, ${x}% ${y}%)`;
 }
 
+// Split layouts (window spans the full height or full width of the frame): returns the
+// image side as a band in percent, { x1, x2, y1, y2 }, so lyrics can sit there; else null.
+function splitImageArea(win) {
+  if (!win || !win.enabled) return null;
+  const x = Number(win.x) || 0, y = Number(win.y) || 0, w = Number(win.w) || 0, h = Number(win.h) || 0;
+  if (y <= 0.5 && y + h >= 99.5) {          // side by side
+    const left = x, right = 100 - (x + w);
+    if (Math.max(left, right) < 10) return null;
+    return left >= right ? { x1: 0, x2: x, y1: 0, y2: 100 } : { x1: x + w, x2: 100, y1: 0, y2: 100 };
+  }
+  if (x <= 0.5 && x + w >= 99.5) {          // stacked
+    const top = y, bottom = 100 - (y + h);
+    if (Math.max(top, bottom) < 10) return null;
+    return top > bottom ? { x1: 0, x2: 100, y1: 0, y2: y } : { x1: 0, x2: 100, y1: y + h, y2: 100 };
+  }
+  return null;
+}
+
+// Confines a lower-third wrap to the image band (null restores the normal placement).
+function placeInImageArea(wrapEl, area) {
+  if (!wrapEl) return;
+  const s = wrapEl.style;
+  s.left = area ? `${area.x1}%` : '';
+  s.right = area ? `${100 - area.x2}%` : '';
+  const stacked = area && (area.y1 > 0 || area.y2 < 100);
+  s.top = stacked ? 'auto' : '';
+  s.bottom = stacked ? `${100 - area.y2 + Math.min(10, (area.y2 - area.y1) * 0.2)}%` : '';
+}
+
+let currentMediaWindow = null;
+
+// Lyrics (shows pushed by the server carry a source) move into the image side of a split layout.
+function updateLyricsPlacement(fit = true) {
+  const area = currentOverlayData?.source && mediaLayer.classList.contains('visible')
+    ? splitImageArea(currentMediaWindow) : null;
+  placeInImageArea(ltWrap, area);
+  placeInImageArea(ltCustomWrap, area);
+  if (fit && currentOverlayData?.type === 'custom' && !usingCustomTemplate) fitCustomTextToBox(currentOverlayData);
+}
+
 function showMedia(data) {
   if (IS_PNG_EXPORT || !data || typeof data.src !== 'string' || !data.src.startsWith('data:image/')) return;
   mediaImg.src = data.src;
   mediaLayer.style.clipPath = mediaClipPath(data.window);
   mediaLayer.classList.add('visible');
+  currentMediaWindow = data.window || null;
+  updateLyricsPlacement();
 }
 
 function hideMedia() {
   mediaLayer.classList.remove('visible');
+  currentMediaWindow = null;
+  updateLyricsPlacement();
 }
 
 function clampNumber(value, min, max, fallback = 0) {

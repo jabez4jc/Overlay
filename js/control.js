@@ -2322,6 +2322,7 @@ function updatePreview() {
       customWrap.classList.remove('pos-lower', 'pos-upper', 'pos-center');
       customWrap.classList.add('pos-' + (settings.position || 'lower'));
       applyMonitorWrapPosition(customWrap, settings);
+      placeInImageArea(customWrap, previewLyricsArea());
     }
     if (customEl) {
       customEl.innerHTML = substitutePreviewVars(settings.customTemplate.html, settings, data);
@@ -2345,6 +2346,7 @@ function updatePreview() {
     previewWrap.classList.remove('pos-lower', 'pos-upper', 'pos-center');
     previewWrap.classList.add('pos-' + (settings.position || 'lower'));
     applyMonitorWrapPosition(previewWrap, settings);
+    placeInImageArea(previewWrap, previewLyricsArea());
   }
   // Clear injected custom CSS when template is disabled
   const staleStyle = document.getElementById('preview-custom-style');
@@ -3294,6 +3296,7 @@ function updateProgramMonitor() {
         pgmCustomWrap.classList.remove('pos-lower', 'pos-upper', 'pos-center');
         pgmCustomWrap.classList.add('pos-' + (s.position || 'lower'));
         applyMonitorWrapPosition(pgmCustomWrap, s || {});
+        placeInImageArea(pgmCustomWrap, programLyricsArea());
       }
       if (pgmCustom) {
         pgmCustom.innerHTML = substitutePreviewVars(s.customTemplate.html, s, programOverlayData);
@@ -3316,6 +3319,7 @@ function updateProgramMonitor() {
         pgmWrap.classList.remove('pos-lower', 'pos-upper', 'pos-center');
         pgmWrap.classList.add('pos-' + (s?.position || 'lower'));
         applyMonitorWrapPosition(pgmWrap, s || {});
+        placeInImageArea(pgmWrap, programLyricsArea());
       }
 
       if (pgmLine1) pgmLine1.textContent = programOverlayData.line1 || '';
@@ -3468,6 +3472,14 @@ function pushMediaWindowLive() {
   }, 40);
 }
 
+// Where lyrics sit on the monitors: the image side of a split while media is on air.
+function previewLyricsArea() {
+  return currentMode === 'lyrics' && programMediaLive ? splitImageArea(getMediaWindow()) : null;
+}
+function programLyricsArea() {
+  return programOverlayData?.source && programMediaLive ? splitImageArea(programMediaData?.window) : null;
+}
+
 // Clamps the window inside the frame (percent, 0.1 steps) and writes it to the fields.
 function setMediaWindow(patch) {
   const win = { ...getMediaWindow(), ...patch };
@@ -3600,6 +3612,35 @@ function mediaClipPath(win) {
   const x = clamp(win.x, 100), y = clamp(win.y, 100);
   const r = x + clamp(win.w, 100 - x), b = y + clamp(win.h, 100 - y);
   return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}% ${y}%, ${r}% ${y}%, ${r}% ${b}%, ${x}% ${b}%, ${x}% ${y}%)`;
+}
+
+// Split layouts (window spans the full height or full width of the frame): returns the
+// image side as a band in percent, { x1, x2, y1, y2 }, so lyrics can sit there; else null.
+function splitImageArea(win) {
+  if (!win || !win.enabled) return null;
+  const x = Number(win.x) || 0, y = Number(win.y) || 0, w = Number(win.w) || 0, h = Number(win.h) || 0;
+  if (y <= 0.5 && y + h >= 99.5) {          // side by side
+    const left = x, right = 100 - (x + w);
+    if (Math.max(left, right) < 10) return null;
+    return left >= right ? { x1: 0, x2: x, y1: 0, y2: 100 } : { x1: x + w, x2: 100, y1: 0, y2: 100 };
+  }
+  if (x <= 0.5 && x + w >= 99.5) {          // stacked
+    const top = y, bottom = 100 - (y + h);
+    if (Math.max(top, bottom) < 10) return null;
+    return top > bottom ? { x1: 0, x2: 100, y1: 0, y2: y } : { x1: 0, x2: 100, y1: y + h, y2: 100 };
+  }
+  return null;
+}
+
+// Confines a lower-third wrap to the image band (null restores the normal placement).
+function placeInImageArea(wrapEl, area) {
+  if (!wrapEl) return;
+  const s = wrapEl.style;
+  s.left = area ? `${area.x1}%` : '';
+  s.right = area ? `${100 - area.x2}%` : '';
+  const stacked = area && (area.y1 > 0 || area.y2 < 100);
+  s.top = stacked ? 'auto' : '';
+  s.bottom = stacked ? `${100 - area.y2 + Math.min(10, (area.y2 - area.y1) * 0.2)}%` : '';
 }
 
 function renderMonitorMedia(el, data) {

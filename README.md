@@ -103,6 +103,7 @@ Recommended runbook:
 - Media sits beneath lower thirds and the ticker, so both can run over slides.
 - While media is live, changing slides (buttons, `PageDown`/`PageUp`) goes straight to air. Window edits also go straight to air while **While media is on air, window changes go straight to air** is ticked (the default); untick it to stage them in PVW until the next Take or slide change.
 - In Lyrics mode, PVW shows the media on air behind the lyrics, so you can adjust its window while following OpenLP or FreeShow.
+- On a split layout (the window spans the full height or full width of the frame), lyrics move into the image side and resize to fit. Insets and other windows leave lyrics in their normal place. Other lower thirds (Bible, speaker, custom) are not moved.
 - Images stay in the control's memory and the server's live state only; they are not saved with the session. Each image must be under ~8 MB.
 - Media is delivered to outputs over WebSocket and is not included in the ATEM PNG export.
 
