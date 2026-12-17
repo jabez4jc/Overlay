@@ -39,6 +39,12 @@ const tickerBar   = document.getElementById('ticker-bar');
 const tickerBadge = document.getElementById('ticker-badge');
 const tickerText  = document.getElementById('ticker-text');
 
+// Media (image / slide) layer
+const mediaLayer = document.getElementById('media-layer');
+const mediaImg   = document.getElementById('media-img');
+// ATEM PNG export is lower-third graphics only (same rule as the ticker).
+const IS_PNG_EXPORT = new URLSearchParams(location.search).get('exportPng') === '1';
+
 // Tracks whether the custom template is active, so showOverlay knows which path to use
 let usingCustomTemplate = false;
 // Tracks the most recently applied settings so showOverlay can access them
@@ -252,6 +258,12 @@ function handleMessage(msg) {
     case 'clear-ticker':
       hideTicker();
       break;
+    case 'show-media':
+      showMedia(msg.data);
+      break;
+    case 'clear-media':
+      hideMedia();
+      break;
   }
 }
 
@@ -390,6 +402,26 @@ function hideTicker() {
     tickerText.classList.remove('running');
   }, 400);
   try { sessionStorage.removeItem('tickerLive'); } catch (_) {}
+}
+
+// ── Media Show / Hide ─────────────────────────────────────────────────────────
+// Returns a clip-path that punches the video window (percent of frame) out of the slide.
+function mediaClipPath(win) {
+  if (!win || !win.enabled) return 'none';
+  const x = clampNumber(win.x, 0, 100), y = clampNumber(win.y, 0, 100);
+  const r = x + clampNumber(win.w, 0, 100 - x), b = y + clampNumber(win.h, 0, 100 - y);
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}% ${y}%, ${r}% ${y}%, ${r}% ${b}%, ${x}% ${b}%, ${x}% ${y}%)`;
+}
+
+function showMedia(data) {
+  if (IS_PNG_EXPORT || !data || typeof data.src !== 'string' || !data.src.startsWith('data:image/')) return;
+  mediaImg.src = data.src;
+  mediaLayer.style.clipPath = mediaClipPath(data.window);
+  mediaLayer.classList.add('visible');
+}
+
+function hideMedia() {
+  mediaLayer.classList.remove('visible');
 }
 
 function clampNumber(value, min, max, fallback = 0) {

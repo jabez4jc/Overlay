@@ -26,17 +26,22 @@ const crypto = require('crypto');
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { PNG } = require('pngjs');
+const openlp = require('./lib/openlp');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
 const MAX_SESSION_ID_LENGTH = 40;
 const MAX_WS_PAYLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_CLIENTS_PER_SESSION = 32;
+// The server, not the browser, connects to OpenLP (avoids CORS and HTTPS mixed-content blocks).
+// Set OPENLP_INTEGRATION=0 on internet-facing deployments to stop it making outbound connections.
+const OPENLP_INTEGRATION_ENABLED = process.env.OPENLP_INTEGRATION !== '0';
 const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
   ? path.resolve(process.env.SESSION_DATA_DIR)
   : path.join(ROOT, 'data', 'sessions');
 const ALLOWED_WS_ACTIONS = new Set([
   'settings', 'session-settings-save', 'session-presets-save', 'show', 'clear', 'show-ticker', 'clear-ticker',
+  'show-media', 'clear-media', 'openlp-config',
   'atem-export-config', 'atem-export-status', 'atem-export-refresh',
 ]);
 
@@ -144,8 +149,10 @@ function makeEmptySessionState() {
     settings: null,
     show: null,
     showTicker: null,
+    showMedia: null,
     overlayVisible: false,
     tickerVisible: false,
+    mediaVisible: false,
     settingsUpdatedAt: 0,
     updatedAt: 0,
   };
@@ -303,6 +310,9 @@ const server = http.createServer(async (req, res) => {
       settingsUpdatedAt: state.settingsUpdatedAt || 0,
       overlayVisible: !!state.overlayVisible,
       tickerVisible: !!state.tickerVisible,
+      // ponytail: media image is not included here (it can be MBs and outputs poll every 750ms);
+      // outputs receive it over WebSocket only.
+      mediaVisible: !!state.mediaVisible,
       settings: (settingsMsg && typeof settingsMsg === 'object') ? (settingsMsg.settings || settingsMsg) : null,
       sessionSettings: settingsMsg?.sessionSettings || null,
       show: showMsg?.data || null,
@@ -650,6 +660,7 @@ function leaveRoom(ws) {
     if (clients.size === 0) {
       rooms.delete(id);
       sessionState.delete(id);   // clean up state when room is empty
+      stopOpenLp(id, false);
       clearExportSession(id);
     }
   }
@@ -663,6 +674,70 @@ function broadcastToRoom(sessionId, payload, sender) {
       try { client.send(payload); } catch (_) {}
     }
   }
+}
+
+// ── OpenLP lyrics follower (one per session) ─────────────────────────────────
+const openLpFollowers = new Map(); // sessionId -> { follower, config, status }
+
+function getOpenLpStatusMessage(sessionId, error = '') {
+  const entry = openLpFollowers.get(sessionId);
+  return JSON.stringify({
+    action: 'openlp-status',
+    following: !!entry,
+    connected: !!entry?.status.connected,
+    error: error || entry?.status.error || '',
+    text: entry?.status.text || '',
+    config: entry?.config || null,
+  });
+}
+
+function pushLyrics(sessionId, text) {
+  const state = getState(sessionId);
+  let payload;
+  if (text) {
+    const lines = Math.min(6, text.split('\n').length);
+    payload = JSON.stringify({
+      action: 'show',
+      data: { type: 'custom', source: 'openlp', line1: text, line2: '', customLines: lines, customInputLineCount: lines },
+    });
+    state.show = payload;
+    state.overlayVisible = true;
+  } else {
+    payload = JSON.stringify({ action: 'clear' });
+    state.overlayVisible = false;
+  }
+  state.updatedAt = Date.now();
+  schedulePngExport(sessionId);
+  broadcastToRoom(sessionId, payload, null);
+}
+
+function stopOpenLp(sessionId, clearLyrics) {
+  const entry = openLpFollowers.get(sessionId);
+  if (!entry) return;
+  entry.follower.stop();
+  openLpFollowers.delete(sessionId);
+  if (clearLyrics && entry.status.text) pushLyrics(sessionId, '');
+}
+
+function startOpenLp(sessionId, config) {
+  stopOpenLp(sessionId, false);
+  const entry = { config, status: { connected: false, error: '', text: '' } };
+  const sendStatus = () => broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+  openLpFollowers.set(sessionId, entry);
+  entry.follower = openlp.createOpenLpFollower({
+    ...config,
+    onStatus: ({ connected, error }) => {
+      entry.status.connected = connected;
+      entry.status.error = error;
+      sendStatus();
+    },
+    onText: (text) => {
+      entry.status.text = text;
+      pushLyrics(sessionId, text);
+      sendStatus();
+    },
+  });
+  sendStatus();
 }
 
 function broadcastToControls(sessionId, payload, sender) {
@@ -747,6 +822,9 @@ wss.on('connection', (ws, req) => {
   } else if (role === 'control') {
     try { ws.send(JSON.stringify({ action: 'settings-required' })); } catch (_) {}
   }
+  if (role === 'control') {
+    try { ws.send(getOpenLpStatusMessage(sessionId)); } catch (_) {}
+  }
 
   if (role === 'output') {
     const state = connectedState;
@@ -759,6 +837,9 @@ wss.on('connection', (ws, req) => {
       try { ws.send(state.showTicker); } catch (_) {}
     } else {
       try { ws.send(JSON.stringify({ action: 'clear-ticker' })); } catch (_) {}
+    }
+    if (state.mediaVisible && state.showMedia) {
+      try { ws.send(state.showMedia); } catch (_) {}
     }
   }
 
@@ -864,6 +945,35 @@ wss.on('connection', (ws, req) => {
       } else if (msg.action === 'clear-ticker') {
         state.tickerVisible = false;
         state.updatedAt = Date.now();
+      } else if (msg.action === 'show-media') {
+        if (!msg.data || typeof msg.data !== 'object' || typeof msg.data.src !== 'string'
+          || !msg.data.src.startsWith('data:image/')) return;
+        state.showMedia = raw.toString();
+        state.mediaVisible = true;
+      } else if (msg.action === 'clear-media') {
+        state.mediaVisible = false;
+        state.showMedia = null;
+      } else if (msg.action === 'openlp-config') {
+        if (!msg.follow) {
+          stopOpenLp(sessionId, true);
+          broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
+          return;
+        }
+        const config = OPENLP_INTEGRATION_ENABLED ? openlp.validateConfig(msg) : null;
+        if (!config) {
+          const reason = OPENLP_INTEGRATION_ENABLED
+            ? 'Invalid OpenLP host or port.'
+            : 'OpenLP integration is disabled on this server (OPENLP_INTEGRATION=0).';
+          try { ws.send(getOpenLpStatusMessage(sessionId, reason)); } catch (_) {}
+          return;
+        }
+        const current = openLpFollowers.get(sessionId);
+        if (current && JSON.stringify(current.config) === JSON.stringify(config)) {
+          try { ws.send(getOpenLpStatusMessage(sessionId)); } catch (_) {}
+        } else {
+          startOpenLp(sessionId, config);
+        }
+        return; // config is server-side only; never relay it to outputs
       }
 
       if (msg.action === 'settings' || msg.action === 'show' || msg.action === 'clear' || msg.action === 'show-ticker' || msg.action === 'clear-ticker') {

@@ -1,0 +1,144 @@
+'use strict';
+
+// Runs the real Overlay server against a fake OpenLP (HTTP live-items + state WebSocket).
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const net = require('node:net');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { after, before, test } = require('node:test');
+const WebSocket = require('ws');
+const { cleanSlideText, extractLiveText, validateConfig } = require('../lib/openlp');
+
+function reservePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitFor(check, timeoutMs = 4000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const result = check();
+    if (result) return result;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('Timed out waiting for condition');
+}
+
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(url);
+    const messages = [];
+    socket.on('message', (raw) => { try { messages.push(JSON.parse(raw)); } catch (_) {} });
+    socket.once('open', () => resolve({ socket, messages }));
+    socket.once('error', reject);
+  });
+}
+
+let overlay;
+let overlayWs;
+let openLpHttp;
+let openLpWss;
+let openLpHttpPort;
+let openLpWsPort;
+let sessionDataDir;
+let liveItem = {};
+
+function pushOpenLpState(results) {
+  for (const client of openLpWss.clients) client.send(Buffer.from(JSON.stringify({ results })));
+}
+
+before(async () => {
+  openLpHttpPort = await reservePort();
+  openLpWsPort = await reservePort();
+  openLpHttp = http.createServer((req, res) => {
+    if (req.url !== '/api/v2/controller/live-items') { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(liveItem));
+  });
+  await new Promise((resolve) => openLpHttp.listen(openLpHttpPort, '127.0.0.1', resolve));
+  openLpWss = new WebSocket.Server({ host: '127.0.0.1', port: openLpWsPort });
+
+  const port = await reservePort();
+  overlayWs = `ws://127.0.0.1:${port}`;
+  sessionDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-openlp-test-'));
+  overlay = spawn(process.execPath, ['server.js'], {
+    cwd: path.resolve(__dirname, '..'),
+    env: { ...process.env, PORT: String(port), ATEM_PNG_EXPORT: '0', SESSION_DATA_DIR: sessionDataDir },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  overlay.stdout.on('data', (chunk) => { log += chunk; });
+  overlay.stderr.on('data', (chunk) => { log += chunk; });
+  await waitFor(() => log.includes('Server Mode'), 5000);
+});
+
+after(async () => {
+  if (overlay && overlay.exitCode == null) {
+    overlay.kill('SIGINT');
+    await new Promise((resolve) => overlay.once('exit', resolve));
+  }
+  openLpWss.close();
+  openLpHttp.close();
+  fs.rmSync(sessionDataDir, { recursive: true, force: true });
+});
+
+test('cleans OpenLP slide text and ignores non-text items', () => {
+  assert.equal(cleanSlideText('{b}Amazing{/b} [G]grace{br}how [D7]sweet\r\n\n\n\nthe sound'), 'Amazing grace\nhow sweet\n\nthe sound');
+  const song = { name: 'songs', slides: [{ text: 'v1', selected: false }, { text: 'v2', selected: true }] };
+  assert.equal(extractLiveText(song), 'v2');
+  assert.equal(extractLiveText({ name: 'presentations', slides: [{ text: 'deck.pptx', selected: true }] }), '');
+  assert.equal(validateConfig({ host: 'http://evil/', httpPort: 1 }), null);
+  assert.equal(validateConfig({ host: '127.0.0.1', httpPort: 70000 }), null);
+  assert.deepEqual(validateConfig({ host: 'openlp.local' }), { host: 'openlp.local', httpPort: 4316, wsPort: 4317 });
+});
+
+test('follows the OpenLP live slide, clears on blank and non-text items, and stops on request', async () => {
+  const control = await connect(`${overlayWs}/?session=lyrics&role=control`);
+  const output = await connect(`${overlayWs}/?session=lyrics&role=output`);
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status'));
+
+  control.socket.send(JSON.stringify({
+    action: 'openlp-config', follow: true, host: '127.0.0.1', httpPort: openLpHttpPort, wsPort: openLpWsPort,
+  }));
+  await waitFor(() => openLpWss.clients.size === 1);
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status' && m.following && m.connected));
+  assert.equal(output.messages.some((m) => m.action === 'openlp-config'), false);
+
+  liveItem = { name: 'songs', slides: [{ text: '{b}Amazing grace{/b}\nhow sweet the sound', selected: true, chords: '' }] };
+  pushOpenLpState({ item: 'abc', slide: 0, blank: false, theme: false, display: false });
+  const shown = await waitFor(() => output.messages.find((m) => m.action === 'show'));
+  assert.equal(shown.data.type, 'custom');
+  assert.equal(shown.data.line1, 'Amazing grace\nhow sweet the sound');
+  assert.equal(shown.data.customInputLineCount, 2);
+
+  pushOpenLpState({ item: 'abc', slide: 0, blank: true, theme: false, display: false });
+  await waitFor(() => output.messages.some((m) => m.action === 'clear'));
+
+  const clearsBefore = output.messages.filter((m) => m.action === 'clear').length;
+  pushOpenLpState({ item: 'abc', slide: 0, blank: false, theme: false, display: false });
+  await waitFor(() => output.messages.filter((m) => m.action === 'show').length === 2);
+  liveItem = { name: 'presentations', slides: [{ text: 'deck.pptx', selected: true }] };
+  pushOpenLpState({ item: 'def', slide: 0, blank: false, theme: false, display: false });
+  await waitFor(() => output.messages.filter((m) => m.action === 'clear').length === clearsBefore + 1);
+
+  liveItem = { name: 'songs', slides: [{ text: 'Verse two', selected: true }] };
+  pushOpenLpState({ item: 'ghi', slide: 0, blank: false, theme: false, display: false });
+  await waitFor(() => output.messages.some((m) => m.action === 'show' && m.data.line1 === 'Verse two'));
+
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status' && !m.following));
+  await waitFor(() => output.messages.filter((m) => m.action === 'clear').length === clearsBefore + 2);
+  await waitFor(() => openLpWss.clients.size === 0);
+
+  control.socket.close();
+  output.socket.close();
+});

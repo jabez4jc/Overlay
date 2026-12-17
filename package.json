@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check js/data.js && node --check js/control.js && node --check js/output.js",
+    "check": "node --check server.js && node --check lib/openlp.js && node --check js/data.js && node --check js/control.js && node --check js/output.js",
     "test": "node --test",
     "install-deps": "npm install",
     "postinstall": "node scripts/postinstall-playwright.js"

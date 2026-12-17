@@ -236,7 +236,7 @@ async function getOrCreateSessionId() {
 let SESSION_ID = '';
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let currentMode    = 'bible';   // 'bible' | 'speaker' | 'custom' | 'ticker'
+let currentMode    = 'bible';   // 'bible' | 'speaker' | 'custom' | 'ticker' | 'media' | 'lyrics'
 let overlayVisible = false;
 let tickerActive   = false;
 let outputWindows  = [];        // ← array for multiple simultaneous targets
@@ -359,6 +359,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   initOverlayStylePicker();
   const sessionId = await getOrCreateSessionId();
   configureSessionKeys(sessionId);
+  restoreMediaWindow();
+  restoreOpenLpConfig();
 
   populateBooks();
   populateTranslations();
@@ -854,7 +856,7 @@ function applyLineTextEffects(line1El, line2El, settings) {
 
 // ── Mode Toggle ───────────────────────────────────────────────────────────────
 function setMode(mode) {
-  if (!['bible', 'speaker', 'custom', 'ticker'].includes(mode)) return;
+  if (!['bible', 'speaker', 'custom', 'ticker', 'media', 'lyrics'].includes(mode)) return;
   const modeChanged = mode !== currentMode;
 
   // Persist outgoing mode-specific style only when actually switching modes.
@@ -872,7 +874,7 @@ function setMode(mode) {
     applyModeDependentSettingsToUi(mode);
   }
 
-  ['bible', 'speaker', 'custom', 'ticker'].forEach((name) => {
+  ['bible', 'speaker', 'custom', 'ticker', 'media', 'lyrics'].forEach((name) => {
     const tab = document.getElementById(`tab-${name}`);
     const panel = document.getElementById(`panel-${name}`);
     const selected = name === mode;
@@ -887,6 +889,9 @@ function setMode(mode) {
     document.getElementById('speaker-name').value  = '';
     document.getElementById('speaker-title').value = '';
   }
+
+  const presetsSection = document.querySelector('.presets-section');
+  if (presetsSection) presetsSection.style.display = mode === 'media' || mode === 'lyrics' ? 'none' : '';
 
   renderPresets();
   updatePreview();
@@ -1156,13 +1161,16 @@ function updateCutToAirButtonState() {
   const speakerName = document.getElementById('speaker-name')?.value.trim() || '';
   const customText = document.getElementById('custom-text')?.value.trim() || '';
   const mustDisable = (currentMode === 'speaker' && !speakerName)
-    || (currentMode === 'custom' && !customText);
+    || (currentMode === 'custom' && !customText)
+    || (currentMode === 'media' && !mediaSlides.length);
   btn.disabled = mustDisable;
   btn.setAttribute('aria-disabled', mustDisable ? 'true' : 'false');
   btn.title = currentMode === 'speaker' && !speakerName
     ? 'Enter Speaker Name before taking to air.'
     : currentMode === 'custom' && !customText
     ? 'Enter Custom Text before taking to air.'
+    : currentMode === 'media' && !mediaSlides.length
+    ? 'Load images or slides before taking to air.'
     : btn.dataset.defaultTitle;
   updateTransitionButtonLabel();
 }
@@ -1177,7 +1185,7 @@ function updateTransitionButtonLabel() {
     swipe: 'SWIPE TO AIR',
     slide: 'SLIDE TO AIR',
   }[select.value] || 'TAKE TO AIR';
-  label.textContent = text;
+  label.textContent = currentMode === 'lyrics' ? 'FOLLOW OPENLP' : text;
 }
 
 function autoSyncReferenceLanguageFromTranslation() {
@@ -1852,6 +1860,11 @@ function buildTickerData() {
 
 // ── Build Overlay Data Object ─────────────────────────────────────────────────
 function buildOverlayData() {
+  if (currentMode === 'lyrics') {
+    const text = openLpStatus.text || 'Lyrics from OpenLP\nappear here';
+    const lines = Math.min(6, text.split('\n').length);
+    return { type: 'custom', line1: text, line2: '', customLines: lines, customInputLineCount: lines };
+  }
   if (currentMode === 'ticker') {
     // Ticker mode — return a placeholder for preview only
     return { type: 'ticker', line1: 'Ticker active', line2: '' };
@@ -2259,6 +2272,17 @@ function updatePreview() {
   const tickerPreview = document.getElementById('preview-ticker-wrap');
   const previewViewport = document.querySelector('.preview-viewport');
   applyMonitorOutputLogo(document.getElementById('preview-output-logo'), previewViewport, settings);
+
+  // ── Media mode preview ──────────────────────────────────────────────────────
+  const mediaPreview = document.getElementById('preview-media');
+  if (currentMode === 'media') {
+    if (previewWrap)   previewWrap.style.display   = 'none';
+    if (customWrap)    customWrap.style.display    = 'none';
+    if (tickerPreview) tickerPreview.style.display = 'none';
+    renderMonitorMedia(mediaPreview, buildMediaData());
+    return;
+  }
+  renderMonitorMedia(mediaPreview, null);
 
   // ── Ticker mode preview ─────────────────────────────────────────────────────
   if (currentMode === 'ticker') {
@@ -3100,6 +3124,14 @@ function renderPresets() {
 
 // ── Send to Output ────────────────────────────────────────────────────────────
 function sendShow() {
+  if (currentMode === 'lyrics') {
+    sendOpenLpConfig({ action: 'openlp-config', follow: true, ...getOpenLpConfig() });
+    return;
+  }
+  if (currentMode === 'media') {
+    takeMedia();
+    return;
+  }
   if (currentMode === 'ticker') {
     // Commit any in-progress control edit (range/select/color pickers) before reading values.
     const active = document.activeElement;
@@ -3157,6 +3189,18 @@ function sendShow() {
 }
 
 function sendClear() {
+  if (currentMode === 'lyrics') {
+    sendOpenLpConfig({ action: 'openlp-config', follow: false });
+    return;
+  }
+  if (currentMode === 'media') {
+    broadcast({ action: 'clear-media' });
+    programMediaData = null;
+    programMediaLive = false;
+    setTickerStatus(tickerActive);
+    updateProgramMonitor();
+    return;
+  }
   if (currentMode === 'ticker') {
     broadcast({ action: 'clear-ticker' });
     programTickerData = null;
@@ -3175,12 +3219,13 @@ function sendClear() {
 
 function setOverlayStatus(visible) {
   overlayVisible = visible;
-  const anyLive = visible || tickerActive;
+  const anyLive = visible || tickerActive || programMediaLive;
   const pill = document.getElementById('status-pill');
   pill.className   = 'status-pill ' + (anyLive ? 'status-live' : 'status-off');
   pill.textContent = visible && tickerActive ? 'LIVE + TICKER'
                    : visible                 ? 'LIVE'
                    : tickerActive            ? 'TICKER LIVE'
+                   : programMediaLive        ? 'MEDIA LIVE'
                    :                          'OFF AIR';
   document.getElementById('monitor-program-block')?.classList.toggle('live', anyLive);
   const pgmState = document.getElementById('monitor-pgm-state');
@@ -3189,12 +3234,13 @@ function setOverlayStatus(visible) {
 
 function setTickerStatus(live) {
   tickerActive = live;
-  const anyLive = overlayVisible || live;
+  const anyLive = overlayVisible || live || programMediaLive;
   const pill = document.getElementById('status-pill');
   pill.className   = 'status-pill ' + (anyLive ? 'status-live' : 'status-off');
   pill.textContent = overlayVisible && live ? 'LIVE + TICKER'
                    : live                   ? 'TICKER LIVE'
                    : overlayVisible         ? 'LIVE'
+                   : programMediaLive       ? 'MEDIA LIVE'
                    :                          'OFF AIR';
   document.getElementById('monitor-program-block')?.classList.toggle('live', anyLive);
   const pgmState = document.getElementById('monitor-pgm-state');
@@ -3224,8 +3270,9 @@ function updateProgramMonitor() {
 
   const monitorSettings = programOverlaySettings || getSettings();
   const outputLogoLive = !!(monitorSettings.outputLogoEnabled && monitorSettings.logoDataUrl);
-  const anythingLive = programOverlayLive || programTickerLive || outputLogoLive;
+  const anythingLive = programOverlayLive || programTickerLive || outputLogoLive || programMediaLive;
   if (offAir) offAir.style.display = anythingLive ? 'none' : '';
+  renderMonitorMedia(document.getElementById('program-media'), programMediaLive ? programMediaData : null);
   applyMonitorOutputLogo(pgmOutputLogo, pgmViewport, monitorSettings);
 
   // ── Overlay (lower-third or speaker) ───────────────────────────────────────
@@ -3326,6 +3373,188 @@ function updateProgramMonitor() {
   }
 }
 
+// ── Media (images / slides) ───────────────────────────────────────────────────
+let mediaSlides = [];          // [{ name, src }] — held in memory only, never persisted
+let mediaIndex = 0;
+let programMediaData = null;
+let programMediaLive = false;
+const MEDIA_WINDOW_KEY_PREFIX = 'overlayMediaWindow-';
+// Stays under the server's 12 MB WebSocket limit; a larger frame would drop the control's connection.
+const MAX_MEDIA_DATA_URL_CHARS = 11 * 1024 * 1024;
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onMediaFilesChange(fileList) {
+  const files = Array.from(fileList || [])
+    .filter((file) => file.type.startsWith('image/'))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const slides = [];
+  const skipped = [];
+  for (const file of files) {
+    const src = await readFileAsDataUrl(file);
+    if (src.length > MAX_MEDIA_DATA_URL_CHARS) skipped.push(file.name);
+    else slides.push({ name: file.name, src });
+  }
+  mediaSlides = slides;
+  mediaIndex = 0;
+  updateMediaCounter(skipped.length ? `Skipped (over 8 MB): ${skipped.join(', ')}` : '');
+  updatePreview();
+}
+
+function updateMediaCounter(note = '') {
+  const el = document.getElementById('media-counter');
+  if (!el) return;
+  const slide = mediaSlides[mediaIndex];
+  el.textContent = (slide ? `${mediaIndex + 1} / ${mediaSlides.length} · ${slide.name}` : 'No images loaded')
+    + (note ? ` — ${note}` : '');
+}
+
+function getMediaWindow() {
+  const num = (id) => parseFloat(document.getElementById(id)?.value) || 0;
+  return {
+    enabled: !!document.getElementById('media-window-enabled')?.checked,
+    x: num('media-window-x'),
+    y: num('media-window-y'),
+    w: num('media-window-w'),
+    h: num('media-window-h'),
+  };
+}
+
+function restoreMediaWindow() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MEDIA_WINDOW_KEY_PREFIX + SESSION_ID) || 'null');
+    if (!saved) return;
+    document.getElementById('media-window-enabled').checked = !!saved.enabled;
+    ['x', 'y', 'w', 'h'].forEach((k) => {
+      if (Number.isFinite(saved[k])) document.getElementById(`media-window-${k}`).value = saved[k];
+    });
+  } catch (_) {}
+}
+
+// Window edits only change PVW; the next Take (or slide change while live) sends them to air.
+function onMediaWindowChange() {
+  try { localStorage.setItem(MEDIA_WINDOW_KEY_PREFIX + SESSION_ID, JSON.stringify(getMediaWindow())); } catch (_) {}
+  updatePreview();
+}
+
+function buildMediaData() {
+  const slide = mediaSlides[mediaIndex];
+  if (!slide) return null;
+  return { src: slide.src, name: slide.name, index: mediaIndex, count: mediaSlides.length, window: getMediaWindow() };
+}
+
+function stepMedia(delta) {
+  if (!mediaSlides.length) return;
+  mediaIndex = Math.max(0, Math.min(mediaSlides.length - 1, mediaIndex + delta));
+  updateMediaCounter();
+  updatePreview();
+  if (programMediaLive) takeMedia();
+}
+
+function takeMedia() {
+  const data = buildMediaData();
+  if (!data) return;
+  broadcast({ action: 'show-media', data });
+  programMediaData = data;
+  programMediaLive = true;
+  setTickerStatus(tickerActive);
+  updateProgramMonitor();
+}
+
+// Same clip-path as output.js: punches the window (percent of frame) out of the image.
+function mediaClipPath(win) {
+  if (!win || !win.enabled) return 'none';
+  const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+  const x = clamp(win.x, 100), y = clamp(win.y, 100);
+  const r = x + clamp(win.w, 100 - x), b = y + clamp(win.h, 100 - y);
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}% ${y}%, ${r}% ${y}%, ${r}% ${b}%, ${x}% ${b}%, ${x}% ${y}%)`;
+}
+
+function renderMonitorMedia(el, data) {
+  if (!el) return;
+  if (!data) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = '';
+  const img = el.querySelector('img');
+  if (img && img.getAttribute('src') !== data.src) img.src = data.src;
+  el.style.clipPath = mediaClipPath(data.window);
+  const outline = el.querySelector('.monitor-media-window');
+  if (outline) {
+    outline.style.display = data.window.enabled ? '' : 'none';
+    outline.style.left = `${data.window.x}%`;
+    outline.style.top = `${data.window.y}%`;
+    outline.style.width = `${data.window.w}%`;
+    outline.style.height = `${data.window.h}%`;
+  }
+}
+
+// ── OpenLP lyrics ─────────────────────────────────────────────────────────────
+// The server follows OpenLP and pushes each live slide as a 'show'; the control only configures it.
+let openLpStatus = { following: false, connected: false, error: '', text: '' };
+const OPENLP_CONFIG_KEY = 'overlayOpenLpConfig';
+
+// Server-only message: not relayed to output windows or localStorage like broadcast().
+function sendOpenLpConfig(msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(msg));
+  } else {
+    applyOpenLpStatus({ following: false, error: 'Not connected to the Overlay server.' });
+  }
+}
+
+function getOpenLpConfig() {
+  return {
+    host: document.getElementById('openlp-host')?.value.trim() || '',
+    httpPort: Number(document.getElementById('openlp-http-port')?.value) || 4316,
+    wsPort: Number(document.getElementById('openlp-ws-port')?.value) || 4317,
+  };
+}
+
+function restoreOpenLpConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OPENLP_CONFIG_KEY) || 'null');
+    if (!saved) return;
+    if (saved.host) document.getElementById('openlp-host').value = saved.host;
+    if (saved.httpPort) document.getElementById('openlp-http-port').value = saved.httpPort;
+    if (saved.wsPort) document.getElementById('openlp-ws-port').value = saved.wsPort;
+  } catch (_) {}
+}
+
+function onOpenLpConfigChange() {
+  try { localStorage.setItem(OPENLP_CONFIG_KEY, JSON.stringify(getOpenLpConfig())); } catch (_) {}
+  // Already following: switch to the new address straight away.
+  if (openLpStatus.following) sendOpenLpConfig({ action: 'openlp-config', follow: true, ...getOpenLpConfig() });
+}
+
+function applyOpenLpStatus(msg) {
+  openLpStatus = {
+    following: !!msg.following,
+    connected: !!msg.connected,
+    error: String(msg.error || ''),
+    text: String(msg.text || ''),
+  };
+  const el = document.getElementById('openlp-status');
+  if (el) {
+    el.textContent = !openLpStatus.following
+      ? (openLpStatus.error || 'Not following OpenLP.')
+      : !openLpStatus.connected
+      ? `Connecting… ${openLpStatus.error}`.trim()
+      : openLpStatus.error
+      ? `Connected · ${openLpStatus.error}`
+      : `Following OpenLP · ${openLpStatus.text ? 'lyrics on air' : 'waiting for a song slide'}`;
+  }
+  if (currentMode === 'lyrics') updatePreview();
+}
+
 // ── Broadcast ─────────────────────────────────────────────────────────────────
 function broadcast(msg) {
   // 1. All open output windows via postMessage
@@ -3340,8 +3569,8 @@ function broadcast(msg) {
     try { channel.postMessage(msg); } catch (_) {}
   }
 
-  // 3. localStorage fallback
-  try {
+  // 3. localStorage fallback (skipped for media: images can exceed the storage quota)
+  if (!msg.action.endsWith('-media')) try {
     const lsMsg = { ...msg };
     if (lsMsg.settings) lsMsg.settings = { ...lsMsg.settings, logoDataUrl: null };
     localStorage.setItem(LS_KEY, JSON.stringify({ ...lsMsg, _ts: Date.now() }));
@@ -3835,6 +4064,14 @@ function applyRemoteLiveStateAction(msg) {
     programTickerLive = false;
     setTickerStatus(false);
     updateProgramMonitor();
+    return;
+  }
+
+  if (msg.action === 'show-media' || msg.action === 'clear-media') {
+    programMediaLive = msg.action === 'show-media' && !!msg.data;
+    programMediaData = programMediaLive ? msg.data : null;
+    setTickerStatus(tickerActive);
+    updateProgramMonitor();
   }
 }
 
@@ -3859,6 +4096,11 @@ function handleRemoteCommand(msg) {
   if (msg.action === 'atem-export-config-ack') {
     const sessions = Array.isArray(msg.pinnedSessions) ? msg.pinnedSessions : [];
     updateAtemExportUiState(sessions.includes(SESSION_ID));
+    return;
+  }
+
+  if (msg.action === 'openlp-status') {
+    applyOpenLpStatus(msg);
     return;
   }
 
@@ -4572,6 +4814,10 @@ function bindKeyboard() {
       case 's': case 'S': setMode('speaker');                        break;
       case 'c': case 'C': setMode('custom');                         break;
       case 't': case 'T': setMode('ticker');                         break;
+      case 'm': case 'M': setMode('media');                          break;
+      case 'l': case 'L': setMode('lyrics');                         break;
+      case 'PageDown':    if (currentMode === 'media') { e.preventDefault(); stepMedia(1); }  break;
+      case 'PageUp':      if (currentMode === 'media') { e.preventDefault(); stepMedia(-1); } break;
       case 'o': case 'O': openOutputWindow();                        break;
       case ',':           toggleSettingsPanel();                     break;
       case 'h': case 'H': openUserGuide();                           break;

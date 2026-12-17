@@ -132,6 +132,35 @@ test('isolates WebSocket roles and does not replay cleared graphics', async () =
   control.socket.close();
 });
 
+test('relays media to outputs, replays it to late outputs, and rejects non-image sources', async () => {
+  const control = await connectWebSocket(`${wsUrl}/?session=media-test&role=control`);
+  const output = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
+  await waitFor(() => output.messages.length >= 2);
+
+  control.socket.send(JSON.stringify({ action: 'show-media', data: { src: 'javascript:alert(1)' } }));
+  const src = 'data:image/png;base64,iVBORw0KGgo=';
+  control.socket.send(JSON.stringify({
+    action: 'show-media',
+    data: { src, window: { enabled: true, x: 5, y: 20, w: 50, h: 50 } },
+  }));
+  await waitFor(() => output.messages.some((message) => message.action === 'show-media'));
+  assert.deepEqual(output.messages.filter((m) => m.action === 'show-media').map((m) => m.data.src), [src]);
+
+  const lateOutput = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
+  await waitFor(() => lateOutput.messages.some((message) => message.action === 'show-media'));
+  const state = await fetch(`${baseUrl}/api/state?session=media-test`).then((response) => response.json());
+  assert.equal(state.mediaVisible, true);
+
+  control.socket.send(JSON.stringify({ action: 'clear-media' }));
+  await waitFor(() => output.messages.some((message) => message.action === 'clear-media'));
+  const clearedOutput = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
+  await waitFor(() => clearedOutput.messages.length >= 2);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(clearedOutput.messages.some((message) => message.action === 'show-media'), false);
+
+  [control, output, lateOutput, clearedOutput].forEach(({ socket }) => socket.close());
+});
+
 test('persists session settings and synchronizes all controls in the room', async () => {
   const first = await connectWebSocket(`${wsUrl}/?session=saved-session&role=control`);
   await waitFor(() => first.messages.some((message) => message.action === 'settings-required'));
