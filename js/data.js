@@ -220,7 +220,7 @@ const TRANSLATIONS = [
   { abbr: 'KANIRV',   name: 'Kannada Indian Revised Version (IRV)', bg: false, lang: 'kn' },
   { abbr: 'KCV',      name: 'Kannada Contemporary Version', bg: false, lang: 'kn' },
 
-  // ── Available in current premium API integration (and maybe free elsewhere) ─
+  // ── Free from bible.helloao.org ───────────────────────────────────────────
   { abbr: 'LSV',      name: 'Literal Standard Version', bg: false },
 
   // ── Legacy aliases retained for compatibility with existing presets ───────
@@ -672,17 +672,6 @@ const BOOK_NAME_I18N = {
   },
 };
 
-// ── api.bible  (https://rest.api.bible — requires API key) ────────────────────
-// Maps our translation abbreviations to their Bible ID on rest.api.bible.
-// Only translations confirmed available under the configured API key are listed.
-const APIBIBLE_IDS = {
-  'AMP':    'a81b73293d3080c9-01',   // Amplified Bible
-  'MSG':    '6f11a7de016f942e-01',   // The Message
-  'NASB':   'b8ee27bcd1cae43a-01',   // New American Standard Bible 1995
-  'NASB95': 'b8ee27bcd1cae43a-01',   // NASB 1995 (same text)
-  'LSV':    '01b29f4b342acc35-01',   // Literal Standard Version
-};
-
 // ── bible.helloao.org  (free, no key, fetches full chapter) ──────────────────
 // Maps our translation abbreviations to helloao.org translation IDs.
 // API: https://bible.helloao.org/api/{id}/{USFM_BOOK}/{chapter}.json
@@ -700,10 +689,10 @@ const HELLOAO_MAP = {
   'MALIRV':  'mal_irv',
   'MCV':     'mal_bib',
   'MAL1910': 'mal_fbf',
-  'LSV':     'eng_lsv', // free; API.Bible (its previous source) no longer returns it
+  'LSV':     'eng_lsv',
 };
 
-// USFM book codes used by api.bible passage IDs  (e.g. "John 3:16" → "JHN.3.16")
+// USFM book codes used by helloao and YouVersion URLs  (e.g. "John 3:16" → "JHN.3.16")
 const USFM_CODES = {
   'Genesis':         'GEN', 'Exodus':          'EXO', 'Leviticus':       'LEV',
   'Numbers':         'NUM', 'Deuteronomy':     'DEU', 'Joshua':          'JOS',

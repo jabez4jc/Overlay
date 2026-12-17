@@ -487,9 +487,6 @@ function populateTranslations() {
       (canUseBibleGatewayProxy() && YOUVERSION_MAP[t.abbr])
     );
   }
-  function hasPremiumSource(t) {
-    return !!APIBIBLE_IDS[t.abbr];
-  }
   function makeOption(t) {
     const opt = document.createElement('option');
     opt.value       = t.abbr;
@@ -517,10 +514,8 @@ function populateTranslations() {
     const list = byLang[lang] || [];
     if (!list.length) return;
     const free = list.filter(t => hasFreeSource(t));
-    const premium = list.filter(t => hasPremiumSource(t) && !hasFreeSource(t)); // list each once
-    const refOnly = list.filter(t => !hasFreeSource(t) && !hasPremiumSource(t));
+    const refOnly = list.filter(t => !hasFreeSource(t));
     makeGroup(`${langLabel[lang] || lang} — Lookup Available (Free)`, free);
-    makeGroup(`${langLabel[lang] || lang} — Lookup Available (Premium)`, premium);
     makeGroup(`${langLabel[lang] || lang} — Reference Only`, refOnly);
   });
 
@@ -1414,25 +1409,18 @@ function formatVerseRef(raw, maxVerse, options = {}) {
 }
 
 // ── Bible API — Verse Text Lookup ─────────────────────────────────────────────
-// Five-tier lookup:
+// Lookup order:
 //   Tier 0: local /api/verse proxy (BibleGateway scraper via server.js, free)
 //   Tier 1: bible-api.com (free, no key)       — KJV, ASV, WEB, YLT, DARBY, BBE
 //   Tier 2: bible.helloao.org (free, no key)   — BSB
 //   Tier 3: local /api/youversion proxy (free) — mapped translations in YOUVERSION_MAP
-//   Tier 4: rest.api.bible (API key)           — AMP, MSG, NASB, NASB95, LSV
 //   Fallback: ASV via Tier 1 (reference-only) — unsupported translations & NONE
-// See data.js for BIBLE_API_MAP, APIBIBLE_IDS, HELLOAO_MAP, YOUVERSION_MAP, and USFM_CODES.
+// See data.js for BIBLE_API_MAP, HELLOAO_MAP, YOUVERSION_MAP, and USFM_CODES.
 
-const APIBIBLE_BASE = 'https://rest.api.bible/v1';
-const APIBIBLE_KEY  = '8LWqzQ47HMAtKGhfXVY2K';
 const HELLOAO_BASE  = 'https://bible.helloao.org/api';
-
-// Chapter-level verse cache for api.bible (one fetch per chapter, not per verse)
-const apiBibleChapterCache = {};
 
 // Cache size guards — prevent unbounded growth during long sessions
 const MAX_VERSE_CACHE   = 200;
-const MAX_CHAPTER_CACHE = 40;
 function pruneCacheIfNeeded(cache, max) {
   const keys = Object.keys(cache);
   if (keys.length >= max) delete cache[keys[0]];  // evict oldest (insertion order)
@@ -1445,30 +1433,6 @@ function toSuperNum(n) {
 }
 function countTokenVerses(tokens) {
   return tokens.reduce((n, t) => n + (t.type === 'single' ? 1 : t.to - t.from + 1), 0);
-}
-
-// ── api.bible chapter JSON verse extractor ────────────────────────────────────
-// Walks the USX-style JSON returned by /chapters/{id}?content-type=json and
-// builds a verse-number → plain-text map.
-function extractApiVerseMap(content) {
-  const verseMap = {};
-  let curVerse = null;
-  function walkNode(node) {
-    if (!node) return;
-    if (Array.isArray(node)) { node.forEach(walkNode); return; }
-    if (typeof node !== 'object') return;
-    if (node.name === 'verse' || node.type === 'verse') {
-      const num = parseInt(node.number ?? node.attrs?.number ?? '', 10);
-      if (num > 0) curVerse = num;
-    }
-    if (node.type === 'text' && typeof node.text === 'string' && curVerse !== null) {
-      verseMap[curVerse] = (verseMap[curVerse] || '') + node.text;
-    }
-    if (node.items) walkNode(node.items);
-  }
-  walkNode(content);
-  for (const k of Object.keys(verseMap)) verseMap[k] = verseMap[k].replace(/\s+/g, ' ').trim();
-  return verseMap;
 }
 
 function canUseBibleGatewayProxy() {
@@ -1519,45 +1483,6 @@ async function fetchBibleApiText(book, chapter, validTokens, transAbbr, prefixed
   }
   if (data.text) return data.text.trim();
   throw new Error('No text in bible-api response');
-}
-
-async function fetchApiBibleText(book, chapter, validTokens, transAbbr, prefixed) {
-  const apiBibleId = APIBIBLE_IDS[transAbbr];
-  if (!apiBibleId) throw new Error('api.bible not configured for translation');
-  const usfmBook = USFM_CODES[book];
-  if (!usfmBook) throw new Error('Book not recognised for API lookup.');
-  const chapCacheKey = `${transAbbr}|${book}|${chapter}`;
-
-  function applyVerseMap(verseMap) {
-    const parts = [];
-    for (const tok of validTokens) {
-      if (tok.type === 'single') {
-        if (verseMap[tok.v]) parts.push(prefixed(tok.v, verseMap[tok.v]));
-      } else {
-        for (let i = tok.from; i <= tok.to; i++) {
-          if (verseMap[i]) parts.push(prefixed(i, verseMap[i]));
-        }
-      }
-    }
-    const text = parts.join(' ');
-    if (!text) throw new Error('Verses not found in chapter data');
-    return text;
-  }
-
-  if (apiBibleChapterCache[chapCacheKey]) {
-    return applyVerseMap(apiBibleChapterCache[chapCacheKey]);
-  }
-
-  const chapUrl = `${APIBIBLE_BASE}/bibles/${apiBibleId}/chapters/${usfmBook}.${chapter}` +
-    `?content-type=json&include-notes=false&include-titles=false` +
-    `&include-chapter-numbers=false&include-verse-numbers=false`;
-  const r = await fetch(chapUrl, { headers: { 'api-key': APIBIBLE_KEY } });
-  if (!r.ok) throw new Error(`api.bible HTTP ${r.status}`);
-  const data = await r.json();
-  const verseMap = extractApiVerseMap(data?.data?.content || []);
-  pruneCacheIfNeeded(apiBibleChapterCache, MAX_CHAPTER_CACHE);
-  apiBibleChapterCache[chapCacheKey] = verseMap;
-  return applyVerseMap(verseMap);
 }
 
 async function fetchHelloAoText(book, chapter, validTokens, transAbbr, prefixed) {
@@ -1641,8 +1566,7 @@ function getLanguageFallbackAbbrs(requestedAbbr) {
       ((t.bg && canUseBibleGatewayProxy()) || BIBLEGATEWAY_MAP[t.abbr]) ||
       BIBLE_API_MAP[t.abbr] ||
       HELLOAO_MAP[t.abbr] ||
-      (canUseBibleGatewayProxy() && YOUVERSION_MAP[t.abbr]) ||
-      APIBIBLE_IDS[t.abbr]
+      (canUseBibleGatewayProxy() && YOUVERSION_MAP[t.abbr])
     ))
     .map(t => t.abbr);
 }
@@ -1708,7 +1632,6 @@ async function lookupVerse() {
   setLookupStatus('Looking up…', 'loading');
 
   // Provider order = primary + fallbacks.
-  // Free sources are preferred first, then premium.
   // If no translation is selected or selected translation fails, default fallback is NASB via BibleGateway.
   const providers = [];
   const seenProviderKeys = new Set();
@@ -1720,7 +1643,6 @@ async function lookupVerse() {
     if (BIBLE_API_MAP[abbr]) list.push('bible-api');
     if (HELLOAO_MAP[abbr]) list.push('helloao');
     if (canUseBibleGatewayProxy() && YOUVERSION_MAP[abbr]) list.push('youversion');
-    if (APIBIBLE_IDS[abbr]) list.push('api.bible');
     list.forEach(id => {
       const key = `${id}|${abbr}`;
       if (seenProviderKeys.has(key)) return;
@@ -1752,7 +1674,6 @@ async function lookupVerse() {
       if (p.id === 'bible-api') text = await fetchBibleApiText(book, chapter, validTokens, p.abbr, prefixed, false);
       if (p.id === 'helloao') text = await fetchHelloAoText(book, chapter, validTokens, p.abbr, prefixed);
       if (p.id === 'youversion') text = await fetchYouVersionText(book, chapter, validTokens, p.abbr, prefixed);
-      if (p.id === 'api.bible') text = await fetchApiBibleText(book, chapter, validTokens, p.abbr, prefixed);
       if (p.id === 'reference-asv') text = await fetchBibleApiText(book, chapter, validTokens, p.abbr, prefixed, true);
       if (text) {
         const lang = TRANSLATIONS.find(t => t.abbr === p.abbr)?.lang || 'en';
