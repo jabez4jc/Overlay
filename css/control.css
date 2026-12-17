@@ -677,8 +677,9 @@ input::placeholder { color: var(--text-dim); }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 8px 14px 8px var(--lt-text-pad-left-preview, 14px);
-  gap: 2px;
+  /* The output's spacing (css/output.css), scaled to the monitor. */
+  padding: calc(18px * var(--monitor-scale, .45)) calc(28px * var(--monitor-scale, .45)) calc(18px * var(--monitor-scale, .45)) var(--lt-text-pad-left-preview, 14px);
+  gap: calc(4px * var(--monitor-scale, .45));
   background: rgba(0,0,0,.82);
   flex: 1;
   min-width: 0;
@@ -1635,7 +1636,7 @@ input[type="color"] {
 
 /* gradient fade */
 .style-gradient .lt-text    { background: linear-gradient(to right, rgba(0,0,0,.88) 0%, rgba(0,0,0,.60) 60%, rgba(0,0,0,0) 100%); padding-right: 24px; }
-.style-gradient.dir-rtl .lt-text { padding-left: 24px; padding-right: var(--lt-text-pad-left-preview, 14px); }
+.style-gradient.dir-rtl .lt-text { padding-left: calc(48px * var(--monitor-scale, .45)); padding-right: var(--lt-text-pad-left-preview, 14px); }
 .style-gradient .lt-line1   { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .style-gradient .lt-line2   { color: rgba(255,255,255,.85); }
 .style-gradient.lower-third { box-shadow: none; overflow: visible; }
@@ -1644,8 +1645,8 @@ input[type="color"] {
 .style-scripture.lower-third { box-shadow: none; overflow: visible; }
 .style-scripture .lt-text {
   background: linear-gradient(to right, rgba(0,0,0,.9) 0%, rgba(0,0,0,.7) 72%, rgba(0,0,0,.35) 100%);
-  padding: 14px 24px;
-  gap: 8px;
+  padding: calc(16px * var(--monitor-scale, .45)) calc(26px * var(--monitor-scale, .45));
+  gap: calc(8px * var(--monitor-scale, .45));
 }
 .style-scripture .lt-line1 { letter-spacing: .02em; }
 .style-scripture .lt-line2 {
@@ -1661,8 +1662,8 @@ input[type="color"] {
 .style-scripture-panel .lt-text {
   background: rgba(0,0,0,.82);
   border: 1px solid rgba(255,255,255,.18);
-  padding: 12px 20px;
-  gap: 10px;
+  padding: calc(14px * var(--monitor-scale, .45)) calc(22px * var(--monitor-scale, .45));
+  gap: calc(10px * var(--monitor-scale, .45));
 }
 .style-scripture-panel .lt-line1 {
   color: #f8e7b5;

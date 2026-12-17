@@ -114,9 +114,6 @@ function getLowerThirdBackgroundMode(style) {
   return LOWER_THIRD_BACKGROUND_MODE[style] || 'custom-solid';
 }
 
-function isInlineLowerThirdStyle(style) {
-  return INLINE_LOWER_THIRD_STYLES.has(style);
-}
 
 function applyStyleAwareLowerThirdBackground(ltTextEl, settings) {
   if (!ltTextEl || !settings) return;
@@ -147,6 +144,51 @@ function applyStyleAwareLowerThirdBackground(ltTextEl, settings) {
   }
 
   // style-defined: preserve CSS-defined background for the selected style.
+}
+
+// Line 2 layout. Inline styles: one line. Auto lines (the default for Bible verses, and always
+// for the Scripture styles unless Multiline is on): as many lines as the text needs, up to 6,
+// shrinking the text (to 70% at most) when a passage needs more. Multiline: up to Max Lines.
+const LINE2_AUTO_MAX_LINES = 6;
+const LINE2_AUTO_MIN_SCALE = 0.7;
+function getLine2Layout(settings, data) {
+  const style = settings?.style || 'gradient';
+  if (INLINE_LOWER_THIRD_STYLES.has(style)) return { wrap: false, maxLines: 1, fit: false };
+  const auto = settings?.line2AutoLines ?? (data?.type === 'bible');
+  if (auto || (SCRIPTURE_LOWER_THIRD_STYLES.has(style) && !settings?.line2Multiline)) {
+    return { wrap: true, maxLines: LINE2_AUTO_MAX_LINES, fit: true };
+  }
+  if (settings?.line2Multiline) {
+    return { wrap: true, maxLines: Math.max(1, Math.min(6, parseInt(settings.line2MaxLines || 2, 10))), fit: false };
+  }
+  return { wrap: false, maxLines: 1, fit: false };
+}
+
+function applyLine2Layout(line2El, settings, data) {
+  if (!line2El) return;
+  const { wrap, maxLines, fit } = getLine2Layout(settings, data);
+  const hasLine2 = !!(line2El.textContent || '').trim();
+  line2El.style.whiteSpace = wrap ? 'normal' : 'nowrap';
+  line2El.style.overflow = 'hidden';
+  line2El.style.textOverflow = wrap ? 'clip' : 'ellipsis';
+  line2El.style.display = !hasLine2 ? 'none' : (wrap ? '-webkit-box' : 'block');
+  line2El.style.webkitBoxOrient = wrap ? 'vertical' : '';
+  line2El.style.webkitLineClamp = wrap ? String(maxLines) : '';
+  line2El.style.lineClamp = wrap ? String(maxLines) : '';
+  const base = parseFloat(line2El.dataset.styleSize);
+  if (!base) return;
+  line2El.style.fontSize = `${base}px`; // start from the operator's size so refits don't drift
+  if (!fit || !hasLine2) return;
+  // Clipped when the hidden text is more than half a line (glyphs overshoot the box by a pixel or two).
+  const clipped = () => line2El.scrollHeight - line2El.clientHeight > parseFloat(getComputedStyle(line2El).lineHeight) / 2;
+  if (!clipped()) return;
+  let low = base * LINE2_AUTO_MIN_SCALE, high = base;
+  for (let i = 0; i < 8; i += 1) {
+    const mid = (low + high) / 2;
+    line2El.style.fontSize = `${mid}px`;
+    if (clipped()) high = mid; else low = mid;
+  }
+  line2El.style.fontSize = `${Math.floor(low * 10) / 10}px`; // round down: rounding up can overflow again
 }
 
 function getLineTextEffect(s, key) {
@@ -195,6 +237,7 @@ function applyLineTextEffects(s) {
     const base = parseFloat(getComputedStyle(ltLine2).fontSize) || 18;
     const scale = Math.max(0.3, parseFloat(l2.fontScale) || 1);
     ltLine2.style.fontSize = `${(base * scale).toFixed(1)}px`;
+    ltLine2.dataset.styleSize = (base * scale).toFixed(1); // the operator's size; Auto lines starts here
   }
 }
 
@@ -293,14 +336,8 @@ function showOverlay(data) {
     ltLine1.textContent   = data.line1 || '';
     ltLine2.textContent   = data.line2 || '';
     applyCustomTextLayout(data);
-    if (!data.line2) {
-      ltLine2.style.display = 'none';
-    } else {
-      const inlineStyle = isInlineLowerThirdStyle(currentSettings?.style || 'gradient');
-      const multiline = !!currentSettings?.line2Multiline && !inlineStyle;
-      ltLine2.style.display = multiline ? '-webkit-box' : 'block';
-    }
     ltRoot.classList.toggle('type-custom', data.type === 'custom');
+    applyLine2Layout(ltLine2, currentSettings, data);
     ltRoot.classList.remove('visible');
     void ltRoot.offsetWidth;
     ltRoot.classList.add('visible');
@@ -595,21 +632,7 @@ function applySettings(s) {
     const textPad = Math.max(0, Math.min(240, parseInt(s.ltTextLeftPadding ?? 28, 10)));
     ltRoot.style.setProperty('--lt-text-pad-left', `${textPad}px`);
   }
-  if (ltLine2) {
-    const inlineStyle = isInlineLowerThirdStyle(s.style || 'gradient');
-    // Scripture styles always wrap (up to 6 lines, or Max Lines when Multiline is on).
-    const scriptureStyle = SCRIPTURE_LOWER_THIRD_STYLES.has(s.style);
-    const multiline = (!!s.line2Multiline || scriptureStyle) && !inlineStyle;
-    const maxLines = s.line2Multiline ? Math.max(1, Math.min(6, parseInt(s.line2MaxLines || 2, 10))) : 6;
-    const hasLine2 = !!(ltLine2.textContent || '').trim();
-    ltLine2.style.whiteSpace = multiline ? 'normal' : 'nowrap';
-    ltLine2.style.overflow = 'hidden';
-    ltLine2.style.textOverflow = multiline ? 'clip' : 'ellipsis';
-    ltLine2.style.display = !hasLine2 ? 'none' : (multiline ? '-webkit-box' : 'block');
-    ltLine2.style.webkitBoxOrient = multiline ? 'vertical' : '';
-    ltLine2.style.webkitLineClamp = multiline ? String(maxLines) : '';
-    ltLine2.style.lineClamp = multiline ? String(maxLines) : '';
-  }
+  applyLine2Layout(ltLine2, s, currentOverlayData);
 
   if (currentOverlayData?.type === 'custom') {
     applyCustomTextLayout(currentOverlayData);

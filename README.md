@@ -165,7 +165,7 @@ The control design system is intentionally separate from the rendered output. Lo
 
 - Includes classic, gradient, scripture/high-capacity, and modern inline variants.
 - Supports line-1-only and line-1+line-2 workflows.
-- Line 2 multiline can be enabled for longer scripture text.
+- **Line 2 Auto lines** (on by default for Bible verses): line 2 wraps to as many lines as the text needs, up to 6, and a longer passage shrinks (to 70% at most) so it fits; beyond that it ends with “…”. Turn it off to use **Line 2 Multiline** with a fixed **Max Lines** instead. The Scripture styles always wrap.
 
 ### Text Effects (Per Line)
 

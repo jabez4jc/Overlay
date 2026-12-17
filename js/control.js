@@ -367,6 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   populateReferenceLanguages();
   populateFonts();
   defaultOverlayModeSettings = pickModeDependentSettings(getSettings());
+  delete defaultOverlayModeSettings.line2AutoLines; // unset = the mode's default (on for Bible)
   overlayModeSettings.bible = JSON.parse(JSON.stringify(defaultOverlayModeSettings));
   overlayModeSettings.speaker = JSON.parse(JSON.stringify(defaultOverlayModeSettings));
   overlayModeSettings.custom = JSON.parse(JSON.stringify(defaultOverlayModeSettings));
@@ -774,9 +775,6 @@ function getLowerThirdBackgroundMode(style) {
   return LOWER_THIRD_BACKGROUND_MODE[style] || 'custom-solid';
 }
 
-function isInlineLowerThirdStyle(style) {
-  return INLINE_LOWER_THIRD_STYLES.has(style);
-}
 
 function applyStyleAwareLowerThirdBackground(ltTextEl, settings) {
   if (!ltTextEl || !settings) return;
@@ -853,6 +851,7 @@ function applyLineTextEffects(line1El, line2El, settings) {
     const base = parseFloat(getComputedStyle(line2El).fontSize) || 16;
     const scale = Math.max(0.3, parseFloat(l2.fontScale) || 1);
     line2El.style.fontSize = `${(base * scale).toFixed(1)}px`;
+    line2El.dataset.styleSize = (base * scale).toFixed(1); // the operator's size; Auto lines starts here
   }
 }
 
@@ -1030,6 +1029,15 @@ function onTickerStyleChange() {
   updatePreview();
 }
 
+// Multiline and Max Lines do not apply while Auto lines is on.
+function updateLine2AutoLinesState() {
+  const auto = !!document.getElementById('line2-auto-lines')?.checked;
+  ['line2-multiline', 'line2-max-lines'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = auto;
+  });
+}
+
 function updateLowerThirdDirectionState() {
   const style = document.getElementById('style-select')?.value || 'gradient';
   const select = document.getElementById('lt-bg-direction');
@@ -1045,7 +1053,7 @@ const MODE_DEPENDENT_SETTING_KEYS = [
   'style', 'accentColor', 'ltBgColor', 'ltBgOpacity', 'ltWidth', 'ltOffsetX', 'ltOffsetY',
   'ltMinHeight',
   'lowerThirdDirection',
-  'ltTextLeftPadding', 'line2Multiline', 'line2MaxLines', 'position', 'font', 'line1Font',
+  'ltTextLeftPadding', 'line2AutoLines', 'line2Multiline', 'line2MaxLines', 'position', 'font', 'line1Font',
   'line2Font', 'textAlign', 'textEffects'
 ];
 
@@ -1118,6 +1126,11 @@ function applyModeDependentSettingsToUi(mode) {
     const el = document.getElementById('lt-text-left-padding');
     if (el) el.value = String(saved.ltTextLeftPadding);
   }
+  {
+    // Auto lines is on by default for Bible verses.
+    const el = document.getElementById('line2-auto-lines');
+    if (el) el.checked = saved.line2AutoLines ?? (mode === 'bible');
+  }
   if (saved.line2Multiline !== undefined) {
     const el = document.getElementById('line2-multiline');
     if (el) el.checked = !!saved.line2Multiline;
@@ -1155,6 +1168,7 @@ function applyModeDependentSettingsToUi(mode) {
   onLtTextLeftPaddingInput();
   onLine2MaxLinesInput();
   updateLowerThirdDirectionState();
+  updateLine2AutoLinesState();
   updateTextEffectLabels();
   syncOverlayStylePicker();
 }
@@ -1982,39 +1996,32 @@ function getMonitorScale(viewportEl, settings) {
   return Math.max(0.1, Math.min(1, vpWidth / width));
 }
 
-function applyMonitorTextFit(ltEl, viewportEl, settings, line2Text) {
+function applyMonitorTextFit(ltEl, viewportEl, settings) {
   if (!ltEl || !viewportEl) return;
   const style = settings?.style || 'gradient';
   const scale = getMonitorScale(viewportEl, settings);
-  const len = (line2Text || '').trim().length;
 
-  // Base sizes at output reference width (1920px), then scaled into monitor.
+  // The output's sizes at 1920px wide (css/output.css), scaled into the monitor, so PVW/PGM
+  // wrap and fit text the way the output does. Long passages are fitted by Auto lines.
   let baseLine1 = 52;
   let baseLine2 = 34;
   let baseLine2Lh = 1.2;
   if (style === 'scripture') {
-    baseLine1 = 30;
-    baseLine2 = 24;
+    baseLine1 = 32;
+    baseLine2 = 28;
     baseLine2Lh = 1.3;
   } else if (style === 'scripture-panel') {
-    baseLine1 = 26;
-    baseLine2 = 22;
+    baseLine1 = 30;
+    baseLine2 = 26;
     baseLine2Lh = 1.34;
   }
 
-  // Dense passages get proportionally smaller in monitors to preserve composition.
-  let density = 1;
-  if (len > 300) density = 0.56;
-  else if (len > 220) density = 0.66;
-  else if (len > 160) density = 0.78;
-  else if (len > 120) density = 0.88;
-  else if (len > 0 && len < 36) density = 1.12;
-
-  const line2Px = Math.max(12, Math.round(baseLine2 * scale * density * 10) / 10);
-  const line1Px = Math.max(18, Math.round(baseLine1 * scale * Math.max(0.78, density + 0.08) * 10) / 10);
+  const line2Px = Math.max(4, Math.round(baseLine2 * scale * 10) / 10);
+  const line1Px = Math.max(5, Math.round(baseLine1 * scale * 10) / 10);
   ltEl.style.setProperty('--monitor-line1-size', `${line1Px}px`);
   ltEl.style.setProperty('--monitor-line2-size', `${line2Px}px`);
   ltEl.style.setProperty('--monitor-line2-lh', String(baseLine2Lh));
+  ltEl.style.setProperty('--monitor-scale', String(scale)); // spacing below scales like the text
 }
 
 function applyMonitorTickerStyle(barEl, badgeEl, textEl, viewportEl, td, settings = getSettings()) {
@@ -2045,7 +2052,52 @@ function applyMonitorWrapPosition(wrapEl, settings) {
   wrapEl.style.setProperty('--lt-offset-y-preview', `${Math.round((y / 100) * viewportH)}px`);
 }
 
-function applyLowerThirdVisualSettings(ltEl, ltTextEl, line2El, settings) {
+// Line 2 layout. Inline styles: one line. Auto lines (the default for Bible verses, and always
+// for the Scripture styles unless Multiline is on): as many lines as the text needs, up to 6,
+// shrinking the text (to 70% at most) when a passage needs more. Multiline: up to Max Lines.
+const LINE2_AUTO_MAX_LINES = 6;
+const LINE2_AUTO_MIN_SCALE = 0.7;
+function getLine2Layout(settings, data) {
+  const style = settings?.style || 'gradient';
+  if (INLINE_LOWER_THIRD_STYLES.has(style)) return { wrap: false, maxLines: 1, fit: false };
+  const auto = settings?.line2AutoLines ?? (data?.type === 'bible');
+  if (auto || (SCRIPTURE_LOWER_THIRD_STYLES.has(style) && !settings?.line2Multiline)) {
+    return { wrap: true, maxLines: LINE2_AUTO_MAX_LINES, fit: true };
+  }
+  if (settings?.line2Multiline) {
+    return { wrap: true, maxLines: Math.max(1, Math.min(6, parseInt(settings.line2MaxLines || 2, 10))), fit: false };
+  }
+  return { wrap: false, maxLines: 1, fit: false };
+}
+
+function applyLine2Layout(line2El, settings, data) {
+  if (!line2El) return;
+  const { wrap, maxLines, fit } = getLine2Layout(settings, data);
+  const hasLine2 = !!(line2El.textContent || '').trim();
+  line2El.style.whiteSpace = wrap ? 'normal' : 'nowrap';
+  line2El.style.overflow = 'hidden';
+  line2El.style.textOverflow = wrap ? 'clip' : 'ellipsis';
+  line2El.style.display = !hasLine2 ? 'none' : (wrap ? '-webkit-box' : 'block');
+  line2El.style.webkitBoxOrient = wrap ? 'vertical' : '';
+  line2El.style.webkitLineClamp = wrap ? String(maxLines) : '';
+  line2El.style.lineClamp = wrap ? String(maxLines) : '';
+  const base = parseFloat(line2El.dataset.styleSize);
+  if (!base) return;
+  line2El.style.fontSize = `${base}px`; // start from the operator's size so refits don't drift
+  if (!fit || !hasLine2) return;
+  // Clipped when the hidden text is more than half a line (glyphs overshoot the box by a pixel or two).
+  const clipped = () => line2El.scrollHeight - line2El.clientHeight > parseFloat(getComputedStyle(line2El).lineHeight) / 2;
+  if (!clipped()) return;
+  let low = base * LINE2_AUTO_MIN_SCALE, high = base;
+  for (let i = 0; i < 8; i += 1) {
+    const mid = (low + high) / 2;
+    line2El.style.fontSize = `${mid}px`;
+    if (clipped()) high = mid; else low = mid;
+  }
+  line2El.style.fontSize = `${Math.floor(low * 10) / 10}px`; // round down: rounding up can overflow again
+}
+
+function applyLowerThirdVisualSettings(ltEl, ltTextEl, line2El, settings, data) {
   if (!ltEl || !ltTextEl || !settings) return;
   applyStyleAwareLowerThirdBackground(ltTextEl, settings);
   const textAlign = settings.textAlign || 'left';
@@ -2073,22 +2125,7 @@ function applyLowerThirdVisualSettings(ltEl, ltTextEl, line2El, settings) {
     ? Math.round(configuredMinHeight * scale) + 'px'
     : '';
 
-  if (line2El) {
-    const inlineStyle = isInlineLowerThirdStyle(settings.style || 'gradient');
-    // Scripture styles always wrap (up to 6 lines, or Max Lines when Multiline is on).
-    const scriptureStyle = SCRIPTURE_LOWER_THIRD_STYLES.has(settings.style);
-    const multiline = (!!settings.line2Multiline || scriptureStyle) && !inlineStyle;
-    const maxLines = settings.line2Multiline ? Math.max(1, Math.min(6, parseInt(settings.line2MaxLines || 2, 10))) : 6;
-    const hasLine2 = !!(line2El.textContent || '').trim();
-
-    line2El.style.whiteSpace = multiline ? 'normal' : 'nowrap';
-    line2El.style.overflow = 'hidden';
-    line2El.style.textOverflow = multiline ? 'clip' : 'ellipsis';
-    line2El.style.display = !hasLine2 ? 'none' : (multiline ? '-webkit-box' : 'block');
-    line2El.style.webkitBoxOrient = multiline ? 'vertical' : '';
-    line2El.style.webkitLineClamp = multiline ? String(maxLines) : '';
-    line2El.style.lineClamp = multiline ? String(maxLines) : '';
-  }
+  applyLine2Layout(line2El, settings, data);
 }
 
 function applyCustomTextLayout(line1El, data) {
@@ -2377,7 +2414,7 @@ function updatePreview() {
   lt.classList.add('style-' + settings.style);
   lt.classList.toggle('type-custom', data.type === 'custom');
   // Lyrics keep one size from slide to slide (no shrinking for longer slides), as on the output.
-  applyMonitorTextFit(lt, previewViewport, settings, currentMode === 'lyrics' ? '' : data.type === 'custom' ? data.line1 : (data.line2 || ''));
+  applyMonitorTextFit(lt, previewViewport, settings);
 
   const accent = lt.querySelector('.lt-accent');
   if (accent) accent.style.background = settings.accentColor;
@@ -2417,7 +2454,7 @@ function updatePreview() {
     previewLine2,
     settings
   );
-  applyLowerThirdVisualSettings(lt, ltText, previewLine2, settings);
+  applyLowerThirdVisualSettings(lt, ltText, previewLine2, settings, data);
   fitCustomTextToBox(previewLine1, ltText, data, settings);
 }
 
@@ -3351,7 +3388,7 @@ function updateProgramMonitor() {
         pgmLt.classList.toggle('logo-pos-right', s?.logoPosition === 'right');
         pgmLt.classList.toggle('logo-pos-left', s?.logoPosition !== 'right');
       }
-      applyMonitorTextFit(pgmLt, pgmViewport, s || {}, programOverlayData.source ? '' : programOverlayData.type === 'custom' ? programOverlayData.line1 : (programOverlayData.line2 || ''));
+      applyMonitorTextFit(pgmLt, pgmViewport, s || {});
       if (pgmAccent) pgmAccent.style.background  = s?.accentColor || '#C8A951';
       if (pgmLtText) {
         pgmLtText.style.fontFamily = resolvedFontFamily(s?.line1Font || s?.font);
@@ -3360,7 +3397,7 @@ function updateProgramMonitor() {
       if (pgmLine2) pgmLine2.style.fontFamily = resolvedFontFamily(s?.line2Font || s?.line1Font || s?.font);
       applyCustomTextLayout(pgmLine1, programOverlayData);
       applyLineTextEffects(pgmLine1, pgmLine2, s || {});
-      applyLowerThirdVisualSettings(pgmLt, pgmLtText, pgmLine2, s || {});
+      applyLowerThirdVisualSettings(pgmLt, pgmLtText, pgmLine2, s || {}, programOverlayData);
       fitCustomTextToBox(pgmLine1, pgmLtText, programOverlayData, s || {});
       if (pgmLogo) {
         if (s?.logoDataUrl && s.lowerThirdLogoEnabled !== false) {
@@ -4466,6 +4503,7 @@ function getSettings() {
     ltOffsetY:     parseFloat(document.getElementById('lt-offset-y')?.value || '0'),
     lowerThirdDirection: document.getElementById('lt-bg-direction')?.value || 'ltr',
     ltTextLeftPadding: parseInt(document.getElementById('lt-text-left-padding')?.value || '28', 10),
+    line2AutoLines: !!document.getElementById('line2-auto-lines')?.checked,
     line2Multiline: !!document.getElementById('line2-multiline')?.checked,
     line2MaxLines: parseInt(document.getElementById('line2-max-lines')?.value || '2', 10),
     position:      document.getElementById('position-select')?.value  || 'lower',
@@ -4496,6 +4534,7 @@ function getSettings() {
 function onSettingsChange() {
   syncOverlayStylePicker();
   updateLowerThirdDirectionState();
+  updateLine2AutoLinesState();
   updatePreview();
   const settings = getSettings();
   persistSettings(settings);
@@ -4677,6 +4716,7 @@ function loadSettings() {
   onTickerSizeInput();
   onOutputLogoSizeInput();
   updateLowerThirdDirectionState();
+  updateLine2AutoLinesState();
   updateTransitionButtonLabel();
 }
 
