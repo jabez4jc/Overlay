@@ -76,9 +76,45 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/${{ matrix.asset }}
 
+  macos-pkg:
+    # One installer for Apple Silicon and Intel Macs, built from both Mac executables.
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: overlay-lyrics-bridge-macos-*
+          path: bin
+          merge-multiple: true
+      - name: Build the macOS installer
+        run: |
+          VERSION=$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")
+          companion/build-macos-pkg.sh bin/overlay-lyrics-bridge-macos-arm64 bin/overlay-lyrics-bridge-macos-x64 "$VERSION" dist/overlay-lyrics-bridge-macos.pkg
+      - name: Test the macOS installer (install, run, remove)
+        run: |
+          set -e
+          EXPECTED=$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")
+          sudo installer -pkg dist/overlay-lyrics-bridge-macos.pkg -target /
+          APP="/Applications/Overlay Lyrics Bridge.app"
+          test -x "$APP/Contents/MacOS/launcher"
+          test -x "/Applications/Overlay Lyrics Bridge Setup.app/Contents/MacOS/launcher"
+          lipo "$APP/Contents/Resources/overlay-lyrics-bridge" -verify_arch arm64 x86_64
+          test "$("$APP/Contents/Resources/overlay-lyrics-bridge" --version)" = "$EXPECTED"
+          test "$(/usr/local/bin/overlay-lyrics-bridge --version)" = "$EXPECTED"
+          codesign --verify "$APP" "/Applications/Overlay Lyrics Bridge Setup.app"
+          if xattr -p com.apple.quarantine "$APP/Contents/Resources/overlay-lyrics-bridge" 2>/dev/null; then echo "installed app is quarantined"; exit 1; fi
+          sudo rm -rf "$APP" "/Applications/Overlay Lyrics Bridge Setup.app" /usr/local/bin/overlay-lyrics-bridge
+          sudo pkgutil --forget in.simplifyed.overlay-lyrics-bridge
+          echo "macOS installer OK: installed $EXPECTED (arm64 + x86_64), apps and Terminal command work, removed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overlay-lyrics-bridge-macos-pkg
+          path: dist/overlay-lyrics-bridge-macos.pkg
+
   release:
     if: startsWith(github.ref, 'refs/tags/bridge-v')
-    needs: build
+    needs: [build, macos-pkg]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -90,6 +126,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Macs get the installer; the bare Mac executables confused browsers (saved as .pkg).
+          rm -f assets/overlay-lyrics-bridge-macos-arm64 assets/overlay-lyrics-bridge-macos-x64
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
             --title "Overlay Lyrics Bridge ${GITHUB_REF_NAME#bridge-v}" \
-            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). macOS and Linux: download the file for your computer and run it. On first run, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app) and choose OpenLP or FreeShow. These builds are not code-signed: see the README for how to open them on Windows and macOS."
+            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). Mac (Apple Silicon or Intel): download overlay-lyrics-bridge-macos.pkg and open it; then open Overlay Lyrics Bridge from Applications. Linux: download overlay-lyrics-bridge-linux-x64 and run it. On first run, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app) and choose OpenLP or FreeShow. These builds are not code-signed: see the README for how to open them on Windows and macOS."
