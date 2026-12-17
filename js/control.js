@@ -517,7 +517,7 @@ function populateTranslations() {
     const list = byLang[lang] || [];
     if (!list.length) return;
     const free = list.filter(t => hasFreeSource(t));
-    const premium = list.filter(t => hasPremiumSource(t));
+    const premium = list.filter(t => hasPremiumSource(t) && !hasFreeSource(t)); // list each once
     const refOnly = list.filter(t => !hasFreeSource(t) && !hasPremiumSource(t));
     makeGroup(`${langLabel[lang] || lang} — Lookup Available (Free)`, free);
     makeGroup(`${langLabel[lang] || lang} — Lookup Available (Premium)`, premium);
@@ -1572,8 +1572,10 @@ async function fetchHelloAoText(book, chapter, validTokens, transAbbr, prefixed)
   const verses = (data?.chapter?.content || []).filter(c => c.type === 'verse');
   const verseMap = {};
   for (const v of verses) {
+    // Pieces are strings or objects such as { text, wordsOfJesus } / { text, poem };
+    // footnote markers ({ noteId }) and line breaks carry no text.
     const text = v.content
-      .filter(c => typeof c === 'string')
+      .map(c => (typeof c === 'string' ? c : (typeof c?.text === 'string' ? c.text : '')))
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -1756,6 +1758,15 @@ async function lookupVerse() {
         const lang = TRANSLATIONS.find(t => t.abbr === p.abbr)?.lang || 'en';
         if (!hasExpectedScript(text, lang)) {
           throw new Error(`${p.abbr} returned unexpected script for ${lang}`);
+        }
+        if (requestedAbbr && p.abbr !== requestedAbbr && !p.refOnly) {
+          // The text came from another translation: select it, so the label on air names
+          // the Bible the words are from, and say so.
+          const sel = document.getElementById('translation');
+          if (sel) sel.value = p.abbr;
+          finaliseLookup(`${book}|${chapter}|${verseKey}|${p.abbr}`, text, false);
+          setLookupStatus(`${requestedAbbr} could not be loaded, so ${p.abbr} is shown instead.`, 'error');
+          return;
         }
         finaliseLookup(cacheKey, text, p.refOnly);
         return;
@@ -2096,6 +2107,12 @@ function applyLine2Layout(line2El, settings, data) {
   }
   line2El.style.fontSize = `${Math.floor(low * 10) / 10}px`; // round down: rounding up can overflow again
 }
+
+// Web fonts load on first use and swap in, so PVW/PGM fits made with the fallback font are redone.
+document.fonts?.addEventListener?.('loadingdone', () => {
+  updatePreview();
+  updateProgramMonitor();
+});
 
 function applyLowerThirdVisualSettings(ltEl, ltTextEl, line2El, settings, data) {
   if (!ltEl || !ltTextEl || !settings) return;

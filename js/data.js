@@ -177,33 +177,55 @@ const TRANSLATIONS = [
   { abbr: 'ASV',      name: 'American Standard Version', bg: true },
   { abbr: 'YLT',      name: "Young's Literal Translation", bg: true },
   { abbr: 'DARBY',    name: 'Darby Translation', bg: true },
-  { abbr: 'GNV',      name: 'Geneva Bible', bg: false },
+  { abbr: 'GNV',      name: 'Geneva Bible', bg: true },
   { abbr: 'CPDV',     name: 'Catholic Public Domain Version', bg: false },
   { abbr: 'WEB',      name: 'World English Bible', bg: true },
   { abbr: 'NABRE',    name: 'New American Bible, Revised Edition', bg: true },
   { abbr: 'BSB',      name: 'Berean Standard Bible', bg: false }, // from helloao free source
+  { abbr: 'ERV',      name: 'Easy-to-Read Version', bg: true },
+  { abbr: 'NCB',      name: 'New Catholic Bible', bg: true },
+  { abbr: 'DRA',      name: 'Douay-Rheims 1899 American Edition', bg: true },
+  { abbr: 'LEB',      name: 'Lexham English Bible', bg: true },
+  { abbr: 'EHV',      name: 'Evangelical Heritage Version', bg: true },
+  { abbr: 'TLV',      name: 'Tree of Life Version', bg: true },
+  { abbr: 'CJB',      name: 'Complete Jewish Bible', bg: true },
+  { abbr: 'KJ21',     name: '21st Century King James Version', bg: true },
+  { abbr: 'NLV',      name: 'New Life Version', bg: true },
+  { abbr: 'NOG',      name: 'Names of God Bible', bg: true },
+  { abbr: 'EXB',      name: 'Expanded Bible', bg: true },
+  { abbr: 'EASY',     name: 'EasyEnglish Bible', bg: true },
 
   // ── Indic Languages (free sources) ────────────────────────────────────────
   { abbr: 'ERV-HI',   name: 'Hindi Bible: Easy-to-Read Version', bg: true, lang: 'hi' },
   { abbr: 'SHB',      name: 'Saral Hindi Bible', bg: true, lang: 'hi' },
   { abbr: 'HINOVBSI', name: 'Hindi O.V. (BSI)', bg: false, lang: 'hi' },
+  { abbr: 'HINIRV',   name: 'Hindi Indian Revised Version (IRV)', bg: false, lang: 'hi' },
+  { abbr: 'HCV',      name: 'Hindi Contemporary Version', bg: false, lang: 'hi' },
 
   { abbr: 'ERV-TA',   name: 'Tamil Bible: Easy-to-Read Version', bg: true, lang: 'ta' },
   { abbr: 'TAOVBSI',  name: 'Tamil O.V. (BSI)', bg: false, lang: 'ta' },
+  { abbr: 'TAMIRV',   name: 'Tamil Indian Revised Version (IRV)', bg: false, lang: 'ta' },
+  { abbr: 'TCV',      name: 'Tamil Contemporary Version', bg: false, lang: 'ta' },
 
   { abbr: 'TERV',     name: 'Telugu Holy Bible: Easy-to-Read Version', bg: true, lang: 'te' },
-  { abbr: 'IRVTEL',   name: 'Telugu IRV', bg: false, lang: 'te' },
+  { abbr: 'IRVTEL',   name: 'Telugu Indian Revised Version (IRV)', bg: false, lang: 'te' },
+  { abbr: 'OTSA',     name: 'Telugu Contemporary Version', bg: false, lang: 'te' },
 
   { abbr: 'MALOVBSI', name: 'Malayalam O.V. (BSI)', bg: false, lang: 'ml' },
   { abbr: 'MALCLBSI', name: 'Malayalam CL (BSI)', bg: false, lang: 'ml' },
+  { abbr: 'MAL1910',  name: 'Malayalam Sathyavedapusthakam 1910', bg: false, lang: 'ml' },
+  { abbr: 'MALIRV',   name: 'Malayalam Indian Revised Version (IRV)', bg: false, lang: 'ml' },
+  { abbr: 'MCV',      name: 'Malayalam Contemporary Version', bg: false, lang: 'ml' },
   { abbr: 'KERV',     name: 'Kannada Holy Bible: Easy-to-Read Version', bg: true, lang: 'kn' },
+  { abbr: 'KANIRV',   name: 'Kannada Indian Revised Version (IRV)', bg: false, lang: 'kn' },
+  { abbr: 'KCV',      name: 'Kannada Contemporary Version', bg: false, lang: 'kn' },
 
   // ── Available in current premium API integration (and maybe free elsewhere) ─
   { abbr: 'LSV',      name: 'Literal Standard Version', bg: false },
 
   // ── Legacy aliases retained for compatibility with existing presets ───────
   { abbr: 'NRSV',     name: 'New Revised Standard Version (legacy alias)', bg: true },
-  { abbr: 'NIV84',    name: 'New International Version (1984)', bg: false },
+  { abbr: 'NIV84',    name: 'New International Version (1984)', bg: true },
 ];
 
 // ── bible-api.com  (free, no key, public-domain translations) ─────────────────
@@ -258,6 +280,20 @@ const BIBLEGATEWAY_MAP = {
   'DARBY': 'DARBY',
   'WEB': 'WEB',
   'NABRE': 'NABRE',
+  'GNV': 'GNV',
+  'NIV84': 'NIV1984',
+  'ERV': 'ERV',
+  'NCB': 'NCB',
+  'DRA': 'DRA',
+  'LEB': 'LEB',
+  'EHV': 'EHV',
+  'TLV': 'TLV',
+  'CJB': 'CJB',
+  'KJ21': 'KJ21',
+  'NLV': 'NLV',
+  'NOG': 'NOG',
+  'EXB': 'EXB',
+  'EASY': 'EASY',
   'ERV-HI': 'ERV-HI',
   'SHB': 'SHB',
   'ERV-TA': 'ERV-TA',
@@ -275,12 +311,10 @@ const YOUVERSION_MAP = {
   'AMPC': 'AMPC',
   'ASV':  'ASV',
   'GNV':  2163,
-  'CPDV': 'CPDV',
-  'HINOVBSI': 1683,
-  'TAOVBSI':  339,
   'IRVTEL':   1895,
-  'MALOVBSI': 1693,
-  'MALCLBSI': 1685,
+  // bible.com refuses the app's requests (HTTP 403, Dec 2026), so these have no working
+  // source and are listed as Reference Only. Restore them if bible.com serves the app again:
+  // 'CPDV': 'CPDV', 'HINOVBSI': 1683, 'TAOVBSI': 339, 'MALOVBSI': 1693, 'MALCLBSI': 1685,
 };
 
 // ── Bible reference language selector ────────────────────────────────────────
@@ -654,6 +688,19 @@ const APIBIBLE_IDS = {
 // API: https://bible.helloao.org/api/{id}/{USFM_BOOK}/{chapter}.json
 const HELLOAO_MAP = {
   'BSB': 'BSB',    // Berean Standard Bible
+  // Indian languages: openly licensed texts (ebible.org), no key needed.
+  'HINIRV':  'HINIRV',
+  'HCV':     'hin_cvb',
+  'TAMIRV':  'tam_irv',
+  'TCV':     'tam_tcv',
+  'IRVTEL':  'tel_irv',   // YouVersion (its previous source) refuses requests
+  'OTSA':    'tel_otsa',
+  'KANIRV':  'kan_irv',
+  'KCV':     'kan_okcv',
+  'MALIRV':  'mal_irv',
+  'MCV':     'mal_bib',
+  'MAL1910': 'mal_fbf',
+  'LSV':     'eng_lsv', // free; API.Bible (its previous source) no longer returns it
 };
 
 // USFM book codes used by api.bible passage IDs  (e.g. "John 3:16" → "JHN.3.16")

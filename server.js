@@ -25,6 +25,7 @@ const os   = require('os');
 const crypto = require('crypto');
 const axios = require('axios');
 const cheerio = require('cheerio');
+const { parseBibleGatewayPassage } = require('./lib/biblegateway');
 const { PNG } = require('pngjs');
 const openlp = require('./lib/openlp');
 const freeshow = require('./lib/freeshow');
@@ -553,22 +554,14 @@ async function getBibleGatewayVerse(book, passage, version = 'KJV') {
       'User-Agent': 'Mozilla/5.0 (compatible; Overlay/2.0; +https://github.com/jabez4jc/Overlay)',
     },
   });
-  const $ = cheerio.load(response.data);
-
-  const passageContent = $('meta[property="og:description"]').attr('content');
-  if (!passageContent) {
+  const { passage: passageText, footnotes } = parseBibleGatewayPassage(response.data);
+  if (!passageText) {
     throw new Error(`Could not find passage ${book} ${passage} ${version}`);
   }
 
-  let footnotes = '';
-  $('.footnotes li').each((_, elem) => {
-    footnotes += $(elem).text().trim() + ' ';
-  });
-  footnotes = footnotes.trim();
-
   const payload = {
     citation: `${book} ${passage} ${version}`,
-    passage: passageContent.trim(),
+    passage: passageText,
   };
   if (footnotes) payload.footnotes = footnotes;
   return payload;

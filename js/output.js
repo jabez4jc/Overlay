@@ -191,6 +191,13 @@ function applyLine2Layout(line2El, settings, data) {
   line2El.style.fontSize = `${Math.floor(low * 10) / 10}px`; // round down: rounding up can overflow again
 }
 
+// Web fonts load on first use and swap in, so a fit made with the fallback font is refit.
+document.fonts?.addEventListener?.('loadingdone', () => {
+  if (!currentSettings || !currentOverlayData || usingCustomTemplate) return;
+  applyLine2Layout(ltLine2, currentSettings, currentOverlayData);
+  if (currentOverlayData.type === 'custom') fitCustomTextToBox(currentOverlayData);
+});
+
 function getLineTextEffect(s, key) {
   return { ...DEFAULT_TEXT_EFFECTS[key], ...(s?.textEffects?.[key] || {}) };
 }

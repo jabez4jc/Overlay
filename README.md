@@ -65,6 +65,12 @@ Keyboard shortcuts:
   - `Hide translation line (Line 2)`
   - `Append translation abbreviation on line 1`
 - `Look Up Text` fetches verse text (using configured source/fallback chain).
+- Translations with verse text:
+  - **English:** about 50, including NIV, ESV, KJV, NKJV, NLT, NASB, CSB, NRSVUE, AMP, MSG, NET, CEB, LSB, BSB, ERV, NABRE, NCB, TLV, CJB, LEB and LSV.
+  - **Indian languages:** Hindi, Tamil, Telugu, Malayalam and Kannada, in the Easy-to-Read, Indian Revised (IRV) and contemporary versions, plus Malayalam Sathyavedapusthakam 1910.
+  - **Sources:** text comes from BibleGateway (through the Overlay server) and the free bible.helloao.org.
+- **Reference Only:** the BSI O.V. Bibles (Hindi, Tamil, Malayalam) and CPDV are listed under Reference Only. bible.com, their only source, refuses the app's requests.
+- **Unavailable translations:** if a translation cannot be loaded, another translation in the same language (or NASB) is used. The Translation selector then switches to the one shown, so the label on air names the Bible the words are from.
 - `Use verse text as line 2 in output` is intentionally independent from translation visibility.
 
 Recommended runbook:
