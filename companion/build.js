@@ -17,6 +17,7 @@ const MODULES = { // require() name (basename) -> file
   openlp: 'lib/openlp.js',
   freeshow: 'lib/freeshow.js',
   'overlay-lyrics-bridge': 'companion/overlay-lyrics-bridge.js',
+  gui: 'companion/gui.js',
 };
 
 function bundle() {

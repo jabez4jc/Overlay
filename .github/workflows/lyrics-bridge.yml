@@ -79,7 +79,7 @@ jobs:
   macos-pkg:
     # One installer for Apple Silicon and Intel Macs, built from both Mac executables.
     needs: build
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # Apple Silicon runners kept timing out in the queue; the package is universal anyway
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -98,15 +98,15 @@ jobs:
           sudo installer -pkg dist/overlay-lyrics-bridge-macos.pkg -target /
           APP="/Applications/Overlay Lyrics Bridge.app"
           test -x "$APP/Contents/MacOS/launcher"
-          test -x "/Applications/Overlay Lyrics Bridge Setup.app/Contents/MacOS/launcher"
           lipo "$APP/Contents/Resources/overlay-lyrics-bridge" -verify_arch arm64 x86_64
           test "$("$APP/Contents/Resources/overlay-lyrics-bridge" --version)" = "$EXPECTED"
           test "$(/usr/local/bin/overlay-lyrics-bridge --version)" = "$EXPECTED"
-          codesign --verify "$APP" "/Applications/Overlay Lyrics Bridge Setup.app"
+          codesign --verify "$APP"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$APP/Contents/Info.plist")" = true
           if xattr -p com.apple.quarantine "$APP/Contents/Resources/overlay-lyrics-bridge" 2>/dev/null; then echo "installed app is quarantined"; exit 1; fi
-          sudo rm -rf "$APP" "/Applications/Overlay Lyrics Bridge Setup.app" /usr/local/bin/overlay-lyrics-bridge
+          sudo rm -rf "$APP" /usr/local/bin/overlay-lyrics-bridge
           sudo pkgutil --forget in.simplifyed.overlay-lyrics-bridge
-          echo "macOS installer OK: installed $EXPECTED (arm64 + x86_64), apps and Terminal command work, removed"
+          echo "macOS installer OK: installed $EXPECTED (arm64 + x86_64), app and Terminal command work, removed"
       - uses: actions/upload-artifact@v4
         with:
           name: overlay-lyrics-bridge-macos-pkg
@@ -130,4 +130,4 @@ jobs:
           rm -f assets/overlay-lyrics-bridge-macos-arm64 assets/overlay-lyrics-bridge-macos-x64
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
             --title "Overlay Lyrics Bridge ${GITHUB_REF_NAME#bridge-v}" \
-            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). Mac (Apple Silicon or Intel): download overlay-lyrics-bridge-macos.pkg and open it; then open Overlay Lyrics Bridge from Applications. Linux: download overlay-lyrics-bridge-linux-x64 and run it. On first run, paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app) and choose OpenLP or FreeShow. These builds are not code-signed: see the README for how to open them on Windows and macOS."
+            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). Mac (Apple Silicon or Intel): download overlay-lyrics-bridge-macos.pkg and open it; then open Overlay Lyrics Bridge from Applications. Linux: download overlay-lyrics-bridge-linux-x64 and run it. The bridge opens its window in your web browser: paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app), choose OpenLP or FreeShow, and press Save and connect. These builds are not code-signed: see the README for how to open them on Windows and macOS."

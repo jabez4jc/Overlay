@@ -12,7 +12,7 @@ const readline = require('node:readline/promises');
 const openlp = require('../lib/openlp');
 const freeshow = require('../lib/freeshow');
 
-const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
@@ -41,7 +41,7 @@ function validateBridgeConfig(input) {
   return { server, key, app, ...lyrics };
 }
 
-function startBridge(config, { log = console.log, onRejected = () => {}, WebSocketImpl = globalThis.WebSocket, fetchImpl = fetch } = {}) {
+function startBridge(config, { log = console.log, onRejected = () => {}, onOverlay = () => {}, WebSocketImpl = globalThis.WebSocket, fetchImpl = fetch } = {}) {
   const appName = config.app === 'freeshow' ? 'FreeShow' : 'OpenLP';
   const state = { source: config.app, connected: false, error: '', text: '' };
   let ws = null;
@@ -87,6 +87,7 @@ function startBridge(config, { log = console.log, onRejected = () => {}, WebSock
       welcomed = true;
       retryMs = 1000;
       log(`Overlay: connected to ${config.server}`);
+      onOverlay('online');
       sendState();
       clearInterval(pingTimer);
       pingTimer = setInterval(() => send({ action: 'bridge-ping' }), PING_MS); // keeps proxies from idling us out
@@ -98,15 +99,18 @@ function startBridge(config, { log = console.log, onRejected = () => {}, WebSock
       if (event.code === 4001) {
         log(`Overlay: ${event.reason || 'bridge key rejected'}. Create a new bridge key in Overlay and set the bridge up again.`);
         stop();
+        onOverlay('rejected');
         onRejected();
         return;
       }
       if (event.code === 4002) {
         log('Overlay: another Lyrics Bridge connected with this key, so this one stopped.');
         stop();
+        onOverlay('replaced');
         return;
       }
       log(`Overlay: ${welcomed ? 'disconnected' : 'could not connect'}; retrying in ${Math.round(retryMs / 1000)} s`);
+      onOverlay('retrying');
       retryTimer = setTimeout(connect, retryMs);
       retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
     };
@@ -126,8 +130,13 @@ function startBridge(config, { log = console.log, onRejected = () => {}, WebSock
 
 // ── Command line ─────────────────────────────────────────────────────────────
 
-function loadConfig(file) {
+function loadConfig(file = CONFIG_PATH) {
   try { return validateBridgeConfig(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (_) { return null; }
+}
+
+function saveConfig(config, file = CONFIG_PATH) {
+  fs.writeFileSync(file, JSON.stringify(config, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.chmodSync(file, 0o600);
 }
 
 async function setup(rl, file, previous) {
@@ -151,8 +160,8 @@ async function setup(rl, file, previous) {
         input.wsPort = await ask('OpenLP WebSocket port', String(previous?.wsPort || 4317));
       }
       const config = validateBridgeConfig(input);
-      fs.writeFileSync(file, JSON.stringify(config, null, 2), { encoding: 'utf8', mode: 0o600 });
-      console.log(`\nSaved to ${file}. Run with --setup to change it.\n`);
+      saveConfig(config, file);
+      console.log(`\nSaved to ${file}. Run with --cli --setup to change it.\n`);
       return config;
     } catch (err) {
       console.log(`\n${err.message}\nLet's try again.\n`);
@@ -162,6 +171,8 @@ async function setup(rl, file, previous) {
 
 async function main(argv) {
   if (argv.includes('--version')) { console.log(VERSION); return; }
+  // Default: the window (a page in the web browser). --cli keeps the terminal version.
+  if (!argv.includes('--cli')) { await require('./gui').launch(argv); return; }
   const configIndex = argv.indexOf('--config');
   const file = configIndex >= 0 && argv[configIndex + 1] ? path.resolve(argv[configIndex + 1]) : CONFIG_PATH;
   console.log(`Overlay Lyrics Bridge ${VERSION}`);
@@ -187,14 +198,15 @@ async function main(argv) {
   run(config);
 }
 
+module.exports = { startBridge, validateBridgeConfig, toBridgeUrl, loadConfig, saveConfig, CONFIG_PATH, DEFAULT_SERVER, VERSION };
+
 if (require.main === module) {
   main(process.argv.slice(2)).catch(async (err) => {
     console.error(`\nThe Lyrics Bridge stopped: ${err.message}`);
-    // Keep a double-clicked window open long enough to read the error.
+    if (!process.argv.includes('--cli')) process.exit(1);
+    // Keep a double-clicked terminal window open long enough to read the error.
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     await rl.question('Press Enter to close.');
     process.exit(1);
   });
 }
-
-module.exports = { startBridge, validateBridgeConfig, toBridgeUrl, VERSION };

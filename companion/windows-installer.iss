@@ -1,8 +1,9 @@
 ; Windows installer for the Overlay Lyrics Bridge (Inno Setup 6).
 ; Built in GitHub Actions after companion/build.js:
 ;   iscc /DAppVersion=1.0.1 companion\windows-installer.iss  → dist\overlay-lyrics-bridge-setup-windows-x64.exe
-; Installs for the current user (no administrator prompt), adds Start menu shortcuts,
+; Installs for the current user (no administrator prompt), adds a Start menu shortcut,
 ; an optional desktop shortcut, an optional "start when I sign in" shortcut, and an uninstaller.
+; The app runs in the background and shows its window in the web browser.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -37,12 +38,15 @@ Name: startup; Description: "Start the Lyrics Bridge when I sign in to Windows";
 [Files]
 Source: "..\dist\overlay-lyrics-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; 1.0.x had a separate setup shortcut; settings are now in the app's window.
+Type: files; Name: "{group}\Set up Overlay Lyrics Bridge again.lnk"
+
 [Icons]
 Name: "{group}\Overlay Lyrics Bridge"; Filename: "{app}\overlay-lyrics-bridge.exe"
-Name: "{group}\Set up Overlay Lyrics Bridge again"; Filename: "{app}\overlay-lyrics-bridge.exe"; Parameters: "--setup"
 Name: "{group}\Uninstall Overlay Lyrics Bridge"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Overlay Lyrics Bridge"; Filename: "{app}\overlay-lyrics-bridge.exe"; Tasks: desktopicon
-Name: "{userstartup}\Overlay Lyrics Bridge"; Filename: "{app}\overlay-lyrics-bridge.exe"; Tasks: startup
+Name: "{userstartup}\Overlay Lyrics Bridge"; Filename: "{app}\overlay-lyrics-bridge.exe"; Parameters: "--background"; Tasks: startup
 
 [Run]
-Filename: "{app}\overlay-lyrics-bridge.exe"; Description: "Set up and start the Lyrics Bridge now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\overlay-lyrics-bridge.exe"; Description: "Open the Lyrics Bridge now"; Flags: postinstall nowait skipifsilent

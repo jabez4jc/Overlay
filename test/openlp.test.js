@@ -278,3 +278,62 @@ test('Lyrics Bridge: a bridge cannot send graphics or settings', async () => {
   assert.equal(bridge.messages.length, 1); // only the welcome: no session content is sent to a bridge
   [control, output, bridge].forEach(({ socket }) => socket.close());
 });
+
+test('Lyrics Bridge window: saves settings, never returns the key, refuses other websites', async () => {
+  const { serve } = require('../companion/gui');
+  const control = await connect(`${overlayWs}/?session=bridge-gui&role=control`);
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
+  const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
+  const configFile = path.join(sessionDataDir, 'gui-bridge.json');
+  const gui = serve([], { configFile, port: 0, open: false });
+  await new Promise((resolve) => gui.server.once('listening', resolve));
+  const base = `http://127.0.0.1:${gui.server.address().port}`;
+  const post = (p, body, headers = {}) => fetch(base + p, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
+  });
+  try {
+    const page = await fetch(base + '/');
+    assert.match(await page.text(), /Overlay Lyrics Bridge/);
+    assert.equal((await (await fetch(base + '/api/state')).json()).config, null);
+
+    // Other websites: wrong Host (DNS rebinding), wrong Origin, or a plain form post.
+    const raw = (headers) => new Promise((resolve) => {
+      const req = http.request(`${base}/api/quit`, { method: 'POST', headers }, (res) => resolve(res.statusCode));
+      req.end('{}');
+    });
+    assert.equal(await raw({ Host: 'evil.example', 'Content-Type': 'application/json' }), 403);
+    assert.equal((await post('/api/quit', {}, { Origin: 'https://evil.example' })).status, 403);
+    assert.equal(await raw({ 'Content-Type': 'application/x-www-form-urlencoded' }), 403);
+
+    const bad = await post('/api/settings', { key: 'nope', app: 'freeshow', host: '127.0.0.1', port: freeShowPort });
+    assert.equal(bad.status, 400);
+    assert.match((await bad.json()).error, /not a bridge key/);
+
+    freeShowText = 'Window verse';
+    const settings = { server: overlayWs.replace('ws:', 'http:'), key, app: 'freeshow', host: '127.0.0.1', port: String(freeShowPort), password: 'secret' };
+    const saved = await (await post('/api/settings', settings)).json();
+    assert.equal(saved.config.hasKey, true);
+    assert.equal(JSON.stringify(saved).includes(key), false);
+    assert.equal(JSON.stringify(saved).includes('secret'), false);
+    assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).key, key);
+    if (process.platform !== 'win32') assert.equal(fs.statSync(configFile).mode & 0o777, 0o600);
+    const state = async () => (await fetch(base + '/api/state')).json();
+    let s;
+    for (let i = 0; i < 100 && !((s = await state()).overlay === 'online' && s.appConnected && s.text); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(s.overlay, 'online');
+    assert.equal(s.text, 'Window verse');
+
+    // Saving again with the key and password left empty keeps the saved ones.
+    await post('/api/settings', { ...settings, key: '', password: '' });
+    const kept = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    assert.equal(kept.key, key);
+    assert.equal(kept.password, 'secret');
+
+    assert.equal((await (await post('/api/stop', {})).json()).running, false);
+  } finally {
+    gui.stop();
+    freeShowText = null;
+    control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'revoke' }));
+    control.socket.close();
+  }
+});

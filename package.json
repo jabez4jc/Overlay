@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check lib/openlp.js && node --check lib/freeshow.js && node --check lib/bridge-keys.js && node --check companion/overlay-lyrics-bridge.js && node --check js/data.js && node --check js/control.js && node --check js/output.js",
+    "check": "node --check server.js && node --check lib/openlp.js && node --check lib/freeshow.js && node --check lib/bridge-keys.js && node --check companion/overlay-lyrics-bridge.js && node --check companion/gui.js && node --check js/data.js && node --check js/control.js && node --check js/output.js",
     "test": "node --test",
     "install-deps": "npm install",
     "postinstall": "node scripts/postinstall-playwright.js"
