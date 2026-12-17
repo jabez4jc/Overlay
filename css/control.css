@@ -424,6 +424,7 @@ label {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 select,
 textarea {
@@ -451,6 +452,7 @@ select {
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
 input[type="number"]:focus,
 select:focus,
 textarea:focus {
@@ -3145,6 +3147,7 @@ label,
   letter-spacing: .055em;
 }
 input[type="text"],
+input[type="password"],
 input[type="number"],
 select,
 textarea {
@@ -3697,7 +3700,7 @@ html[data-control-theme="modernist"] :is(.panel-kicker, .section-kicker)::after 
 html[data-control-theme="modernist"] :is(label, .field-label, .setting-label) {
   color: #444141;
 }
-html[data-control-theme="modernist"] :is(input[type="text"], input[type="number"], select, textarea) {
+html[data-control-theme="modernist"] :is(input[type="text"], input[type="password"], input[type="number"], select, textarea) {
   border-color: #9b9797;
   background: #f8f4f4;
   color: #201e1d;
@@ -4020,3 +4023,6 @@ html[data-control-theme="modernist"] .guide-nav-item.active span { color: #fff; 
   outline: 1px dashed rgba(255, 255, 255, .8);
   pointer-events: none;
 }
+
+/* Lyrics: fields for the other source stay hidden */
+[data-lyrics-source][hidden] { display: none; }

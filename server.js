@@ -27,15 +27,21 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const { PNG } = require('pngjs');
 const openlp = require('./lib/openlp');
+const freeshow = require('./lib/freeshow');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
 const MAX_SESSION_ID_LENGTH = 40;
 const MAX_WS_PAYLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_CLIENTS_PER_SESSION = 32;
-// The server, not the browser, connects to OpenLP (avoids CORS and HTTPS mixed-content blocks).
-// Set OPENLP_INTEGRATION=0 on internet-facing deployments to stop it making outbound connections.
-const OPENLP_INTEGRATION_ENABLED = process.env.OPENLP_INTEGRATION !== '0';
+// The server, not the browser, connects to OpenLP/FreeShow (avoids CORS and HTTPS mixed-content blocks).
+// Set LYRICS_INTEGRATION=0 (or the older OPENLP_INTEGRATION=0) on internet-facing deployments
+// to stop it making outbound connections.
+const LYRICS_INTEGRATION_ENABLED = process.env.LYRICS_INTEGRATION !== '0' && process.env.OPENLP_INTEGRATION !== '0';
+const LYRICS_SOURCES = {
+  openlp: { name: 'OpenLP', validateConfig: openlp.validateConfig, createFollower: openlp.createOpenLpFollower },
+  freeshow: { name: 'FreeShow', validateConfig: freeshow.validateConfig, createFollower: freeshow.createFreeShowFollower },
+};
 const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
   ? path.resolve(process.env.SESSION_DATA_DIR)
   : path.join(ROOT, 'data', 'sessions');
@@ -676,7 +682,7 @@ function broadcastToRoom(sessionId, payload, sender) {
   }
 }
 
-// ── OpenLP lyrics follower (one per session) ─────────────────────────────────
+// ── Lyrics follower: OpenLP or FreeShow (one per session) ─────────────────────────────────
 const openLpFollowers = new Map(); // sessionId -> { follower, config, status }
 
 function getOpenLpStatusMessage(sessionId, error = '') {
@@ -687,18 +693,18 @@ function getOpenLpStatusMessage(sessionId, error = '') {
     connected: !!entry?.status.connected,
     error: error || entry?.status.error || '',
     text: entry?.status.text || '',
-    config: entry?.config || null,
+    config: entry ? { ...entry.config, password: undefined } : null, // never echo the API password
   });
 }
 
-function pushLyrics(sessionId, text) {
+function pushLyrics(sessionId, text, source) {
   const state = getState(sessionId);
   let payload;
   if (text) {
     const lines = Math.min(6, text.split('\n').length);
     payload = JSON.stringify({
       action: 'show',
-      data: { type: 'custom', source: 'openlp', line1: text, line2: '', customLines: lines, customInputLineCount: lines },
+      data: { type: 'custom', source, line1: text, line2: '', customLines: lines, customInputLineCount: lines },
     });
     state.show = payload;
     state.overlayVisible = true;
@@ -724,7 +730,7 @@ function startOpenLp(sessionId, config) {
   const entry = { config, status: { connected: false, error: '', text: '' } };
   const sendStatus = () => broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
   openLpFollowers.set(sessionId, entry);
-  entry.follower = openlp.createOpenLpFollower({
+  entry.follower = LYRICS_SOURCES[config.source].createFollower({
     ...config,
     onStatus: ({ connected, error }) => {
       entry.status.connected = connected;
@@ -733,7 +739,7 @@ function startOpenLp(sessionId, config) {
     },
     onText: (text) => {
       entry.status.text = text;
-      pushLyrics(sessionId, text);
+      pushLyrics(sessionId, text, config.source);
       sendStatus();
     },
   });
@@ -959,11 +965,14 @@ wss.on('connection', (ws, req) => {
           broadcastToControls(sessionId, getOpenLpStatusMessage(sessionId), null);
           return;
         }
-        const config = OPENLP_INTEGRATION_ENABLED ? openlp.validateConfig(msg) : null;
+        const sourceId = msg.source === 'freeshow' ? 'freeshow' : 'openlp';
+        const source = LYRICS_SOURCES[sourceId];
+        const validated = LYRICS_INTEGRATION_ENABLED ? source.validateConfig(msg) : null;
+        const config = validated && { source: sourceId, ...validated };
         if (!config) {
-          const reason = OPENLP_INTEGRATION_ENABLED
-            ? 'Invalid OpenLP host or port.'
-            : 'OpenLP integration is disabled on this server (OPENLP_INTEGRATION=0).';
+          const reason = LYRICS_INTEGRATION_ENABLED
+            ? `Invalid ${source.name} host or port.`
+            : 'Lyrics integration (OpenLP/FreeShow) is disabled on this server.';
           try { ws.send(getOpenLpStatusMessage(sessionId, reason)); } catch (_) {}
           return;
         }

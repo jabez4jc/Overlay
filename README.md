@@ -39,7 +39,7 @@ Keyboard shortcuts:
 - `C`: Custom mode
 - `T`: Ticker mode
 - `M`: Media mode
-- `L`: Lyrics (OpenLP) mode
+- `L`: Lyrics (OpenLP / FreeShow) mode
 - `PageDown` / `PageUp`: Next / previous slide (Media mode; works with presentation clickers)
 - `O`: Open Output Window
 - `H`: Open User Guide
@@ -101,19 +101,30 @@ Recommended runbook:
 - Images stay in the control's memory and the server's live state only; they are not saved with the session. Each image must be under ~8 MB.
 - Media is delivered to outputs over WebSocket and is not included in the ATEM PNG export.
 
-### Lyrics (OpenLP)
+### Lyrics (OpenLP or FreeShow)
 
-Shows whatever OpenLP 3.x is projecting as the lower third, slide by slide.
+Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by slide. Pick the app in **Lyrics app**.
+
+#### OpenLP
 
 1. In OpenLP, enable the **Remote** plugin (default ports: remote `4316`, WebSocket `4317`).
 2. In the Lyrics tab, enter the OpenLP computer's host name or IP (use `127.0.0.1` when both run on the same machine).
 3. Press **Follow OpenLP** (Take to Air). Each live song, custom, or Bible slide appears using the current lower-third style, auto-sized as multi-line text, and is included in the ATEM PNG export.
 4. Blanking OpenLP (blank / theme / desktop) or making an image, presentation, or media item live clears the lower third. **CLEAR** stops following.
 
-- The **Overlay server** connects to OpenLP (not the browser), so it must be able to reach the OpenLP computer. A cloud-hosted Overlay cannot reach OpenLP on a church LAN; run Overlay on the LAN for this feature.
 - Formatting tags (`{b}`, `{br}`, …) and inline chords (`[G]`) are stripped.
-- Following stops when every control and output for the session disconnects, or the server restarts; press Follow OpenLP again afterwards.
-- FreeShow is not supported: its public API does not expose the current slide text.
+
+#### FreeShow
+
+1. In FreeShow, turn on **Settings → Connection → API** (off by default; REST port `5506`). Optionally set an API password.
+2. In the Lyrics tab, choose **FreeShow**, enter its computer's host name or IP, the REST API port, and the password if one is set. The password is never saved in the browser; re-enter it after reloading.
+3. Press **Follow FreeShow** (Take to Air). The text of the slide on FreeShow's first active output appears as the lower third. Overlay polls FreeShow twice a second (FreeShow does not push slide changes).
+4. Clearing the slide in FreeShow clears the lower third. **CLEAR** stops following.
+
+#### Both
+
+- The **Overlay server** connects to the lyrics app (not the browser), so it must be able to reach that computer. A cloud-hosted Overlay cannot reach a church LAN; run Overlay on the LAN for this feature.
+- Following stops when every control and output for the session disconnects, or the server restarts; press Follow again afterwards.
 
 ## Styling System
 
@@ -299,7 +310,7 @@ If you still prefer Nixpacks:
 
 - Session IDs isolate production lanes; they are not passwords or authentication tokens.
 - Run Overlay on a trusted production network or place it behind an authenticated reverse proxy before exposing it to the public internet.
-- The OpenLP integration makes the server open outbound connections to the host/port an operator enters (fixed OpenLP API paths only). Set `OPENLP_INTEGRATION=0` on internet-facing deployments that do not need it.
+- The lyrics integration makes the server open outbound connections to the host/port an operator enters (fixed OpenLP/FreeShow API paths only). Set `LYRICS_INTEGRATION=0` (or the older `OPENLP_INTEGRATION=0`) on internet-facing deployments that do not need it.
 - The server validates session IDs, limits WebSocket payloads and per-session clients, separates control/output roles, and serves only application assets.
 
 ## Project Structure
@@ -313,6 +324,7 @@ If you still prefer Nixpacks:
 - `css/output.css` - output styles
 - `server.js` - HTTP/WebSocket + ATEM PNG export pipeline
 - `lib/openlp.js` - OpenLP live-slide follower (server-side; not served to browsers)
+- `lib/freeshow.js` - FreeShow live-slide follower (server-side; not served to browsers)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests
 - `Design/Overlay Design System Template/` - retained Modernist and Nocturne design-system source
 - `scripts/bootstrap_ubuntu_server.sh` - Ubuntu bootstrap

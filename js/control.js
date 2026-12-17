@@ -1185,7 +1185,7 @@ function updateTransitionButtonLabel() {
     swipe: 'SWIPE TO AIR',
     slide: 'SLIDE TO AIR',
   }[select.value] || 'TAKE TO AIR';
-  label.textContent = currentMode === 'lyrics' ? 'FOLLOW OPENLP' : text;
+  label.textContent = currentMode === 'lyrics' ? `FOLLOW ${lyricsSourceName().toUpperCase()}` : text;
 }
 
 function autoSyncReferenceLanguageFromTranslation() {
@@ -1861,7 +1861,7 @@ function buildTickerData() {
 // ── Build Overlay Data Object ─────────────────────────────────────────────────
 function buildOverlayData() {
   if (currentMode === 'lyrics') {
-    const text = openLpStatus.text || 'Lyrics from OpenLP\nappear here';
+    const text = openLpStatus.text || `Lyrics from ${lyricsSourceName()}\nappear here`;
     const lines = Math.min(6, text.split('\n').length);
     return { type: 'custom', line1: text, line2: '', customLines: lines, customInputLineCount: lines };
   }
@@ -3497,8 +3497,8 @@ function renderMonitorMedia(el, data) {
   }
 }
 
-// ── OpenLP lyrics ─────────────────────────────────────────────────────────────
-// The server follows OpenLP and pushes each live slide as a 'show'; the control only configures it.
+// ── Live lyrics (OpenLP or FreeShow) ──────────────────────────────────────────
+// The server follows the lyrics app and pushes each live slide as a 'show'; the control only configures it.
 let openLpStatus = { following: false, connected: false, error: '', text: '' };
 const OPENLP_CONFIG_KEY = 'overlayOpenLpConfig';
 
@@ -3511,26 +3511,45 @@ function sendOpenLpConfig(msg) {
   }
 }
 
-function getOpenLpConfig() {
+function lyricsSourceName() {
+  return document.getElementById('lyrics-source')?.value === 'freeshow' ? 'FreeShow' : 'OpenLP';
+}
+
+function showLyricsSourceFields() {
+  const source = document.getElementById('lyrics-source')?.value || 'openlp';
+  document.querySelectorAll('[data-lyrics-source]').forEach((el) => { el.hidden = el.dataset.lyricsSource !== source; });
+}
+
+// includePassword: false when saving to localStorage (the FreeShow API password is never persisted).
+function getOpenLpConfig(includePassword = true) {
   return {
+    source: document.getElementById('lyrics-source')?.value || 'openlp',
     host: document.getElementById('openlp-host')?.value.trim() || '',
     httpPort: Number(document.getElementById('openlp-http-port')?.value) || 4316,
     wsPort: Number(document.getElementById('openlp-ws-port')?.value) || 4317,
+    port: Number(document.getElementById('freeshow-port')?.value) || 5506,
+    ...(includePassword ? { password: document.getElementById('freeshow-password')?.value || '' } : {}),
   };
 }
 
 function restoreOpenLpConfig() {
   try {
     const saved = JSON.parse(localStorage.getItem(OPENLP_CONFIG_KEY) || 'null');
-    if (!saved) return;
-    if (saved.host) document.getElementById('openlp-host').value = saved.host;
-    if (saved.httpPort) document.getElementById('openlp-http-port').value = saved.httpPort;
-    if (saved.wsPort) document.getElementById('openlp-ws-port').value = saved.wsPort;
+    if (saved) {
+      if (saved.source === 'freeshow') document.getElementById('lyrics-source').value = 'freeshow';
+      if (saved.port) document.getElementById('freeshow-port').value = saved.port;
+      if (saved.host) document.getElementById('openlp-host').value = saved.host;
+      if (saved.httpPort) document.getElementById('openlp-http-port').value = saved.httpPort;
+      if (saved.wsPort) document.getElementById('openlp-ws-port').value = saved.wsPort;
+    }
   } catch (_) {}
+  showLyricsSourceFields();
 }
 
 function onOpenLpConfigChange() {
-  try { localStorage.setItem(OPENLP_CONFIG_KEY, JSON.stringify(getOpenLpConfig())); } catch (_) {}
+  showLyricsSourceFields();
+  try { localStorage.setItem(OPENLP_CONFIG_KEY, JSON.stringify(getOpenLpConfig(false))); } catch (_) {}
+  if (currentMode === 'lyrics') { updateTransitionButtonLabel(); updatePreview(); }
   // Already following: switch to the new address straight away.
   if (openLpStatus.following) sendOpenLpConfig({ action: 'openlp-config', follow: true, ...getOpenLpConfig() });
 }
@@ -3544,13 +3563,14 @@ function applyOpenLpStatus(msg) {
   };
   const el = document.getElementById('openlp-status');
   if (el) {
+    const name = lyricsSourceName();
     el.textContent = !openLpStatus.following
-      ? (openLpStatus.error || 'Not following OpenLP.')
+      ? (openLpStatus.error || `Not following ${name}.`)
       : !openLpStatus.connected
       ? `Connecting… ${openLpStatus.error}`.trim()
       : openLpStatus.error
       ? `Connected · ${openLpStatus.error}`
-      : `Following OpenLP · ${openLpStatus.text ? 'lyrics on air' : 'waiting for a song slide'}`;
+      : `Following ${name} · ${openLpStatus.text ? 'lyrics on air' : 'waiting for a song slide'}`;
   }
   if (currentMode === 'lyrics') updatePreview();
 }

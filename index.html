@@ -408,20 +408,30 @@
       </div>
     </section>
 
-    <!-- ── Lyrics Panel (follows OpenLP's live slide) ───────────────────── -->
+    <!-- ── Lyrics Panel (follows OpenLP's or FreeShow's live slide) ────── -->
     <section id="panel-lyrics" class="panel hidden" role="tabpanel" aria-labelledby="tab-lyrics" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>OpenLP lyrics</strong></div>
+      <div class="panel-kicker"><span>Content</span><strong>Live lyrics</strong></div>
       <div class="ticker-panel-grid">
-        <div class="field-group span-full">
-          <label for="openlp-host">OpenLP computer (host name or IP)</label>
+        <div class="field-group">
+          <label for="lyrics-source">Lyrics app</label>
+          <select id="lyrics-source" onchange="onOpenLpConfigChange()">
+            <option value="openlp">OpenLP</option>
+            <option value="freeshow">FreeShow</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="openlp-host">Computer running it (host name or IP)</label>
           <input type="text" id="openlp-host" value="127.0.0.1" autocomplete="off" spellcheck="false" onchange="onOpenLpConfigChange()" />
         </div>
-        <div class="field-group"><label for="openlp-http-port">Remote port</label><input type="number" id="openlp-http-port" min="1" max="65535" value="4316" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group"><label for="openlp-ws-port">WebSocket port</label><input type="number" id="openlp-ws-port" min="1" max="65535" value="4317" onchange="onOpenLpConfigChange()" /></div>
+        <div class="field-group" data-lyrics-source="openlp"><label for="openlp-http-port">Remote port</label><input type="number" id="openlp-http-port" min="1" max="65535" value="4316" onchange="onOpenLpConfigChange()" /></div>
+        <div class="field-group" data-lyrics-source="openlp"><label for="openlp-ws-port">WebSocket port</label><input type="number" id="openlp-ws-port" min="1" max="65535" value="4317" onchange="onOpenLpConfigChange()" /></div>
+        <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-port">REST API port</label><input type="number" id="freeshow-port" min="1" max="65535" value="5506" onchange="onOpenLpConfigChange()" /></div>
+        <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-password">API password (if set)</label><input type="password" id="freeshow-password" autocomplete="off" onchange="onOpenLpConfigChange()" /></div>
         <div class="field-group span-full">
-          <span id="openlp-status" role="status" aria-live="polite">Not following OpenLP.</span>
+          <span id="openlp-status" role="status" aria-live="polite">Not following.</span>
         </div>
-        <p class="ticker-export-note span-full">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
+        <p class="ticker-export-note span-full" data-lyrics-source="openlp">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
+        <p class="ticker-export-note span-full" data-lyrics-source="freeshow" hidden>Take to Air starts following: the text of the slide FreeShow shows live appears as the lower third, using the current lower-third style. Clearing the slide in FreeShow clears it. CLEAR stops following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; re-enter it after reloading.</p>
       </div>
     </section>
 
@@ -1304,7 +1314,7 @@
             <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose one or two lines. Keep each line short enough to read at a glance.</p></article>
             <article class="guide-card"><span class="guide-card-icon">→</span><h4>Ticker</h4><p>Set the message, badge, speed, position, and colors. The ticker can run independently of the lower third.</p></article>
             <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there. PageDown / PageUp change slides.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Enter the OpenLP computer's address and take to air. The live OpenLP slide follows automatically as the lower third until you press CLEAR.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP or FreeShow, enter that computer's address and take to air. The live slide follows automatically as the lower third until you press CLEAR.</p></article>
           </div>
         </section>
 

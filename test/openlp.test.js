@@ -1,6 +1,7 @@
 'use strict';
 
-// Runs the real Overlay server against a fake OpenLP (HTTP live-items + state WebSocket).
+// Runs the real Overlay server against a fake OpenLP (HTTP live-items + state WebSocket)
+// and a fake FreeShow REST API.
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
@@ -51,6 +52,10 @@ let openLpHttpPort;
 let openLpWsPort;
 let sessionDataDir;
 let liveItem = {};
+let freeShowHttp;
+let freeShowPort;
+let freeShowText = null; // null -> 204 (no live slide)
+let freeShowAuthFailures = 0;
 
 function pushOpenLpState(results) {
   for (const client of openLpWss.clients) client.send(Buffer.from(JSON.stringify({ results })));
@@ -66,6 +71,25 @@ before(async () => {
   });
   await new Promise((resolve) => openLpHttp.listen(openLpHttpPort, '127.0.0.1', resolve));
   openLpWss = new WebSocket.Server({ host: '127.0.0.1', port: openLpWsPort });
+
+  freeShowPort = await reservePort();
+  freeShowHttp = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      if (req.headers.authorization !== 'Bearer secret') {
+        freeShowAuthFailures++;
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end('{"status":401,"error":"Unauthorized"}');
+        return;
+      }
+      const { action } = JSON.parse(body || '{}');
+      if (req.method !== 'POST' || action !== 'get_output_slide_text' || freeShowText === null) { res.writeHead(204); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ action, data: freeShowText }));
+    });
+  });
+  await new Promise((resolve) => freeShowHttp.listen(freeShowPort, '127.0.0.1', resolve));
 
   const port = await reservePort();
   overlayWs = `ws://127.0.0.1:${port}`;
@@ -88,6 +112,7 @@ after(async () => {
   }
   openLpWss.close();
   openLpHttp.close();
+  freeShowHttp.close();
   fs.rmSync(sessionDataDir, { recursive: true, force: true });
 });
 
@@ -139,6 +164,38 @@ test('follows the OpenLP live slide, clears on blank and non-text items, and sto
   await waitFor(() => output.messages.filter((m) => m.action === 'clear').length === clearsBefore + 2);
   await waitFor(() => openLpWss.clients.size === 0);
 
+  control.socket.close();
+  output.socket.close();
+});
+
+test('follows the FreeShow live slide text and never echoes the API password', async () => {
+  const control = await connect(`${overlayWs}/?session=freeshow&role=control`);
+  const output = await connect(`${overlayWs}/?session=freeshow&role=output`);
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status'));
+
+  control.socket.send(JSON.stringify({
+    action: 'openlp-config', follow: true, source: 'freeshow', host: '127.0.0.1', port: freeShowPort, password: 'wrong',
+  }));
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status' && /password/.test(m.error)));
+  assert.ok(freeShowAuthFailures > 0);
+
+  control.socket.send(JSON.stringify({
+    action: 'openlp-config', follow: true, source: 'freeshow', host: '127.0.0.1', port: freeShowPort, password: 'secret',
+  }));
+  freeShowText = '  How great  \n is our God \n\n\n\nSing with me';
+  const shown = await waitFor(() => output.messages.find((m) => m.action === 'show'), 5000);
+  assert.equal(shown.data.line1, 'How great\nis our God\n\nSing with me');
+  assert.equal(shown.data.source, 'freeshow');
+
+  freeShowText = null;
+  await waitFor(() => output.messages.some((m) => m.action === 'clear'), 5000);
+
+  const statuses = control.messages.filter((m) => m.action === 'openlp-status');
+  assert.equal(statuses.some((m) => JSON.stringify(m).includes('secret') || JSON.stringify(m).includes('wrong')), false);
+  assert.equal(output.messages.some((m) => m.action === 'openlp-config'), false);
+
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
+  await waitFor(() => control.messages.some((m) => m.action === 'openlp-status' && !m.following && m === control.messages.at(-1)));
   control.socket.close();
   output.socket.close();
 });
