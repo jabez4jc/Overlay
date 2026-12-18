@@ -138,10 +138,15 @@ function parsePinnedSessionList(value) {
     .map(s => normalizeSessionId(s));
 }
 
-const atemPngPinnedSessions = new Set([
+// Optional server-wide allowlist from whoever runs the server. Empty: any session may export.
+const atemPngAllowedSessions = new Set([
   ...parsePinnedSessionList(ATEM_PNG_SESSIONS),
   ...(ATEM_PNG_SESSION ? [normalizeSessionId(ATEM_PNG_SESSION)] : []),
 ]);
+
+// Sessions whose own control page unticked "Include this session in ATEM export".
+// Per session: one session's tick box never changes another session's export.
+const atemExportOffSessions = new Set();
 
 let chromium = null;
 let exportBrowser = null;
@@ -664,6 +669,7 @@ function leaveRoom(ws) {
       sessionState.delete(id);   // clean up state when room is empty
       stopOpenLp(id, false);
       clearExportSession(id);
+      atemExportOffSessions.delete(id); // a returning control page sends its tick box again
     }
   }
 }
@@ -890,9 +896,19 @@ function sendSessionSaveAck(ws, requestId, ok, message, updatedAt = 0) {
 }
 
 function shouldExportSession(sessionId) {
-  if (!atemPngPinnedSessions.size) return true;
-  if (bridges.get(normalizeSessionId(sessionId))?.atem) return true;
-  return atemPngPinnedSessions.has(normalizeSessionId(sessionId));
+  const id = normalizeSessionId(sessionId);
+  if (bridges.get(id)?.atem) return true;
+  if (atemExportOffSessions.has(id)) return false;
+  return !atemPngAllowedSessions.size || atemPngAllowedSessions.has(id);
+}
+
+function atemExportAck(sessionId) {
+  return JSON.stringify({
+    action: 'atem-export-config-ack',
+    sessionId,
+    include: !atemExportOffSessions.has(sessionId),
+    exportUrl: getAtemExportUrlForSession(sessionId),
+  });
 }
 
 function writeTransparentPng(filePath, width, height) {
@@ -968,30 +984,13 @@ wss.on('connection', (ws, req) => {
       if (!msg || typeof msg !== 'object' || Array.isArray(msg) || !ALLOWED_WS_ACTIONS.has(msg.action)) return;
       const state = getState(sessionId);
       if (msg.action === 'atem-export-config') {
-        const requestedPin = !!msg.pinCurrentSession;
-        const requestedSessionId = sessionId;
-        if (requestedPin) atemPngPinnedSessions.add(requestedSessionId);
-        else atemPngPinnedSessions.delete(requestedSessionId);
-
-        const ack = JSON.stringify({
-          action: 'atem-export-config-ack',
-          sessionId: requestedSessionId,
-          pinCurrentSession: atemPngPinnedSessions.has(requestedSessionId),
-          pinnedSessions: Array.from(atemPngPinnedSessions),
-          exportUrl: getAtemExportUrlForSession(requestedSessionId),
-        });
-        broadcastToRoom(sessionId, ack, null);
-        schedulePngExport(requestedSessionId);
+        // Only an explicit include:false turns it off, so an older open page (which sent pinCurrentSession) leaves it on.
+        if (msg.include === false) atemExportOffSessions.add(sessionId);
+        else atemExportOffSessions.delete(sessionId);
+        broadcastToRoom(sessionId, atemExportAck(sessionId), null);
+        schedulePngExport(sessionId);
       } else if (msg.action === 'atem-export-status') {
-        const requestedSessionId = sessionId;
-        const ack = JSON.stringify({
-          action: 'atem-export-config-ack',
-          sessionId: requestedSessionId,
-          pinCurrentSession: atemPngPinnedSessions.has(requestedSessionId),
-          pinnedSessions: Array.from(atemPngPinnedSessions),
-          exportUrl: getAtemExportUrlForSession(requestedSessionId),
-        });
-        try { ws.send(ack); } catch (_) {}
+        try { ws.send(atemExportAck(sessionId)); } catch (_) {}
       } else if (msg.action === 'atem-export-refresh') {
         const requestedSessionId = sessionId;
         schedulePngExport(requestedSessionId);
@@ -1308,7 +1307,6 @@ async function triggerAtemPngWebhook(sessionId) {
     exportUrl: getAtemExportUrlForSession(normalizedSessionId),
     exportPath: getAtemExportPathForSession(normalizedSessionId),
     mode: ATEM_PNG_MODE,
-    pinnedSessions: Array.from(atemPngPinnedSessions),
     timestamp: new Date().toISOString(),
   };
 
@@ -1412,7 +1410,7 @@ process.on('SIGINT', () => {
 if (ATEM_PNG_EXPORT_ENABLED) {
   try {
     fs.mkdirSync(ATEM_PNG_BASE_DIR, { recursive: true });
-    const seedSessions = Array.from(atemPngPinnedSessions);
+    const seedSessions = Array.from(atemPngAllowedSessions);
     seedSessions.forEach(sessionId => {
       const seedPath = getAtemExportPathForSession(sessionId);
       if (!fs.existsSync(seedPath)) {
@@ -1444,7 +1442,7 @@ function printBanner() {
     console.log(`  ATEM PNG URL format:    /atem-live/<session>.png`);
     console.log(`  ATEM preview variants:  ?alpha=straight | ?alpha=premultiplied`);
     console.log(`  ATEM PNG mode:          ${ATEM_PNG_MODE}`);
-    console.log(`  ATEM PNG pinned:        ${atemPngPinnedSessions.size ? Array.from(atemPngPinnedSessions).join(', ') : '(all sessions)'}`);
+    console.log(`  ATEM PNG sessions:      ${atemPngAllowedSessions.size ? Array.from(atemPngAllowedSessions).join(', ') : '(all sessions)'}`);
     console.log(`  ATEM PNG webhook:       ${ATEM_PNG_WEBHOOK_URL || '(disabled)'}`);
     if (!chromium) {
       console.log('  (disabled at runtime — install Playwright + Chromium browser)');

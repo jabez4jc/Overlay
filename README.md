@@ -229,7 +229,7 @@ Use this when integrating with OBS/vMix/Wirecast:
 
 Use this when feeding ATEM media workflow.
 
-- Include/pin current session for export.
+- **Include this session in ATEM export** is on by default and applies only to this session: untick it to stop updating this session's PNG. Other sessions are not affected.
 - Session-specific URLs are provided.
 - Ticker is not included in ATEM PNG export; ATEM PNG output is lower-third graphics only.
 - Export endpoints support both alpha models:
@@ -304,7 +304,7 @@ Coolify settings:
 3. Mount persistent storage at `/app/data/sessions` if session settings and presets must survive container replacement or redeployment.
 4. Optional env vars:
    - `ATEM_PNG_MODE=premultiplied`
-   - `ATEM_PNG_SESSIONS=<comma-separated-session-ids>` if you want pre-pinned sessions.
+   - `ATEM_PNG_SESSIONS=<comma-separated-session-ids>` to limit ATEM export on this server to those sessions.
    - `SESSION_DATA_DIR=/app/data/sessions` to set the server snapshot directory explicitly.
 
 If you still prefer Nixpacks:

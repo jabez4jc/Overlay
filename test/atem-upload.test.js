@@ -78,7 +78,7 @@ async function waitFor(check, timeoutMs = 20000) {
 let hasChromium = false;
 try { hasChromium = fs.existsSync(require('playwright').chromium.executablePath()); } catch (_) {}
 
-test('Bridge uploads each new ATEM PNG to the chosen still, even while another session is pinned', { skip: !hasChromium && 'Playwright Chromium is not installed' }, async (t) => {
+test('Each session\'s ATEM tick box applies only to it; the Bridge uploads even with its own box unticked', { skip: !hasChromium && 'Playwright Chromium is not installed' }, async (t) => {
   const port = await reservePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-atem-test-'));
   const server = spawn(process.execPath, ['server.js'], {
@@ -98,11 +98,21 @@ test('Bridge uploads each new ATEM PNG to the chosen still, even while another s
     socket.on('message', (raw) => messages.push(JSON.parse(raw)));
     socket.on('open', () => resolve({ socket, messages }));
   });
-  // Another church pins its session: before, that stopped every other session's export.
+  // One church unticks its box; another leaves it on. Before, ticking one session stopped every other session's export.
   const other = await connect('other-church');
-  other.socket.send(JSON.stringify({ action: 'atem-export-config', pinCurrentSession: true }));
+  other.socket.send(JSON.stringify({ action: 'atem-export-config', include: false }));
+  const plain = await connect('plain-church');
   const control = await connect('atem-bridged');
-  t.after(() => { other.socket.close(); control.socket.close(); });
+  control.socket.send(JSON.stringify({ action: 'atem-export-config', include: false }));
+  t.after(() => { other.socket.close(); plain.socket.close(); control.socket.close(); });
+  const take = { action: 'show', data: { type: 'custom', line1: 'Amazing grace', line2: '', customLines: 1 } };
+  const pngFile = (s) => path.join(dataDir, 'exp', `atem-live-${s}-straight.png`);
+  const hasInk = (s) => fs.existsSync(pngFile(s)) && PNG.sync.read(fs.readFileSync(pngFile(s))).data.some((v, i) => i % 4 === 3 && v);
+  other.socket.send(JSON.stringify(take));
+  plain.socket.send(JSON.stringify(take));
+  await waitFor(() => hasInk('plain-church'));
+  await new Promise((resolve) => setTimeout(resolve, 1500)); // other-church would have exported by now
+  assert.equal(fs.existsSync(pngFile('other-church')), false);
   control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
   const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
 
@@ -126,7 +136,7 @@ test('Bridge uploads each new ATEM PNG to the chosen still, even while another s
   const isBlank = (u) => !u.data.some((v, i) => i % 4 === 3 && v);
   assert.ok(isBlank(atem.uploads[0]));
 
-  control.socket.send(JSON.stringify({ action: 'show', data: { type: 'custom', line1: 'Amazing grace', line2: '', customLines: 1 } }));
+  control.socket.send(JSON.stringify(take));
   const shown = await waitFor(() => atem.uploads.find((u) => !isBlank(u)));
   assert.equal(shown.index, 2);
   assert.ok(bridge.atem.uploadedAt > 0 && !bridge.atem.error, logs.join('\n'));

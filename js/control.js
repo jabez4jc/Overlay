@@ -276,7 +276,7 @@ function configureSessionKeys(sessionId) {
   SESSION_ID = sessionId;
   CHANNEL_NAME = 'reference-overlay-' + SESSION_ID;
   LS_KEY = 'referenceOverlayState-' + SESSION_ID;
-  ATEM_EXPORT_PIN_KEY = 'overlayAtemExportPin-' + SESSION_ID;
+  ATEM_EXPORT_PIN_KEY = 'overlayAtemExport-' + SESSION_ID; // on unless this session unticked it
   try {
     channel = new BroadcastChannel(CHANNEL_NAME);
   } catch (_) {
@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       + 'output.html?session=' + SESSION_ID;
     bsiUrl.textContent = outputUrl;
   }
-  const savedPin = (() => { try { return localStorage.getItem(ATEM_EXPORT_PIN_KEY) === '1'; } catch (_) { return false; } })();
+  const savedPin = (() => { try { return localStorage.getItem(ATEM_EXPORT_PIN_KEY) !== '0'; } catch (_) { return true; } })();
   updateAtemExportUiState(savedPin);
   setOutputSetupTab('browser');
 
@@ -4027,7 +4027,7 @@ function syncAtemExportPinConfig() {
     try {
       ws.send(JSON.stringify({
         action: 'atem-export-config',
-        pinCurrentSession: shouldPin,
+        include: shouldPin,
         sessionId: SESSION_ID,
       }));
     } catch (_) {}
@@ -4320,8 +4320,7 @@ function handleRemoteCommand(msg) {
   }
 
   if (msg.action === 'atem-export-config-ack') {
-    const sessions = Array.isArray(msg.pinnedSessions) ? msg.pinnedSessions : [];
-    updateAtemExportUiState(sessions.includes(SESSION_ID));
+    updateAtemExportUiState(msg.include !== false);
     return;
   }
 
