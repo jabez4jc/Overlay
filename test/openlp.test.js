@@ -226,10 +226,11 @@ const vvJson = (content1, content2 = '') => JSON.stringify({ content1, content2,
 
 test('reads VerseVIEW stage view content', () => {
   assert.equal(verseview.parseStageContent(''), '');
-  assert.equal(verseview.parseStageContent(vvSlide('', 'Amazing grace<BR> how sweet<br/>the &amp; sound &#8212; &lt;b&gt;', 'second')), 'Amazing grace\nhow sweet\nthe & sound \u2014 <b>');
+  assert.equal(verseview.parseStageContent(vvSlide('', 'Amazing grace<BR> how sweet<br/>the &amp; sound &#8212; &lt;b&gt;', 'second')), 'Amazing grace\nhow sweet\nthe & sound \u2014 <b>\nsecond');
   assert.equal(verseview.parseStageContent(vvSlide('John 3', '', 'Only the <i>second</i> language')), 'Only the second language');
   assert.equal(verseview.parseStageContent(vvSlide('', '&constructor; &#0;x')), '&constructor; x');
-  assert.equal(verseview.parseStageContent(vvJson('But a broken spirit<BR>dries up the bones', 'second')), 'But a broken spirit\ndries up the bones');
+  assert.equal(verseview.parseStageContent(vvJson('But a broken spirit<BR>dries up the bones', '\u0b89\u0b9f\u0bc8\u0ba8\u0bcd\u0ba4<BR>\u0b86\u0bb5\u0bbf')), 'But a broken spirit\ndries up the bones\n\u0b89\u0b9f\u0bc8\u0ba8\u0bcd\u0ba4\n\u0b86\u0bb5\u0bbf');
+  assert.equal(verseview.parseStageContent(vvJson('Same<BR>text', 'Same<br>text')), 'Same\ntext');
   assert.equal(verseview.parseStageContent(vvJson('', 'Only the second')), 'Only the second');
   assert.equal(verseview.parseStageContent(vvJson('')), '');
   assert.deepEqual(verseview.validateConfig({ host: '192.168.1.20' }), { host: '192.168.1.20', port: 50000 });
@@ -252,7 +253,8 @@ test('follows the VerseVIEW stage view, directly and through the Lyrics Bridge',
   verseViewContent = vvSlide('', 'Amazing grace<BR>How sweet the sound', 'Second language');
   control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'verseview', host: '127.0.0.1', port: verseViewPort }));
   const shown = await waitFor(() => output.messages.find((m) => m.action === 'show'), 5000);
-  assert.equal(shown.data.line1, 'Amazing grace\nHow sweet the sound');
+  assert.equal(shown.data.line1, 'Amazing grace\nHow sweet the sound\nSecond language');
+  assert.equal(shown.data.customLines, 3);
   assert.equal(shown.data.source, 'verseview');
   assert.equal(status().config.source, 'verseview');
   verseViewContent = '';

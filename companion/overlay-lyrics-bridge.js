@@ -14,7 +14,7 @@ const freeshow = require('../lib/freeshow');
 const verseview = require('../lib/verseview');
 const { createAtemUploader } = require('./atem-upload');
 
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
