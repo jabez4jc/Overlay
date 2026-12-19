@@ -139,8 +139,9 @@ Overlay reads the same feed as VerseVIEW's **Stage View** web page (`/stageview/
 
 1. In VerseVIEW, open **Remote VerseVIEW**, choose the computer's **IP address**, keep port `50000` (any port from 49152 to 65535 works) and press **Enable**.
 2. In the Lyrics tab, choose **VerseVIEW** and enter the same IP address and port. VerseVIEW listens only on the address chosen there, so `127.0.0.1` works only if you chose `127.0.0.1` in VerseVIEW.
-3. Press **Follow VerseVIEW** (Take to Air). Each song or Bible slide VerseVIEW presents appears as the lower third. Only the first language is shown (the second is used only when the first is empty), and `<BR>` breaks become lines. Overlay polls VerseVIEW twice a second.
-4. Closing or blanking the presentation clears the lower third. **CLEAR** stops following.
+3. Press **Follow VerseVIEW** (Take to Air). Each song or Bible slide VerseVIEW presents appears as the lower third. `<BR>` breaks become lines. Overlay polls VerseVIEW twice a second.
+4. To show two languages, set a second language in VerseVIEW. Overlay shows VerseVIEW's first language with the second language on the lines below it (identical text in both languages appears once). Two languages make the lower third taller; to keep its size, set **BG Height** in Settings and the text shrinks to fit.
+5. Closing or blanking the presentation clears the lower third. **CLEAR** stops following.
 
 #### All lyrics apps
 

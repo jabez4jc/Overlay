@@ -13,13 +13,13 @@ trap 'rm -rf "$WORK"' EXIT
 
 ROOT="$WORK/root"
 APP="$ROOT/Applications/Overlay Lyrics Bridge.app"
-RES="$APP/Contents/Resources"
-mkdir -p "$RES" "$APP/Contents/MacOS" "$WORK/scripts"
+BIN="$APP/Contents/MacOS/overlay-lyrics-bridge"
+mkdir -p "$APP/Contents/MacOS" "$WORK/scripts"
 
-# One universal binary for both kinds of Mac; ad-hoc signed so Apple Silicon will run it.
-lipo -create "$ARM64" "$X64" -output "$RES/overlay-lyrics-bridge"
-chmod 755 "$RES/overlay-lyrics-bridge"
-codesign --sign - --force "$RES/overlay-lyrics-bridge"
+# One universal binary for both kinds of Mac, and the app's own executable: macOS then runs it
+# natively (a script launcher made macOS start it under Rosetta on Apple Silicon).
+lipo -create "$ARM64" "$X64" -output "$BIN"
+chmod 755 "$BIN"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -31,20 +31,27 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleExecutable</key><string>launcher</string>
+  <key>CFBundleExecutable</key><string>overlay-lyrics-bridge</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-# The bridge starts itself in the background, opens its page and returns, so the app quits at once.
-printf '#!/bin/bash\nexec "$(dirname "$0")/../Resources/overlay-lyrics-bridge"\n' > "$APP/Contents/MacOS/launcher"
-chmod 755 "$APP/Contents/MacOS/launcher"
+# Ad-hoc signed so Apple Silicon will run it. The bridge starts itself in the background, opens its
+# page and returns, so the app quits at once.
 codesign --sign - --force "$APP"
+
+# Remove the previous app first, so files from older layouts (Contents/MacOS/launcher) don't linger.
+cat > "$WORK/scripts/preinstall" <<'SH'
+#!/bin/bash
+rm -rf "/Applications/Overlay Lyrics Bridge.app"
+exit 0
+SH
+chmod 755 "$WORK/scripts/preinstall"
 
 cat > "$WORK/scripts/postinstall" <<'SH'
 #!/bin/bash
 mkdir -p /usr/local/bin
-ln -sf "/Applications/Overlay Lyrics Bridge.app/Contents/Resources/overlay-lyrics-bridge" /usr/local/bin/overlay-lyrics-bridge
+ln -sf "/Applications/Overlay Lyrics Bridge.app/Contents/MacOS/overlay-lyrics-bridge" /usr/local/bin/overlay-lyrics-bridge
 exit 0
 SH
 chmod 755 "$WORK/scripts/postinstall"
