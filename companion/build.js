@@ -4,7 +4,7 @@
 // application: no Node install needed to run it). CI runs this on Windows, macOS and Linux.
 //   node companion/build.js          → dist/overlay-lyrics-bridge[.exe]
 //
-// A single executable can only load Node's built-in modules, so the bridge and the two lyrics
+// A single executable can only load Node's built-in modules, so the bridge and the lyrics
 // followers it uses are first joined into one script with a tiny module table. The ATEM library
 // (atem-connection, a dev dependency: run npm ci first) is bundled into that table by esbuild.
 
@@ -17,6 +17,7 @@ const DIST = path.join(ROOT, 'dist');
 const MODULES = { // require() name (basename) -> file
   openlp: 'lib/openlp.js',
   freeshow: 'lib/freeshow.js',
+  verseview: 'lib/verseview.js',
   'overlay-lyrics-bridge': 'companion/overlay-lyrics-bridge.js',
   gui: 'companion/gui.js',
   'atem-upload': 'companion/atem-upload.js',

@@ -1,6 +1,6 @@
 'use strict';
 
-// Overlay Lyrics Bridge: runs next to OpenLP or FreeShow and sends the live slide text to an
+// Overlay Lyrics Bridge: runs next to OpenLP, FreeShow or VerseVIEW and sends the live slide text to an
 // Overlay server over the internet. It connects out (no port forwarding) and authenticates with
 // a bridge key created in Overlay (Lyrics tab → Lyrics Bridge app). The key only lets it report
 // lyrics; the operator still chooses when they go on air (Follow Lyrics Bridge).
@@ -11,15 +11,22 @@ const path = require('node:path');
 const readline = require('node:readline/promises');
 const openlp = require('../lib/openlp');
 const freeshow = require('../lib/freeshow');
+const verseview = require('../lib/verseview');
 const { createAtemUploader } = require('./atem-upload');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
 const PING_MS = 25000;
 const MAX_RETRY_MS = 30000;
 const MAX_ATEM_SLOT = 64;
+const APPS = {
+  openlp: { name: 'OpenLP', lib: openlp },
+  freeshow: { name: 'FreeShow', lib: freeshow },
+  verseview: { name: 'VerseVIEW', lib: verseview },
+};
+const appId = (value) => (Object.hasOwn(APPS, value) ? value : 'openlp');
 
 function toBridgeUrl(server) {
   const url = new URL(server);
@@ -37,9 +44,9 @@ function validateBridgeConfig(input) {
   toBridgeUrl(server);
   const key = String(input?.key || '').trim();
   if (!KEY_PATTERN.test(key)) throw new Error('That is not a bridge key. Create one in Overlay: Lyrics tab → Lyrics Bridge app → Create bridge key.');
-  const app = input?.app === 'freeshow' ? 'freeshow' : 'openlp';
-  const lyrics = app === 'freeshow' ? freeshow.validateConfig(input) : openlp.validateConfig(input);
-  if (!lyrics) throw new Error(`Invalid ${app === 'freeshow' ? 'FreeShow' : 'OpenLP'} computer address or port.`);
+  const app = appId(input?.app);
+  const lyrics = APPS[app].lib.validateConfig(input);
+  if (!lyrics) throw new Error(`Invalid ${APPS[app].name} computer address or port.`);
   // ATEM media pool upload: off when there is no ATEM address.
   const atemHost = String(input?.atemHost || '').trim();
   if (!atemHost) return { server, key, app, ...lyrics };
@@ -50,7 +57,7 @@ function validateBridgeConfig(input) {
 }
 
 function startBridge(config, { log = console.log, onRejected = () => {}, onOverlay = () => {}, WebSocketImpl = globalThis.WebSocket, fetchImpl = fetch, AtemImpl } = {}) {
-  const appName = config.app === 'freeshow' ? 'FreeShow' : 'OpenLP';
+  const appName = APPS[config.app].name;
   const state = { source: config.app, connected: false, error: '', text: '' };
   let ws = null;
   let welcomed = false;
@@ -81,7 +88,9 @@ function startBridge(config, { log = console.log, onRejected = () => {}, onOverl
   };
   const follower = config.app === 'freeshow'
     ? freeshow.createFreeShowFollower({ host: config.host, port: config.port, password: config.password, onText, onStatus, fetchImpl })
-    : openlp.createOpenLpFollower({ host: config.host, httpPort: config.httpPort, wsPort: config.wsPort, onText, onStatus, fetchImpl });
+    : config.app === 'verseview'
+      ? verseview.createVerseViewFollower({ host: config.host, port: config.port, onText, onStatus })
+      : openlp.createOpenLpFollower({ host: config.host, httpPort: config.httpPort, wsPort: config.wsPort, onText, onStatus, fetchImpl });
 
   function connect() {
     if (stopped) return;
@@ -165,11 +174,13 @@ async function setup(rl, file, previous) {
     try {
       const input = { server: await ask('Overlay address', previous?.server || DEFAULT_SERVER) };
       input.key = await ask('Bridge key (Overlay → Lyrics tab → Lyrics Bridge app → Create bridge key)');
-      const appAnswer = await ask('Lyrics app: 1 = OpenLP, 2 = FreeShow', previous?.app === 'freeshow' ? '2' : '1');
-      input.app = appAnswer === '2' || /^free/i.test(appAnswer) ? 'freeshow' : 'openlp';
-      input.host = await ask(`Computer running ${input.app === 'freeshow' ? 'FreeShow' : 'OpenLP'} (127.0.0.1 = this computer)`, previous?.host || '127.0.0.1');
-      if (input.app === 'freeshow') {
-        input.port = await ask('FreeShow API port (Settings → Connection → API; REST is that port + 1)', String(previous?.port || 5506));
+      const appAnswer = await ask('Lyrics app: 1 = OpenLP, 2 = FreeShow, 3 = VerseVIEW', String(Object.keys(APPS).indexOf(appId(previous?.app)) + 1));
+      input.app = appAnswer === '2' || /^free/i.test(appAnswer) ? 'freeshow' : appAnswer === '3' || /^verse/i.test(appAnswer) ? 'verseview' : 'openlp';
+      input.host = await ask(`Computer running ${APPS[input.app].name} (127.0.0.1 = this computer)`, previous?.host || '127.0.0.1');
+      if (input.app === 'verseview') {
+        input.port = await ask('VerseVIEW Remote port (shown in VerseVIEW when Remote VerseVIEW is on)', String(previous?.app === 'verseview' ? previous.port : 50000));
+      } else if (input.app === 'freeshow') {
+        input.port = await ask('FreeShow API port (Settings → Connection → API; REST is that port + 1)', String(previous?.app === 'freeshow' ? previous.port : 5506));
         input.password = await ask('FreeShow API password (leave empty if none)');
       } else {
         input.httpPort = await ask('OpenLP remote port', String(previous?.httpPort || 4316));
@@ -203,7 +214,7 @@ async function main(argv) {
 
   const time = () => new Date().toLocaleTimeString();
   const run = (cfg) => {
-    console.log(`Sending ${cfg.app === 'freeshow' ? 'FreeShow' : 'OpenLP'} lyrics from ${cfg.host} to ${cfg.server}. Press Ctrl+C to quit.\n`);
+    console.log(`Sending ${APPS[cfg.app].name} lyrics from ${cfg.host} to ${cfg.server}. Press Ctrl+C to quit.\n`);
     return startBridge(cfg, {
       log: (line) => console.log(`[${time()}] ${line}`),
       onRejected: async () => {

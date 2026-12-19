@@ -39,7 +39,7 @@ Keyboard shortcuts:
 - `C`: Custom mode
 - `T`: Ticker mode
 - `M`: Media mode
-- `L`: Lyrics (OpenLP / FreeShow) mode
+- `L`: Lyrics (OpenLP / FreeShow / VerseVIEW) mode
 - `PageDown` / `PageUp`: Next / previous slide (Media mode; works with presentation clickers)
 - `O`: Open Output Window
 - `H`: Open User Guide
@@ -108,14 +108,14 @@ Recommended runbook:
   - **Numbers**: X, Y, width, and height as % of the frame.
 - Media sits beneath lower thirds and the ticker, so both can run over slides.
 - While media is live, changing slides (buttons, `PageDown`/`PageUp`) goes straight to air. Window edits also go straight to air while **While media is on air, window changes go straight to air** is ticked (the default); untick it to stage them in PVW until the next Take or slide change.
-- In Lyrics mode, PVW shows the media on air behind the lyrics, so you can adjust its window while following OpenLP or FreeShow.
+- In Lyrics mode, PVW shows the media on air behind the lyrics, so you can adjust its window while following the lyrics app.
 - On a split layout (the window spans the full height or full width of the frame), lyrics move into the image side and resize to fit. Insets and other windows leave lyrics in their normal place. Other lower thirds (Bible, speaker, custom) are not moved.
 - Images stay in the control's memory and the server's live state only; they are not saved with the session. Each image must be under ~8 MB.
 - Media is delivered to outputs over WebSocket and is not included in the ATEM PNG export.
 
-### Lyrics (OpenLP or FreeShow)
+### Lyrics (OpenLP, FreeShow or VerseVIEW)
 
-Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by slide. Pick the app in **Lyrics app**. If Overlay runs outside the church network (for example on a cloud server), use the [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) instead.
+Shows whatever OpenLP 3.x, FreeShow or VerseVIEW is projecting as the lower third, slide by slide. Pick the app in **Lyrics app**. If Overlay runs outside the church network (for example on a cloud server), use the [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) instead.
 
 #### OpenLP
 
@@ -133,22 +133,31 @@ Shows whatever OpenLP 3.x or FreeShow is projecting as the lower third, slide by
 3. Press **Follow FreeShow** (Take to Air). The text of the slide on FreeShow's first active output appears as the lower third. Overlay polls FreeShow twice a second (FreeShow does not push slide changes).
 4. Clearing the slide in FreeShow clears the lower third. **CLEAR** stops following.
 
-#### Both
+#### VerseVIEW
+
+Overlay reads the same feed as VerseVIEW's **Stage View** web page (`/stageview/…?command=9`).
+
+1. In VerseVIEW, open **Remote VerseVIEW**, choose the computer's **IP address**, keep port `50000` (any port from 49152 to 65535 works) and press **Enable**.
+2. In the Lyrics tab, choose **VerseVIEW** and enter the same IP address and port. VerseVIEW listens only on the address chosen there, so `127.0.0.1` works only if you chose `127.0.0.1` in VerseVIEW.
+3. Press **Follow VerseVIEW** (Take to Air). Each song or Bible slide VerseVIEW presents appears as the lower third. Only the first language is shown (the second is used only when the first is empty), and `<BR>` breaks become lines. Overlay polls VerseVIEW twice a second.
+4. Closing or blanking the presentation clears the lower third. **CLEAR** stops following.
+
+#### All lyrics apps
 
 - The **Overlay server** connects to the lyrics app (not the browser), so it must be able to reach that computer. A cloud-hosted Overlay cannot reach a church LAN; run Overlay on the LAN for this feature.
 - Following stops when every control and output for the session disconnects, or the server restarts; press Follow again afterwards.
 
 #### Lyrics Bridge app (over the internet)
 
-The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP or FreeShow. It reads the live slide there and sends it to an Overlay server anywhere on the internet. It connects out over HTTPS, so no port forwarding or firewall change is needed, and server-side following (`LYRICS_INTEGRATION`) can stay off.
+The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP, FreeShow or VerseVIEW. It reads the live slide there and sends it to an Overlay server anywhere on the internet. It connects out over HTTPS, so no port forwarding or firewall change is needed, and server-side following (`LYRICS_INTEGRATION`) can stay off.
 
 1. In Overlay, open the Lyrics tab, set **Lyrics app** to **Lyrics Bridge app**, and press **Create bridge key**. Copy the key: it is shown only once.
-2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest). On Windows, run `overlay-lyrics-bridge-setup-windows-x64.exe`: it installs for your user (no administrator rights), adds a Start menu shortcut, an optional desktop shortcut, an optional start-at-sign-in shortcut, and an uninstaller in **Settings → Apps**. On a Mac (Apple Silicon or Intel), open `overlay-lyrics-bridge-macos.pkg`: it installs **Overlay Lyrics Bridge** in Applications and the `overlay-lyrics-bridge` Terminal command. On Linux, run the downloaded file. Set up OpenLP or FreeShow as above (Remote plugin, or API on).
+2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest). On Windows, run `overlay-lyrics-bridge-setup-windows-x64.exe`: it installs for your user (no administrator rights), adds a Start menu shortcut, an optional desktop shortcut, an optional start-at-sign-in shortcut, and an uninstaller in **Settings → Apps**. On a Mac (Apple Silicon or Intel), open `overlay-lyrics-bridge-macos.pkg`: it installs **Overlay Lyrics Bridge** in Applications and the `overlay-lyrics-bridge` Terminal command. On Linux, run the downloaded file. Set up the lyrics app as above (OpenLP's Remote plugin, FreeShow's API, or Remote VerseVIEW on).
 3. Open the bridge. It runs in the background (no console or Terminal window) and opens its window in your web browser. Enter the Overlay address (default `https://overlay.simplifyed.in`), the bridge key, the lyrics app, and that app's address and ports, then press **Save and connect**. The window shows whether Overlay and the lyrics app are connected, the live slide, and recent activity. Settings are saved in `.overlay-lyrics-bridge.json` in your home folder, and the bridge connects on its own the next time it starts.
 4. The Lyrics tab shows **Bridge app: online · FreeShow connected** (or OpenLP). Press **Follow Lyrics Bridge** (Take to Air) to put the live slide on air; **CLEAR** stops.
 
 - **The bridge window:** closing the browser tab leaves the bridge running; open the app again to bring the window back. **Quit the bridge** in the window stops it. The window is served only to this computer (`http://127.0.0.1:4319`) and never shows the saved key or FreeShow password. Without a desktop (for example a Linux server), run it with `--cli` for the terminal version (`--cli --setup` to change its settings).
-- **Lyrics app on another computer:** the bridge can run on a different computer from OpenLP or FreeShow, on the same subnet or a different one. Enter the lyrics computer's IPv4 address (not a `.local` name, which usually does not work across subnets; give it a fixed IP or DHCP reservation). The bridge computer must reach TCP ports `4316` and `4317` (OpenLP) or `5506` (FreeShow API) there: allow OpenLP or FreeShow through that computer's firewall (Windows: **Private** networks), and between subnets or VLANs make sure the router routes them and no rule blocks those ports (guest Wi-Fi and client-isolated networks usually do). To check, open `http://<ip>:4316` in a browser on the bridge computer (OpenLP) or run `nc -vz <ip> 5506` (FreeShow). This local link is plain HTTP, so the FreeShow password and slide text cross the local network unencrypted; keep both computers on a trusted network. Running the bridge on the lyrics computer itself (`127.0.0.1`) avoids all of this.
+- **Lyrics app on another computer:** the bridge can run on a different computer from the lyrics app, on the same subnet or a different one. Enter the lyrics computer's IPv4 address (not a `.local` name, which usually does not work across subnets; give it a fixed IP or DHCP reservation). The bridge computer must reach TCP ports `4316` and `4317` (OpenLP), `5506` (FreeShow API) or `50000` (VerseVIEW, or the port chosen in Remote VerseVIEW) there: allow the lyrics app through that computer's firewall (Windows: **Private** networks), and between subnets or VLANs make sure the router routes them and no rule blocks those ports (guest Wi-Fi and client-isolated networks usually do). To check, open `http://<ip>:4316` in a browser on the bridge computer (OpenLP) or run `nc -vz <ip> 5506` (FreeShow) or `nc -vz <ip> 50000` (VerseVIEW). This local link is plain HTTP, so the FreeShow password and slide text cross the local network unencrypted; keep both computers on a trusted network. Running the bridge on the lyrics computer itself (`127.0.0.1`) avoids all of this.
 - **ATEM media pool upload (optional):** the bridge can put the lower third straight into an ATEM switcher's media pool. In the bridge window, enter the ATEM's IP address and a still slot (1 = the first still), then press **Save and connect**. Each time the ATEM PNG changes, the server sends the premultiplied image to the bridge, and the bridge uploads it to that still over the local network (UDP port `9910`, as ATEM Software Control uses). In the ATEM, set a media player to that still and key it with **Pre Multiplied Key** on. The window shows whether the ATEM is connected and when the still was last updated. The ATEM must be in a 1920×1080 video mode (1080i or 1080p). While the bridge has ATEM upload on, its session is always exported, whatever **Include this session in ATEM export** says. A 1080 still takes a moment to transfer, so it reaches the ATEM shortly after the Take.
 - **What the key allows:** only reporting the lyrics app's live slide, and (with ATEM upload on) receiving the rendered ATEM PNG. The bridge cannot show, clear, or change graphics, media, or settings, never receives other session content, and does not know the Session ID. Lyrics reach the output only while a control follows the bridge.
 - **New key / Revoke:** creating a new key, or revoking it, disconnects the bridge at once; its window then asks for a new key. Only a SHA-256 hash of each key is stored on the server (`bridge-keys.store` in `SESSION_DATA_DIR`).
@@ -344,7 +353,7 @@ If you still prefer Nixpacks:
 
 - Session IDs isolate production lanes; they are not passwords or authentication tokens.
 - Run Overlay on a trusted production network or place it behind an authenticated reverse proxy before exposing it to the public internet.
-- The lyrics integration makes the server open outbound connections to the host/port an operator enters (fixed OpenLP/FreeShow API paths only). Set `LYRICS_INTEGRATION=0` (or the older `OPENLP_INTEGRATION=0`) on internet-facing deployments that do not need it.
+- The lyrics integration makes the server open outbound connections to the host/port an operator enters (fixed OpenLP/FreeShow/VerseVIEW API paths only). Set `LYRICS_INTEGRATION=0` (or the older `OPENLP_INTEGRATION=0`) on internet-facing deployments that do not need it.
 - The server validates session IDs, limits WebSocket payloads and per-session clients, separates control/output roles, and serves only application assets.
 
 ## Project Structure
@@ -359,6 +368,7 @@ If you still prefer Nixpacks:
 - `server.js` - HTTP/WebSocket + ATEM PNG export pipeline
 - `lib/openlp.js` - OpenLP live-slide follower (server-side; not served to browsers)
 - `lib/freeshow.js` - FreeShow live-slide follower (server-side; not served to browsers)
+- `lib/verseview.js` - VerseVIEW live-slide follower, reading its Stage View feed (server-side; not served to browsers)
 - `lib/bridge-keys.js` - Lyrics Bridge key store (hashes only)
 - `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`, ATEM media pool upload `atem-upload.js`) and its single-executable build (`build.js`)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests

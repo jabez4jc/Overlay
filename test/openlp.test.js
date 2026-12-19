@@ -1,7 +1,7 @@
 'use strict';
 
 // Runs the real Overlay server against a fake OpenLP (HTTP live-items + state WebSocket)
-// and a fake FreeShow REST API.
+// a fake FreeShow REST API and a fake Remote VerseVIEW (its bare-LF HTTP server).
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
@@ -12,6 +12,7 @@ const { spawn } = require('node:child_process');
 const { after, before, test } = require('node:test');
 const WebSocket = require('ws');
 const { cleanSlideText, extractLiveText, validateConfig } = require('../lib/openlp');
+const verseview = require('../lib/verseview');
 
 function reservePort() {
   return new Promise((resolve, reject) => {
@@ -56,6 +57,9 @@ let freeShowHttp;
 let freeShowPort;
 let freeShowText = null; // null -> 204 (no live slide)
 let freeShowAuthFailures = 0;
+let verseViewServer;
+let verseViewPort;
+let verseViewContent = ''; // what Remote VerseVIEW returns for command=9 ('' = nothing presented)
 
 function pushOpenLpState(results) {
   for (const client of openLpWss.clients) client.send(Buffer.from(JSON.stringify({ results })));
@@ -91,6 +95,16 @@ before(async () => {
   });
   await new Promise((resolve) => freeShowHttp.listen(freeShowPort, '127.0.0.1', resolve));
 
+  // Like VerseVIEW's AIR socket server: reads one request, answers with bare-LF headers and no
+  // Content-Length, then closes. Only the query's command matters, not the path.
+  verseViewPort = await reservePort();
+  verseViewServer = net.createServer((socket) => socket.once('data', (data) => {
+    const target = String(data).split(' ')[1] || '';
+    if (!/\?command=9&/.test(target)) { socket.end('HTTP/1.1 404 Not Found\nContent-Type: text/html\n\n'); return; }
+    socket.end(`HTTP/1.1 200 OK\nContent-Type: text/html\n\n${verseViewContent}`);
+  }));
+  await new Promise((resolve) => verseViewServer.listen(verseViewPort, '127.0.0.1', resolve));
+
   const port = await reservePort();
   overlayWs = `ws://127.0.0.1:${port}`;
   sessionDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-openlp-test-'));
@@ -113,6 +127,7 @@ after(async () => {
   openLpWss.close();
   openLpHttp.close();
   freeShowHttp.close();
+  verseViewServer.close();
   fs.rmSync(sessionDataDir, { recursive: true, force: true });
 });
 
@@ -196,6 +211,61 @@ test('follows the FreeShow live slide text and never echoes the API password', a
 
   control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
   await waitFor(() => control.messages.some((m) => m.action === 'openlp-status' && !m.following && m === control.messages.at(-1)));
+  control.socket.close();
+  output.socket.close();
+});
+
+const vvSlide = (title, text1, text2 = '') => [title, 'JC_Malayalam', 'Arial', text1, text2].join('<newelement>');
+
+test('reads VerseVIEW stage view content', () => {
+  assert.equal(verseview.parseStageContent(''), '');
+  assert.equal(verseview.parseStageContent(vvSlide('', 'Amazing grace<BR> how sweet<br/>the &amp; sound &#8212; &lt;b&gt;', 'second')), 'Amazing grace\nhow sweet\nthe & sound \u2014 <b>');
+  assert.equal(verseview.parseStageContent(vvSlide('John 3', '', 'Only the <i>second</i> language')), 'Only the second language');
+  assert.equal(verseview.parseStageContent(vvSlide('', '&constructor; &#0;x')), '&constructor; x');
+  assert.deepEqual(verseview.validateConfig({ host: '192.168.1.20' }), { host: '192.168.1.20', port: 50000 });
+  assert.equal(verseview.validateConfig({ host: 'a b', port: 50000 }), null);
+  assert.equal(verseview.validateConfig({ host: '127.0.0.1', port: 70000 }), null);
+});
+
+test('follows the VerseVIEW stage view, directly and through the Lyrics Bridge', async () => {
+  const { startBridge, validateBridgeConfig } = require('../companion/overlay-lyrics-bridge');
+  const control = await connect(`${overlayWs}/?session=verseview&role=control`);
+  const output = await connect(`${overlayWs}/?session=verseview&role=output`);
+  const status = () => [...control.messages].reverse().find((m) => m.action === 'openlp-status');
+  await waitFor(() => status());
+
+  // Nothing listening: retrying, not connected.
+  const closedPort = await reservePort();
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'verseview', host: '127.0.0.1', port: closedPort }));
+  await waitFor(() => status().following && !status().connected && /retrying/.test(status().error));
+
+  verseViewContent = vvSlide('', 'Amazing grace<BR>How sweet the sound', 'Second language');
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'verseview', host: '127.0.0.1', port: verseViewPort }));
+  const shown = await waitFor(() => output.messages.find((m) => m.action === 'show'), 5000);
+  assert.equal(shown.data.line1, 'Amazing grace\nHow sweet the sound');
+  assert.equal(shown.data.source, 'verseview');
+  assert.equal(status().config.source, 'verseview');
+  verseViewContent = '';
+  await waitFor(() => output.messages.some((m) => m.action === 'clear'), 5000);
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
+  await waitFor(() => !status().following);
+
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
+  const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
+  verseViewContent = vvSlide('John 3', '16 For God so loved the world');
+  const config = validateBridgeConfig({ server: overlayWs.replace('ws:', 'http:'), key, app: 'verseview', host: '127.0.0.1', port: String(verseViewPort) });
+  assert.equal(config.port, verseViewPort);
+  const bridge = startBridge(config, { log: () => {} });
+  await waitFor(() => status().bridge.online && status().bridge.appConnected);
+  assert.equal(status().bridge.source, 'verseview');
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'bridge' }));
+  await waitFor(() => output.messages.some((m) => m.action === 'show' && m.data.line1 === '16 For God so loved the world'));
+
+  bridge.stop();
+  verseViewContent = '';
+  control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'revoke' }));
+  control.socket.send(JSON.stringify({ action: 'openlp-config', follow: false }));
+  await waitFor(() => !status().bridge.keySet && !status().following);
   control.socket.close();
   output.socket.close();
 });

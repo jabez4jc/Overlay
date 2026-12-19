@@ -210,7 +210,7 @@ const PAGE = `<!DOCTYPE html>
 <body>
 <main>
   <h1>Overlay Lyrics Bridge</h1>
-  <p class="sub">Sends the live slide from OpenLP or FreeShow to Overlay over the internet. <span id="version"></span></p>
+  <p class="sub">Sends the live slide from OpenLP, FreeShow or VerseVIEW to Overlay over the internet. <span id="version"></span></p>
 
   <section class="card" aria-live="polite">
     <h2>Status</h2>
@@ -238,6 +238,7 @@ const PAGE = `<!DOCTYPE html>
     <div class="choices">
       <label><input type="radio" name="app" value="openlp" checked> OpenLP</label>
       <label><input type="radio" name="app" value="freeshow"> FreeShow</label>
+      <label><input type="radio" name="app" value="verseview"> VerseVIEW</label>
     </div>
     <label for="host">Computer running the lyrics app <span class="hint">— 127.0.0.1 means this computer</span></label>
     <input type="text" id="host">
@@ -249,6 +250,10 @@ const PAGE = `<!DOCTYPE html>
       <div><label for="port">FreeShow API port <span class="hint">— Settings → Connection → API</span></label><input type="number" id="port" min="1" max="65535"></div>
       <div><label for="password">FreeShow API password</label><input type="password" id="password"></div>
     </div>
+    <div class="row" data-app="verseview" hidden>
+      <div><label for="vvPort">VerseVIEW Remote port <span class="hint">— shown in VerseVIEW when Remote VerseVIEW is on</span></label><input type="number" id="vvPort" min="1" max="65535"></div>
+    </div>
+    <p class="hint" data-app="verseview" hidden style="margin:0">VerseVIEW listens only on the IP address chosen in Remote VerseVIEW: enter that address above (127.0.0.1 only if you chose it there).</p>
     <h2 style="margin-top:20px">ATEM media pool <span class="hint">— optional</span></h2>
     <p class="hint" style="margin:0">Uploads the lower third to a still in your ATEM switcher every time it changes. Set a media player to that still and turn on Pre Multiplied Key in the keyer.</p>
     <div class="row">
@@ -284,11 +289,12 @@ const PAGE = `<!DOCTYPE html>
     $('key').value = '';
     $('key').placeholder = c.hasKey ? 'Saved. Paste a new key only to change it.' : 'obk_…';
     $('key').required = !c.hasKey;
-    document.querySelector('input[name=app][value=' + (c.app === 'freeshow' ? 'freeshow' : 'openlp') + ']').checked = true;
+    document.querySelector('input[name=app][value=' + (c.app === 'freeshow' || c.app === 'verseview' ? c.app : 'openlp') + ']').checked = true;
     $('host').value = c.host || '127.0.0.1';
     $('httpPort').value = c.httpPort || 4316;
     $('wsPort').value = c.wsPort || 4317;
-    $('port').value = c.port || 5506;
+    $('port').value = (c.app === 'freeshow' && c.port) || 5506;
+    $('vvPort').value = (c.app === 'verseview' && c.port) || 50000;
     $('password').value = '';
     $('password').placeholder = c.hasPassword ? 'Saved. Leave empty to keep it.' : 'Leave empty if none';
     $('atemHost').value = c.atemHost || '';
@@ -299,7 +305,7 @@ const PAGE = `<!DOCTYPE html>
   function render(state) {
     if (!filled) { fill(state); filled = true; }
     $('version').textContent = 'Version ' + state.version + '.';
-    const appName = state.config && state.config.app === 'freeshow' ? 'FreeShow' : 'OpenLP';
+    const appName = { freeshow: 'FreeShow', verseview: 'VerseVIEW' }[state.config && state.config.app] || 'OpenLP';
     const overlay = {
       online: ['Connected', 'ok'], connecting: ['Connecting…', 'warn'], retrying: ['Not reachable, retrying…', 'warn'],
       rejected: ['Bridge key rejected: create a new key in Overlay and paste it below', 'bad'],
@@ -335,6 +341,7 @@ const PAGE = `<!DOCTYPE html>
     const app = chosenApp();
     const body = { server: $('server').value, key: $('key').value, app, host: $('host').value, atemHost: $('atemHost').value, atemSlot: Number($('atemSlot').value) };
     if (app === 'freeshow') Object.assign(body, { port: $('port').value, password: $('password').value });
+    else if (app === 'verseview') body.port = $('vvPort').value;
     else Object.assign(body, { httpPort: $('httpPort').value, wsPort: $('wsPort').value });
     setStatus($('message'), 'Saving…', '');
     api('/api/settings', body).then((state) => {

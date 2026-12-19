@@ -3655,10 +3655,11 @@ function renderMonitorMedia(el, data) {
   }
 }
 
-// ── Live lyrics (OpenLP or FreeShow) ──────────────────────────────────────────
+// ── Live lyrics (OpenLP, FreeShow or VerseVIEW) ──────────────────────────────────────────
 // The server follows the lyrics app and pushes each live slide as a 'show'; the control only configures it.
 let openLpStatus = { following: false, connected: false, error: '', text: '' };
 const OPENLP_CONFIG_KEY = 'overlayOpenLpConfig';
+const LYRICS_APP_NAMES = { openlp: 'OpenLP', freeshow: 'FreeShow', verseview: 'VerseVIEW', bridge: 'Lyrics Bridge' };
 
 // Server-only message: not relayed to output windows or localStorage like broadcast().
 function sendOpenLpConfig(msg) {
@@ -3670,8 +3671,7 @@ function sendOpenLpConfig(msg) {
 }
 
 function lyricsSourceName() {
-  const source = document.getElementById('lyrics-source')?.value;
-  return source === 'freeshow' ? 'FreeShow' : source === 'bridge' ? 'Lyrics Bridge' : 'OpenLP';
+  return LYRICS_APP_NAMES[document.getElementById('lyrics-source')?.value] || 'OpenLP';
 }
 
 function showLyricsSourceFields() {
@@ -3681,12 +3681,14 @@ function showLyricsSourceFields() {
 
 // includePassword: false when saving to localStorage (the FreeShow API password is never persisted).
 function getOpenLpConfig(includePassword = true) {
+  const source = document.getElementById('lyrics-source')?.value || 'openlp';
+  const verseviewPort = Number(document.getElementById('verseview-port')?.value) || 50000;
   return {
-    source: document.getElementById('lyrics-source')?.value || 'openlp',
+    source,
     host: document.getElementById('openlp-host')?.value.trim() || '',
     httpPort: Number(document.getElementById('openlp-http-port')?.value) || 4316,
     wsPort: Number(document.getElementById('openlp-ws-port')?.value) || 4317,
-    port: Number(document.getElementById('freeshow-port')?.value) || 5506,
+    port: source === 'verseview' ? verseviewPort : Number(document.getElementById('freeshow-port')?.value) || 5506,
     ...(includePassword ? { password: document.getElementById('freeshow-password')?.value || '' } : {}),
   };
 }
@@ -3695,8 +3697,10 @@ function restoreOpenLpConfig() {
   try {
     const saved = JSON.parse(localStorage.getItem(OPENLP_CONFIG_KEY) || 'null');
     if (saved) {
-      if (saved.source === 'freeshow' || saved.source === 'bridge') document.getElementById('lyrics-source').value = saved.source;
-      if (saved.port) document.getElementById('freeshow-port').value = saved.port;
+      if (['freeshow', 'verseview', 'bridge'].includes(saved.source)) document.getElementById('lyrics-source').value = saved.source;
+      const freeshowPort = saved.freeshowPort || (saved.source !== 'verseview' && saved.port);
+      if (freeshowPort) document.getElementById('freeshow-port').value = freeshowPort;
+      if (saved.verseviewPort) document.getElementById('verseview-port').value = saved.verseviewPort;
       if (saved.host) document.getElementById('openlp-host').value = saved.host;
       if (saved.httpPort) document.getElementById('openlp-http-port').value = saved.httpPort;
       if (saved.wsPort) document.getElementById('openlp-ws-port').value = saved.wsPort;
@@ -3707,7 +3711,12 @@ function restoreOpenLpConfig() {
 
 function onOpenLpConfigChange() {
   showLyricsSourceFields();
-  try { localStorage.setItem(OPENLP_CONFIG_KEY, JSON.stringify(getOpenLpConfig(false))); } catch (_) {}
+  const saved = {
+    ...getOpenLpConfig(false),
+    freeshowPort: Number(document.getElementById('freeshow-port')?.value) || 5506,
+    verseviewPort: Number(document.getElementById('verseview-port')?.value) || 50000,
+  };
+  try { localStorage.setItem(OPENLP_CONFIG_KEY, JSON.stringify(saved)); } catch (_) {}
   if (currentMode === 'lyrics') { updateTransitionButtonLabel(); updatePreview(); }
   // Already following: switch to the new address straight away.
   if (openLpStatus.following) sendOpenLpConfig({ action: 'openlp-config', follow: true, ...getOpenLpConfig() });
@@ -3746,7 +3755,7 @@ function renderBridgeStatus(bridge) {
   if (generate) generate.textContent = bridgeStatus.keySet ? 'New key' : 'Create bridge key';
   if (revoke) revoke.disabled = !bridgeStatus.keySet;
   if (!el) return;
-  const app = bridgeStatus.source === 'freeshow' ? 'FreeShow' : 'OpenLP';
+  const app = LYRICS_APP_NAMES[bridgeStatus.source] || 'OpenLP';
   el.textContent = !bridgeStatus.keySet ? 'No bridge key yet.'
     : !bridgeStatus.online ? 'Bridge app: offline.'
     : !bridgeStatus.appConnected ? `Bridge app: online · ${app} not reachable${bridgeStatus.error ? ` (${bridgeStatus.error})` : ''}`

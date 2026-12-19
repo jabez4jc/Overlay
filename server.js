@@ -29,6 +29,7 @@ const { parseBibleGatewayPassage } = require('./lib/biblegateway');
 const { PNG } = require('pngjs');
 const openlp = require('./lib/openlp');
 const freeshow = require('./lib/freeshow');
+const verseview = require('./lib/verseview');
 const { createBridgeKeyStore } = require('./lib/bridge-keys');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
@@ -36,14 +37,16 @@ const ROOT = __dirname;
 const MAX_SESSION_ID_LENGTH = 40;
 const MAX_WS_PAYLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_CLIENTS_PER_SESSION = 32;
-// The server, not the browser, connects to OpenLP/FreeShow (avoids CORS and HTTPS mixed-content blocks).
+// The server, not the browser, connects to OpenLP/FreeShow/VerseVIEW (avoids CORS and HTTPS mixed-content blocks).
 // Set LYRICS_INTEGRATION=0 (or the older OPENLP_INTEGRATION=0) on internet-facing deployments
 // to stop it making outbound connections.
 const LYRICS_INTEGRATION_ENABLED = process.env.LYRICS_INTEGRATION !== '0' && process.env.OPENLP_INTEGRATION !== '0';
 const LYRICS_SOURCES = {
   openlp: { name: 'OpenLP', validateConfig: openlp.validateConfig, createFollower: openlp.createOpenLpFollower },
   freeshow: { name: 'FreeShow', validateConfig: freeshow.validateConfig, createFollower: freeshow.createFreeShowFollower },
+  verseview: { name: 'VerseVIEW', validateConfig: verseview.validateConfig, createFollower: verseview.createVerseViewFollower },
 };
+const lyricsSourceId = (value) => (Object.hasOwn(LYRICS_SOURCES, value) ? value : 'openlp');
 const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
   ? path.resolve(process.env.SESSION_DATA_DIR)
   : path.join(ROOT, 'data', 'sessions');
@@ -684,7 +687,7 @@ function broadcastToRoom(sessionId, payload, sender) {
   }
 }
 
-// ── Lyrics follower: OpenLP or FreeShow (one per session) ─────────────────────────────────
+// ── Lyrics follower: OpenLP, FreeShow or VerseVIEW (one per session) ─────────────────────────────────
 const openLpFollowers = new Map(); // sessionId -> { follower, config, status }
 
 function getOpenLpStatusMessage(sessionId, error = '') {
@@ -700,7 +703,7 @@ function getOpenLpStatusMessage(sessionId, error = '') {
   });
 }
 
-// ── Overlay Lyrics Bridge (companion app pushing OpenLP/FreeShow lyrics over the internet) ──
+// ── Overlay Lyrics Bridge (companion app pushing OpenLP/FreeShow/VerseVIEW lyrics over the internet) ──
 // The app connects with role=bridge and authenticates with a bridge key (not the Session ID).
 // It may only report the lyrics app's state; lyrics reach outputs only while a control follows 'bridge'.
 const bridgeKeys = createBridgeKeyStore(path.join(SESSION_DATA_DIR, 'bridge-keys.store'));
@@ -786,7 +789,7 @@ function handleBridgeConnection(ws) {
 
     const bridge = bridges.get(sessionId);
     if (!bridge || bridge.ws !== ws || msg.action !== 'bridge-state') return;
-    bridge.source = msg.source === 'freeshow' ? 'freeshow' : 'openlp';
+    bridge.source = lyricsSourceId(msg.source);
     bridge.connected = !!msg.connected;
     bridge.error = String(msg.error || '').slice(0, 300);
     bridge.text = freeshow.cleanText(String(msg.text || '').slice(0, 4000));
@@ -1102,14 +1105,14 @@ wss.on('connection', (ws, req) => {
           startBridgeFollow(sessionId);
           return;
         }
-        const sourceId = msg.source === 'freeshow' ? 'freeshow' : 'openlp';
+        const sourceId = lyricsSourceId(msg.source);
         const source = LYRICS_SOURCES[sourceId];
         const validated = LYRICS_INTEGRATION_ENABLED ? source.validateConfig(msg) : null;
         const config = validated && { source: sourceId, ...validated };
         if (!config) {
           const reason = LYRICS_INTEGRATION_ENABLED
             ? `Invalid ${source.name} host or port.`
-            : 'Lyrics integration (OpenLP/FreeShow) is disabled on this server.';
+            : 'Lyrics integration (OpenLP/FreeShow/VerseVIEW) is disabled on this server.';
           try { ws.send(getOpenLpStatusMessage(sessionId, reason)); } catch (_) {}
           return;
         }
