@@ -97,11 +97,17 @@ before(async () => {
 
   // Like VerseVIEW's AIR socket server: reads one request, answers with bare-LF headers and no
   // Content-Length, then closes. Only the query's command matters, not the path.
+  // JSON content is answered like the 2026 builds: CRLF headers, chunked, split mid-character.
   verseViewPort = await reservePort();
   verseViewServer = net.createServer((socket) => socket.once('data', (data) => {
     const target = String(data).split(' ')[1] || '';
     if (!/\?command=9&/.test(target)) { socket.end('HTTP/1.1 404 Not Found\nContent-Type: text/html\n\n'); return; }
-    socket.end(`HTTP/1.1 200 OK\nContent-Type: text/html\n\n${verseViewContent}`);
+    if (!verseViewContent.startsWith('{')) { socket.end(`HTTP/1.1 200 OK\nContent-Type: text/html\n\n${verseViewContent}`); return; }
+    const body = Buffer.from(verseViewContent);
+    const cut = body.indexOf(Buffer.from('\u00e9')) + 1; // inside the two-byte é
+    const chunk = (b) => Buffer.concat([Buffer.from(`${b.length.toString(16)}\r\n`), b, Buffer.from('\r\n')]);
+    socket.end(Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\n'),
+      chunk(body.subarray(0, cut)), chunk(body.subarray(cut)), Buffer.from('0\r\n\r\n')]));
   }));
   await new Promise((resolve) => verseViewServer.listen(verseViewPort, '127.0.0.1', resolve));
 
@@ -216,12 +222,16 @@ test('follows the FreeShow live slide text and never echoes the API password', a
 });
 
 const vvSlide = (title, text1, text2 = '') => [title, 'JC_Malayalam', 'Arial', text1, text2].join('<newelement>');
+const vvJson = (content1, content2 = '') => JSON.stringify({ content1, content2, content1next: '', content2next: '', font1: 'Arial', font2: 'Arial', title: '', slideimg: '', slideimgnext: '' });
 
 test('reads VerseVIEW stage view content', () => {
   assert.equal(verseview.parseStageContent(''), '');
   assert.equal(verseview.parseStageContent(vvSlide('', 'Amazing grace<BR> how sweet<br/>the &amp; sound &#8212; &lt;b&gt;', 'second')), 'Amazing grace\nhow sweet\nthe & sound \u2014 <b>');
   assert.equal(verseview.parseStageContent(vvSlide('John 3', '', 'Only the <i>second</i> language')), 'Only the second language');
   assert.equal(verseview.parseStageContent(vvSlide('', '&constructor; &#0;x')), '&constructor; x');
+  assert.equal(verseview.parseStageContent(vvJson('But a broken spirit<BR>dries up the bones', 'second')), 'But a broken spirit\ndries up the bones');
+  assert.equal(verseview.parseStageContent(vvJson('', 'Only the second')), 'Only the second');
+  assert.equal(verseview.parseStageContent(vvJson('')), '');
   assert.deepEqual(verseview.validateConfig({ host: '192.168.1.20' }), { host: '192.168.1.20', port: 50000 });
   assert.equal(verseview.validateConfig({ host: 'a b', port: 50000 }), null);
   assert.equal(verseview.validateConfig({ host: '127.0.0.1', port: 70000 }), null);
@@ -252,14 +262,14 @@ test('follows the VerseVIEW stage view, directly and through the Lyrics Bridge',
 
   control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
   const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
-  verseViewContent = vvSlide('John 3', '16 For God so loved the world');
+  verseViewContent = vvJson('16 For God so loved the world, caf\u00e9');
   const config = validateBridgeConfig({ server: overlayWs.replace('ws:', 'http:'), key, app: 'verseview', host: '127.0.0.1', port: String(verseViewPort) });
   assert.equal(config.port, verseViewPort);
   const bridge = startBridge(config, { log: () => {} });
   await waitFor(() => status().bridge.online && status().bridge.appConnected);
   assert.equal(status().bridge.source, 'verseview');
   control.socket.send(JSON.stringify({ action: 'openlp-config', follow: true, source: 'bridge' }));
-  await waitFor(() => output.messages.some((m) => m.action === 'show' && m.data.line1 === '16 For God so loved the world'));
+  await waitFor(() => output.messages.some((m) => m.action === 'show' && m.data.line1 === '16 For God so loved the world, caf\u00e9'));
 
   bridge.stop();
   verseViewContent = '';
