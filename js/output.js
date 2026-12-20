@@ -323,6 +323,7 @@ function handleMessage(msg) {
     case 'media-window':
       if (msg.data && typeof msg.data === 'object') {
         mediaLayer.style.clipPath = mediaClipPath(msg.data);
+        placeMediaImage(mediaImg, msg.data);
         currentMediaWindow = msg.data;
         updateLyricsPlacement();
       }
@@ -526,6 +527,20 @@ function placeInImageArea(wrapEl, area) {
   s.bottom = stacked ? `${100 - area.y2 + Math.min(10, (area.y2 - area.y1) * 0.2)}%` : '';
 }
 
+// On a split, 'fit' scales the image into the image side and 'fill' fills it, cropping the
+// overflow (crop keeps the image's centre or one edge); otherwise the image keeps the full frame and the window cuts into it.
+function placeMediaImage(img, win) {
+  const area = win && (win.fit === 'fit' || win.fit === 'fill') ? splitImageArea(win) : null;
+  const s = img.style;
+  s.position = area ? 'absolute' : '';
+  s.left = area ? `${area.x1}%` : '';
+  s.top = area ? `${area.y1}%` : '';
+  s.width = area ? `${area.x2 - area.x1}%` : '';
+  s.height = area ? `${area.y2 - area.y1}%` : '';
+  s.objectFit = area && win.fit === 'fill' ? 'cover' : '';
+  s.objectPosition = area && win.fit === 'fill' && ['left', 'right', 'top', 'bottom'].includes(win.crop) ? win.crop : '';
+}
+
 let currentMediaWindow = null;
 
 // Lyrics (shows pushed by the server carry a source) move into the image side of a split layout.
@@ -541,6 +556,7 @@ function showMedia(data) {
   if (IS_PNG_EXPORT || !data || typeof data.src !== 'string' || !data.src.startsWith('data:image/')) return;
   mediaImg.src = data.src;
   mediaLayer.style.clipPath = mediaClipPath(data.window);
+  placeMediaImage(mediaImg, data.window);
   mediaLayer.classList.add('visible');
   currentMediaWindow = data.window || null;
   updateLyricsPlacement();

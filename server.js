@@ -1167,7 +1167,7 @@ wss.on('connection', (ws, req) => {
         if (!state.mediaVisible || !w || typeof w !== 'object' || Array.isArray(w)) return;
         const num = (v) => Math.max(0, Math.min(100, Number(v) || 0));
         // Rebuilt from validated numbers so only these fields reach outputs and late joiners.
-        raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h) } });
+        raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h), fit: ['fit', 'fill'].includes(w.fit) ? w.fit : 'frame', crop: ['left', 'right', 'top', 'bottom'].includes(w.crop) ? w.crop : 'center' } });
         state.mediaWindow = raw;
       } else if (msg.action === 'bridge-key') {
         if (msg.op === 'generate') {

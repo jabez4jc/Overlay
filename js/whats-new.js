@@ -9,6 +9,7 @@ const WHATS_NEW = [
     date: '2026-12-20',
     title: 'Session PINs, and ATEM stills that match your switcher',
     items: [
+      ['new', 'Media on a split layout can now fit into the image half, or fill it with the edges cropped, instead of being cut in half by the video window. When filling, choose whether to keep the image’s centre, left, right, top or bottom. Choose it under Video window → Image on a split layout.'],
       ['new', 'Lock a session with a PIN so nobody else who opens your session ID can take it over. A new session offers one; for an existing session, use Settings → Session & Sync → Session PIN. Outputs never need the PIN.'],
       ['new', 'The Lyrics Bridge sizes the ATEM still to the switcher’s video mode: 720p, 1080, Ultra HD or 8K. Changing the ATEM’s video mode is picked up on its own. Install Lyrics Bridge 1.4.0 to use it.'],
       ['removed', 'The ATEM PNG Export tab is gone from Settings → Output Setup. The Lyrics Bridge puts the lower third into the ATEM media pool, so there is nothing to set here.'],

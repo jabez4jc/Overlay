@@ -3445,6 +3445,8 @@ function getMediaWindow() {
     y: num('media-window-y'),
     w: num('media-window-w'),
     h: num('media-window-h'),
+    fit: document.getElementById('media-window-fit')?.value || 'frame',
+    crop: document.getElementById('media-window-crop')?.value || 'center',
   };
 }
 
@@ -3456,6 +3458,8 @@ function restoreMediaWindow() {
     ['x', 'y', 'w', 'h'].forEach((k) => {
       if (Number.isFinite(saved[k])) document.getElementById(`media-window-${k}`).value = saved[k];
     });
+    if (['fit', 'fill'].includes(saved.fit)) document.getElementById('media-window-fit').value = saved.fit;
+    if (['left', 'right', 'top', 'bottom'].includes(saved.crop)) document.getElementById('media-window-crop').value = saved.crop;
   } catch (_) {}
 }
 
@@ -3652,6 +3656,19 @@ function placeInImageArea(wrapEl, area) {
   s.bottom = stacked ? `${100 - area.y2 + Math.min(10, (area.y2 - area.y1) * 0.2)}%` : '';
 }
 
+// Same as output.js: on a split, fit or fill (crop) the image into the image side.
+function placeMediaImage(img, win) {
+  const area = win && (win.fit === 'fit' || win.fit === 'fill') ? splitImageArea(win) : null;
+  const s = img.style;
+  s.position = area ? 'absolute' : '';
+  s.left = area ? `${area.x1}%` : '';
+  s.top = area ? `${area.y1}%` : '';
+  s.width = area ? `${area.x2 - area.x1}%` : '';
+  s.height = area ? `${area.y2 - area.y1}%` : '';
+  s.objectFit = area && win.fit === 'fill' ? 'cover' : '';
+  s.objectPosition = area && win.fit === 'fill' && ['left', 'right', 'top', 'bottom'].includes(win.crop) ? win.crop : '';
+}
+
 function renderMonitorMedia(el, data) {
   if (!el) return;
   if (!data) {
@@ -3662,6 +3679,7 @@ function renderMonitorMedia(el, data) {
   const img = el.querySelector('img');
   if (img && img.getAttribute('src') !== data.src) img.src = data.src;
   el.style.clipPath = mediaClipPath(data.window);
+  if (img) placeMediaImage(img, data.window);
   const outline = el.querySelector('.monitor-media-window');
   if (outline) {
     outline.style.display = data.window.enabled ? '' : 'none';

@@ -489,6 +489,24 @@
             <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('large')" title="Large centred camera window with an image frame around it">Large centre</button>
           </div>
         </div>
+        <div class="field-group span-full">
+          <label for="media-window-fit">Image on a split layout</label>
+          <select id="media-window-fit" onchange="onMediaWindowChange()">
+            <option value="frame">Full frame (window cuts into the image)</option>
+            <option value="fit">Fit to the image side (whole image, may leave bars)</option>
+            <option value="fill">Fill the image side (crop the edges)</option>
+          </select>
+        </div>
+        <div class="field-group span-full">
+          <label for="media-window-crop">When filling, keep the image's</label>
+          <select id="media-window-crop" onchange="onMediaWindowChange()">
+            <option value="center">Centre (crop both edges)</option>
+            <option value="left">Left side (crop the right)</option>
+            <option value="right">Right side (crop the left)</option>
+            <option value="top">Top (crop the bottom)</option>
+            <option value="bottom">Bottom (crop the top)</option>
+          </select>
+        </div>
         <div class="field-group"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
@@ -1360,7 +1378,7 @@
             <article class="guide-card"><span class="guide-card-icon">Aa</span><h4>Speaker</h4><p>Use the speaker’s name as the primary line and their title or role as the optional second line.</p></article>
             <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose 1 to 6 display lines. The text sizes itself to fill the lower third, so keep each line short enough to read at a glance.</p></article>
             <article class="guide-card"><span class="guide-card-icon">→</span><h4>Ticker</h4><p>Set the message, badge, speed, position, and colors. The ticker can run independently of the lower third.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides. In Lyrics mode, a split layout moves the lyrics into the image half.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides. On a split layout, choose whether the image keeps the full frame, fits into the image half, or fills it with the edges cropped (keeping the image's centre, left, right, top or bottom). In Lyrics mode, a split layout moves the lyrics into the image half.</p></article>
             <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP, FreeShow or VerseVIEW, enter that computer's address and take to air. The live slide follows automatically as the lower third, at one text size from slide to slide, until you press CLEAR. If Overlay runs on the internet, use the Lyrics Bridge app (below).</p></article>
           </div>
           <div class="guide-output-grid">
