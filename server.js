@@ -31,6 +31,7 @@ const openlp = require('./lib/openlp');
 const freeshow = require('./lib/freeshow');
 const verseview = require('./lib/verseview');
 const { createBridgeKeyStore } = require('./lib/bridge-keys');
+const { createSessionLockStore } = require('./lib/session-locks');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
@@ -53,7 +54,7 @@ const SESSION_DATA_DIR = process.env.SESSION_DATA_DIR
 const ALLOWED_WS_ACTIONS = new Set([
   'settings', 'session-settings-save', 'session-presets-save', 'show', 'clear', 'show-ticker', 'clear-ticker',
   'show-media', 'clear-media', 'media-window', 'openlp-config', 'bridge-key',
-  'atem-export-config', 'atem-export-status', 'atem-export-refresh',
+  'session-auth', 'session-unlock', 'session-pin',
 ]);
 
 function createAssetVersion(files) {
@@ -62,7 +63,7 @@ function createAssetVersion(files) {
   return hash.digest('hex').slice(0, 12);
 }
 
-const CONTROL_ASSET_VERSION = createAssetVersion(['css/control.css', 'js/data.js', 'js/control.js']);
+const CONTROL_ASSET_VERSION = createAssetVersion(['css/control.css', 'js/data.js', 'js/whats-new.js', 'js/session-pin.js', 'js/control.js']);
 const OUTPUT_ASSET_VERSION = createAssetVersion(['css/output.css', 'js/output.js']);
 
 const ATEM_PNG_EXPORT_ENABLED = process.env.ATEM_PNG_EXPORT !== '0';
@@ -71,6 +72,8 @@ const ATEM_PNG_EXPORT_PATH = process.env.ATEM_PNG_PATH
   : path.join(ROOT, 'exports', 'atem-live.png');
 const ATEM_PNG_WIDTH = Math.max(320, parseInt(process.env.ATEM_PNG_WIDTH || '1920', 10));
 const ATEM_PNG_HEIGHT = Math.max(180, parseInt(process.env.ATEM_PNG_HEIGHT || '1080', 10));
+// 16:9 square-pixel ATEM video modes a bridge can ask for: 720p, 1080, Ultra HD, 8K.
+const ATEM_FRAME_SIZES = new Set(['1280x720', '1920x1080', '3840x2160', '7680x4320']);
 const ATEM_PNG_MODE_RAW = String(process.env.ATEM_PNG_MODE || 'premultiplied').trim().toLowerCase();
 const ATEM_PNG_MODE = (ATEM_PNG_MODE_RAW === 'straight' || ATEM_PNG_MODE_RAW === 'premultiplied')
   ? ATEM_PNG_MODE_RAW
@@ -141,15 +144,11 @@ function parsePinnedSessionList(value) {
     .map(s => normalizeSessionId(s));
 }
 
-// Optional server-wide allowlist from whoever runs the server. Empty: any session may export.
+// Sessions the server operator wants exported without a bridge (ATEM_PNG_SESSIONS). Empty: only bridged sessions.
 const atemPngAllowedSessions = new Set([
   ...parsePinnedSessionList(ATEM_PNG_SESSIONS),
   ...(ATEM_PNG_SESSION ? [normalizeSessionId(ATEM_PNG_SESSION)] : []),
 ]);
-
-// Sessions whose own control page unticked "Include this session in ATEM export".
-// Per session: one session's tick box never changes another session's export.
-const atemExportOffSessions = new Set();
 
 let chromium = null;
 let exportBrowser = null;
@@ -672,7 +671,6 @@ function leaveRoom(ws) {
       sessionState.delete(id);   // clean up state when room is empty
       stopOpenLp(id, false);
       clearExportSession(id);
-      atemExportOffSessions.delete(id); // a returning control page sends its tick box again
     }
   }
 }
@@ -794,8 +792,11 @@ function handleBridgeConnection(ws) {
     bridge.error = String(msg.error || '').slice(0, 300);
     bridge.text = freeshow.cleanText(String(msg.text || '').slice(0, 4000));
     const wantsAtem = msg.atem === true; // the bridge uploads each new PNG to an ATEM media pool
-    if (wantsAtem && !bridge.atem) { bridge.atem = true; schedulePngExport(sessionId); }
+    const atemSize = wantsAtem && ATEM_FRAME_SIZES.has(msg.atemSize) ? msg.atemSize : ''; // the ATEM's video mode
+    const rerender = wantsAtem && (!bridge.atem || atemSize !== bridge.atemSize);
     bridge.atem = wantsAtem;
+    bridge.atemSize = atemSize;
+    if (rerender) schedulePngExport(sessionId);
     onBridgeUpdate(sessionId);
   });
 
@@ -860,11 +861,115 @@ function startOpenLp(sessionId, config) {
   sendStatus();
 }
 
+// ── Session PIN ─────────────────────────────────────────────────────────────
+// Locks a session's control pages (not its outputs) to people who know the PIN.
+const sessionLocks = createSessionLockStore(path.join(SESSION_DATA_DIR, 'session-locks.store'));
+const SESSION_LOCK_ACTIONS = new Set(['session-auth', 'session-unlock', 'session-pin']);
+// ponytail: wrong-PIN counts live in memory, so a restart resets them; persist them if that matters.
+const pinFailures = new Map(); // session id -> { count, until }
+const PIN_FREE_TRIES = 5;
+
+function pinWaitSeconds(sessionId) {
+  const failures = pinFailures.get(sessionId);
+  return failures && failures.until > Date.now() ? Math.ceil((failures.until - Date.now()) / 1000) : 0;
+}
+
+function notePinFailure(sessionId) {
+  const failures = pinFailures.get(sessionId) || { count: 0, until: 0 };
+  failures.count += 1;
+  // After 5 wrong PINs: wait 30 s, doubling with each further miss, up to 15 minutes.
+  if (failures.count >= PIN_FREE_TRIES) failures.until = Date.now() + Math.min(15 * 60e3, 30e3 * 2 ** (failures.count - PIN_FREE_TRIES));
+  pinFailures.set(sessionId, failures);
+}
+
+function sendLockState(ws, sessionId, extra = {}) {
+  try {
+    ws.send(JSON.stringify({ action: 'session-lock', locked: sessionLocks.isLocked(sessionId), authed: !!ws.overlayAuthed, ...extra }));
+  } catch (_) {}
+}
+
+// What a control page gets once it may control the session.
+function sendControlWelcome(ws, sessionId) {
+  const state = getState(sessionId);
+  try {
+    if (state.settings) {
+      const settings = getControlSettingsMessage(state);
+      if (settings) ws.send(settings);
+    } else {
+      ws.send(JSON.stringify({ action: 'settings-required' }));
+    }
+    ws.send(getOpenLpStatusMessage(sessionId));
+  } catch (_) {}
+}
+
+function unlockControl(ws, sessionId, extra = {}) {
+  ws.overlayAuthed = true;
+  sendLockState(ws, sessionId, extra);
+  sendControlWelcome(ws, sessionId);
+}
+
+function sessionControls(sessionId) {
+  return [...(rooms.get(sessionId) || [])].filter((client) => client.overlayRole === 'control');
+}
+
+function handleSessionLockMessage(ws, sessionId, msg) {
+  if (msg.action === 'session-auth') { // a device token saved from an earlier unlock
+    if (ws.overlayAuthed) sendLockState(ws, sessionId);
+    else if (sessionLocks.checkToken(sessionId, msg.token)) unlockControl(ws, sessionId);
+    else sendLockState(ws, sessionId, { tokenRejected: true });
+    return;
+  }
+  if (msg.action === 'session-unlock') {
+    if (ws.overlayAuthed) { sendLockState(ws, sessionId); return; }
+    const wait = pinWaitSeconds(sessionId);
+    if (wait) { sendLockState(ws, sessionId, { error: `Too many wrong PINs. Try again in ${wait} seconds.` }); return; }
+    const token = sessionLocks.checkPin(sessionId, msg.pin);
+    if (!token) {
+      notePinFailure(sessionId);
+      sendLockState(ws, sessionId, { error: 'Wrong PIN.' });
+      return;
+    }
+    pinFailures.delete(sessionId);
+    console.log(`  [PIN] unlocked session=${sessionId}`);
+    unlockControl(ws, sessionId, { token });
+    return;
+  }
+  // session-pin: set, change or remove the PIN. Only a control page that may control the session.
+  if (!ws.overlayAuthed) return;
+  if (msg.op === 'remove') {
+    sessionLocks.removePin(sessionId);
+    pinFailures.delete(sessionId);
+    console.log(`  [PIN] removed session=${sessionId}`);
+    for (const client of sessionControls(sessionId)) {
+      if (client.overlayAuthed) sendLockState(client, sessionId);
+      else unlockControl(client, sessionId);
+    }
+    return;
+  }
+  if (msg.op !== 'set') return;
+  let token;
+  try {
+    token = sessionLocks.setPin(sessionId, msg.pin);
+  } catch (err) {
+    sendLockState(ws, sessionId, { error: err.message });
+    return;
+  }
+  pinFailures.delete(sessionId);
+  console.log(`  [PIN] set session=${sessionId}`);
+  // Every other control page, including one that took the session over, must now enter the PIN.
+  for (const client of sessionControls(sessionId)) {
+    if (client === ws) continue;
+    client.overlayAuthed = false;
+    sendLockState(client, sessionId);
+  }
+  sendLockState(ws, sessionId, { token, pinSet: true });
+}
+
 function broadcastToControls(sessionId, payload, sender) {
   const clients = rooms.get(sessionId);
   if (!clients) return;
   for (const client of clients) {
-    if (client !== sender && client.overlayRole === 'control' && client.readyState === 1) {
+    if (client !== sender && client.overlayRole === 'control' && client.overlayAuthed && client.readyState === 1) {
       try { client.send(payload); } catch (_) {}
     }
   }
@@ -900,18 +1005,8 @@ function sendSessionSaveAck(ws, requestId, ok, message, updatedAt = 0) {
 
 function shouldExportSession(sessionId) {
   const id = normalizeSessionId(sessionId);
-  if (bridges.get(id)?.atem) return true;
-  if (atemExportOffSessions.has(id)) return false;
-  return !atemPngAllowedSessions.size || atemPngAllowedSessions.has(id);
-}
-
-function atemExportAck(sessionId) {
-  return JSON.stringify({
-    action: 'atem-export-config-ack',
-    sessionId,
-    include: !atemExportOffSessions.has(sessionId),
-    exportUrl: getAtemExportUrlForSession(sessionId),
-  });
+  // Rendering costs a headless browser per session, so only for a bridge uploading to an ATEM or an operator-listed session.
+  return !!bridges.get(id)?.atem || atemPngAllowedSessions.has(id);
 }
 
 function writeTransparentPng(filePath, width, height) {
@@ -948,18 +1043,13 @@ wss.on('connection', (ws, req) => {
   console.log(`  [WS+] ${role.padEnd(8)} session=${sessionId}  (room: ${room ? room.size : 0} clients)`);
 
   const connectedState = getState(sessionId);
-  if (connectedState.settings) {
-    const initialMessage = role === 'control'
-      ? getControlSettingsMessage(connectedState)
-      : connectedState.settings;
-    if (initialMessage) {
-      try { ws.send(initialMessage); } catch (_) {}
-    }
-  } else if (role === 'control') {
-    try { ws.send(JSON.stringify({ action: 'settings-required' })); } catch (_) {}
-  }
   if (role === 'control') {
-    try { ws.send(getOpenLpStatusMessage(sessionId)); } catch (_) {}
+    // A control page in a PIN-locked session gets nothing else until it unlocks.
+    ws.overlayAuthed = !sessionLocks.isLocked(sessionId);
+    sendLockState(ws, sessionId);
+    if (ws.overlayAuthed) sendControlWelcome(ws, sessionId);
+  } else if (connectedState.settings) {
+    try { ws.send(connectedState.settings); } catch (_) {}
   }
 
   if (role === 'output') {
@@ -985,19 +1075,16 @@ wss.on('connection', (ws, req) => {
     try {
       const msg = JSON.parse(raw);
       if (!msg || typeof msg !== 'object' || Array.isArray(msg) || !ALLOWED_WS_ACTIONS.has(msg.action)) return;
+      if (SESSION_LOCK_ACTIONS.has(msg.action)) {
+        handleSessionLockMessage(ws, sessionId, msg);
+        return;
+      }
+      if (!ws.overlayAuthed) {
+        if (msg.requestId) sendSessionSaveAck(ws, msg.requestId, false, 'This session is locked with a PIN');
+        return;
+      }
       const state = getState(sessionId);
-      if (msg.action === 'atem-export-config') {
-        // Only an explicit include:false turns it off, so an older open page (which sent pinCurrentSession) leaves it on.
-        if (msg.include === false) atemExportOffSessions.add(sessionId);
-        else atemExportOffSessions.delete(sessionId);
-        broadcastToRoom(sessionId, atemExportAck(sessionId), null);
-        schedulePngExport(sessionId);
-      } else if (msg.action === 'atem-export-status') {
-        try { ws.send(atemExportAck(sessionId)); } catch (_) {}
-      } else if (msg.action === 'atem-export-refresh') {
-        const requestedSessionId = sessionId;
-        schedulePngExport(requestedSessionId);
-      } else if (msg.action === 'session-settings-save') {
+      if (msg.action === 'session-settings-save') {
         if (!msg.settings || typeof msg.settings !== 'object' || Array.isArray(msg.settings)) return;
         if (msg.initializeOnly && state.settings) {
           const currentSettings = getControlSettingsMessage(state);
@@ -1166,6 +1253,14 @@ function clearExportSession(sessionId) {
   exportSessions.delete(sessionId);
 }
 
+// The output page is laid out for 1920×1080, so for a bridged ATEM keep that layout and scale its pixels
+// to the ATEM's video mode (2× for Ultra HD), instead of a bigger page with a smaller-looking lower third.
+function exportFrame(sessionId) {
+  const size = bridges.get(sessionId)?.atemSize;
+  if (!size) return { key: '', viewport: { width: ATEM_PNG_WIDTH, height: ATEM_PNG_HEIGHT }, deviceScaleFactor: 1 };
+  return { key: size, viewport: { width: 1920, height: 1080 }, deviceScaleFactor: Number(size.split('x')[0]) / 1920 };
+}
+
 async function ensureExporterPage(sessionId) {
   if (!ATEM_PNG_EXPORT_ENABLED) return null;
   if (!chromium) {
@@ -1186,12 +1281,13 @@ async function ensureExporterPage(sessionId) {
   }
 
   const exp = getExportSession(sessionId);
-  if (exp.page && !exp.page.isClosed()) return exp;
+  const frame = exportFrame(sessionId);
+  if (exp.page && !exp.page.isClosed() && exp.frameKey === frame.key) return exp;
+  if (exp.context) exp.context.close().catch(() => {}); // the ATEM's video mode changed
+  exp.page = null;
 
-  exp.context = await exportBrowser.newContext({
-    viewport: { width: ATEM_PNG_WIDTH, height: ATEM_PNG_HEIGHT },
-    deviceScaleFactor: 1,
-  });
+  exp.frameKey = frame.key;
+  exp.context = await exportBrowser.newContext({ viewport: frame.viewport, deviceScaleFactor: frame.deviceScaleFactor });
   exp.page = await exp.context.newPage();
   const outputUrl = `http://127.0.0.1:${PORT}/output.html?session=${encodeURIComponent(sessionId)}&exportPng=1`;
   await exp.page.goto(outputUrl, { waitUntil: 'networkidle' });

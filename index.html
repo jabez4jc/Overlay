@@ -58,6 +58,26 @@
   </div>
 </div>
 
+<div id="pin-modal" class="session-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title" aria-describedby="pin-modal-help">
+  <div class="session-modal-backdrop"></div>
+  <div class="session-modal-dialog preset-modal-dialog" role="document">
+    <span class="modal-kicker">Session PIN</span>
+    <h2 id="pin-modal-title">This session is locked</h2>
+    <p class="session-modal-help" id="pin-modal-help"></p>
+    <label class="modal-field-label" for="pin-modal-input">PIN (4 to 8 digits)</label>
+    <input id="pin-modal-input" class="modal-text-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" />
+    <div id="pin-modal-confirm-wrap">
+      <label class="modal-field-label" for="pin-modal-confirm">Enter the PIN again</label>
+      <input id="pin-modal-confirm" class="modal-text-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" />
+    </div>
+    <div id="pin-modal-error" class="session-modal-error" aria-live="polite"></div>
+    <div class="session-modal-actions">
+      <button type="button" class="btn-session" id="pin-modal-secondary">Use another session</button>
+      <button type="button" class="btn-settings-toggle" id="pin-modal-primary">Unlock</button>
+    </div>
+  </div>
+</div>
+
 <div class="app">
 
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
@@ -88,6 +108,10 @@
       <button class="btn-output-link" id="btn-open-output" onclick="openOutputWindow()" title="Open output window (click again for additional outputs)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         Output Window
+      </button>
+      <button class="btn-session" id="btn-whats-new" onclick="openWhatsNew()" title="See what is new and what changed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z"/></svg>
+        What&rsquo;s New
       </button>
       <button class="btn-session" id="btn-user-guide" onclick="openUserGuide()" title="Open user guide">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -294,7 +318,7 @@
           <textarea id="ticker-message" rows="3"
             placeholder="e.g. ⚠ Emergency service cancelled — please check the foyer for updates"
             oninput="onTickerChange()">The Live Stream has been restored. Thank you for your patience, and our sincere apologies for the interruption.</textarea>
-          <div class="ticker-export-note">Note: Ticker is not included in ATEM PNG export.</div>
+          <div class="ticker-export-note">Note: Ticker is not sent to the ATEM.</div>
         </div>
 
         <div class="field-group ticker-badge">
@@ -394,7 +418,7 @@
           <span id="media-counter" role="status" aria-live="polite">No images loaded</span>
           <button type="button" class="btn-preset-io" onclick="stepMedia(1)" aria-label="Next slide">Next ▶</button>
         </div>
-        <p class="ticker-export-note span-full">Use PageDown / PageUp (or a presentation clicker) to change slides; while media is live the change goes straight to air. Media is not included in ATEM PNG export.</p>
+        <p class="ticker-export-note span-full">Use PageDown / PageUp (or a presentation clicker) to change slides; while media is live the change goes straight to air. Media is not sent to the ATEM.</p>
       </div>
     </section>
 
@@ -652,6 +676,16 @@
               Import Setup Here
             </button>
           </div>
+          <div class="session-pin-row">
+            <div>
+              <strong>Session PIN</strong>
+              <p class="session-settings-help" id="session-pin-status" aria-live="polite">Not locked: anyone who opens this session ID can control it.</p>
+            </div>
+            <div class="session-transfer-row">
+              <button class="btn-preset-io" id="session-pin-set" onclick="openSessionPinSetup()">Lock with PIN</button>
+              <button class="btn-preset-io" id="session-pin-remove" onclick="removeSessionPin()" hidden>Remove PIN</button>
+            </div>
+          </div>
         </section>
 
         <!-- Chroma Key -->
@@ -703,15 +737,10 @@
               </summary>
               <div class="settings-subsection-body">
 
-                <!-- Browser Source / ATEM tabs -->
+                <!-- Browser Source -->
                 <div class="setting-group">
                   <div class="browser-source-info">
-                    <div class="bsi-tabs" role="tablist" aria-label="Output setup sections">
-                      <button type="button" id="output-tab-browser" class="bsi-tab is-active" onclick="setOutputSetupTab('browser')" role="tab" aria-selected="true" aria-controls="output-panel-browser">Browser Source</button>
-                      <button type="button" id="output-tab-atem" class="bsi-tab" onclick="setOutputSetupTab('atem')" role="tab" aria-selected="false" aria-controls="output-panel-atem" tabindex="-1">ATEM PNG Export</button>
-                    </div>
-
-                    <section id="output-panel-browser" class="bsi-panel is-active" role="tabpanel" aria-labelledby="output-tab-browser">
+                    <section id="output-panel-browser" class="bsi-panel is-active" aria-label="Browser Source">
                       <div class="bsi-row">
                         <span class="bsi-label">Output URL</span>
                         <code class="bsi-url" id="bsi-url">—</code>
@@ -726,33 +755,6 @@
                             <p><strong>3. Choose keying mode:</strong> Use <em>Allow transparency</em> with Transparent mode, or use Chroma Key when a color background is selected.</p>
                           </div>
                         </details>
-                      </div>
-                    </section>
-
-                    <section id="output-panel-atem" class="bsi-panel" role="tabpanel" aria-labelledby="output-tab-atem" hidden>
-                      <div class="bsi-export-row">
-                        <label class="bsi-pin-toggle" title="Keep this session's ATEM PNG updated. Each session has its own setting.">
-                          <input type="checkbox" id="atem-pin-session" onchange="onAtemExportPinToggle()" checked />
-                          <span>Include this session in ATEM export</span>
-                        </label>
-                        <span class="bsi-pin-state" id="atem-pin-state">Not included</span>
-                      </div>
-                      <div class="bsi-row bsi-atem-url-row">
-                        <span class="bsi-label">ATEM PNG URL (Premultiplied)</span>
-                        <code class="bsi-url" id="atem-export-url">/atem-live/&lt;session&gt;.png?alpha=premultiplied</code>
-                        <button class="bsi-copy" onclick="copyAtemPremultipliedLink()" title="Copy ATEM Premultiplied PNG URL">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                        <button class="bsi-copy bsi-copy-text" id="atem-refresh-btn" onclick="onAtemExportRegenerate()" title="Regenerate ATEM PNG now">
-                          Regenerate
-                        </button>
-                      </div>
-                      <div class="bsi-row bsi-atem-url-row">
-                        <span class="bsi-label">Preview PNG URL (Straight)</span>
-                        <code class="bsi-url" id="atem-export-url-straight">/atem-live/&lt;session&gt;.png?alpha=straight</code>
-                        <button class="bsi-copy" onclick="copyAtemStraightLink()" title="Copy Straight Alpha PNG URL for browser preview">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
                       </div>
                     </section>
                   </div>
@@ -1336,7 +1338,7 @@
             <i aria-hidden="true">→</i>
             <div class="guide-flow-step"><span>2</span><strong>Check PVW</strong><small>proof before air</small></div>
             <i aria-hidden="true">→</i>
-            <div class="guide-flow-step"><span>3</span><strong>Fade to air</strong><small>send to PGM</small></div>
+            <div class="guide-flow-step"><span>3</span><strong>Take to air</strong><small>send to PGM</small></div>
             <i aria-hidden="true">→</i>
             <div class="guide-flow-step"><span>4</span><strong>Output</strong><small>browser or ATEM</small></div>
           </div>
@@ -1344,6 +1346,7 @@
             <strong>Ready check</strong>
             <span>Confirm the connection indicator is online and the session IDs match before the event starts.</span>
           </div>
+          <p class="guide-note"><strong>What&rsquo;s New:</strong> after an update, a What&rsquo;s New window lists what changed. It opens by itself for two weeks after each update, once per browser; the <strong>What&rsquo;s New</strong> button at the top opens it any time.</p>
         </section>
 
         <section class="guide-section" id="guide-content">
@@ -1355,10 +1358,10 @@
           <div class="guide-card-grid">
             <article class="guide-card"><span class="guide-card-icon">¶</span><h4>Bible Reference</h4><p>Choose the book, chapter, verses, translation, and reference language. Look Up Text is for verification; enable <strong>Use verse text as line 2</strong> only when needed on air.</p></article>
             <article class="guide-card"><span class="guide-card-icon">Aa</span><h4>Speaker</h4><p>Use the speaker’s name as the primary line and their title or role as the optional second line.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose one or two lines. Keep each line short enough to read at a glance.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose 1 to 6 display lines. The text sizes itself to fill the lower third, so keep each line short enough to read at a glance.</p></article>
             <article class="guide-card"><span class="guide-card-icon">→</span><h4>Ticker</h4><p>Set the message, badge, speed, position, and colors. The ticker can run independently of the lower third.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP, FreeShow or VerseVIEW, enter that computer's address and take to air. The live slide follows automatically as the lower third until you press CLEAR.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides. In Lyrics mode, a split layout moves the lyrics into the image half.</p></article>
+            <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP, FreeShow or VerseVIEW, enter that computer's address and take to air. The live slide follows automatically as the lower third, at one text size from slide to slide, until you press CLEAR. If Overlay runs on the internet, use the Lyrics Bridge app (below).</p></article>
           </div>
           <div class="guide-output-grid">
             <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>FreeShow</h4><ol><li>In FreeShow, open <strong>Settings → Connection</strong> and turn on <strong>API</strong> (it is off by default). Optionally set an API password.</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to FreeShow.</li><li>Enter the FreeShow computer's IP address (<strong>127.0.0.1</strong> on the same computer). Keep REST API port <strong>5506</strong> unless you changed FreeShow's API port (REST is that port + 1).</li><li>Enter the API password if you set one. It is not saved, so re-enter it after reloading.</li><li>Press <strong>Follow FreeShow</strong>. The live slide's text appears as the lower third; clearing the slide in FreeShow clears it. CLEAR stops following.</li></ol></article>
@@ -1380,8 +1383,8 @@
           </div>
           <ol class="guide-checklist">
             <li><span>1</span><div><strong>Proof PVW</strong><p>Check names, references, wrapping, and safe placement.</p></div></li>
-            <li><span>2</span><div><strong>Choose the transition</strong><p>Cut is immediate; Fade, Swipe, and Slide animate the change.</p></div></li>
-            <li><span>3</span><div><strong>Press FADE TO AIR</strong><p>The prepared overlay moves to PGM and the output.</p></div></li>
+            <li><span>2</span><div><strong>Choose the transition</strong><p>Cut is immediate; Fade, Swipe and Slide Up animate the change.</p></div></li>
+            <li><span>3</span><div><strong>Take it to air</strong><p>Press the Take button or <kbd>Enter</kbd>. Its label follows the transition: CUT, FADE, SWIPE or SLIDE TO AIR. The prepared overlay moves to PGM and the output.</p></div></li>
             <li><span>4</span><div><strong>Press CLEAR when finished</strong><p>This removes the active lower third or ticker from the output.</p></div></li>
           </ol>
         </section>
@@ -1395,6 +1398,8 @@
           <div class="guide-two-column">
             <div class="guide-feature"><strong>Overlay Styles</strong><p>The visual gallery changes the lower-third layout and background treatment. Select a card and confirm it in both PVW and PGM.</p></div>
             <div class="guide-feature"><strong>Text Effects</strong><p>Line 1 and Line 2 have independent font, weight, size, color, stroke, and shadow controls. Bible verses use Line 2 Auto lines: as many lines as the passage needs (up to 6), shrinking a long passage to fit.</p></div>
+            <div class="guide-feature"><strong>Layout</strong><p>Width, BG Height, offsets, text padding and alignment place the lower third. BG Height is automatic by default; a fixed height keeps the bar one size and shrinks long text to fit.</p></div>
+            <div class="guide-feature"><strong>Logo</strong><p>Settings → Logo adds a logo to the left or right of the lower third, a watermark in a corner or the centre of the output, or both. Use a PNG with a transparent background: empty space around the logo is trimmed, so Size sets the height of the logo you see. A white logo nearly disappears on the light Frosted glass style.</p></div>
           </div>
           <div class="guide-callout"><strong>Theme vs. output</strong><span>The sun/moon button changes the Control interface only. It does not alter the broadcast design.</span></div>
         </section>
@@ -1408,6 +1413,7 @@
           <div class="guide-two-column">
             <div class="guide-feature"><strong>Save Preset</strong><p>Saves reusable content for the current mode to this session. Wait for the saved confirmation before closing the page.</p></div>
             <div class="guide-feature"><strong>Move to another session</strong><p>Download Session Setup from the source session, open a different destination session ID, then choose Import Setup Here.</p></div>
+            <div class="guide-feature"><strong>Lock with a PIN</strong><p>So nobody else who opens your session ID can take over, set a PIN (4 to 8 digits) when the new session offers one, or in <strong>Settings → Session &amp; Sync → Session PIN</strong>. Other control pages, even ones already open, must enter it; outputs never need it. Each browser remembers the PIN until it is changed.</p></div>
           </div>
           <p class="guide-note"><strong>Good to know:</strong> Importing into the same session is unnecessary. Connected controls receive server updates automatically.</p>
         </section>
@@ -1419,7 +1425,7 @@
           </div>
           <div class="guide-output-grid">
             <article class="guide-output-card"><span class="guide-output-label">Browser source</span><h4>OBS, vMix, Wirecast</h4><ol><li>Open <strong>Settings → Output Setup</strong>.</li><li>Copy the Output URL into a browser source.</li><li>Match its resolution to the selected output size.</li><li>Use Transparent for alpha, or select a chroma color to key downstream.</li></ol></article>
-            <article class="guide-output-card"><span class="guide-output-label">ATEM PNG</span><h4>Still-image workflow</h4><ol><li>Choose the ATEM PNG Export tab.</li><li>Include the current session and use the premultiplied PNG URL for production.</li><li>Use Regenerate when an immediate refresh is required.</li><li>Compare straight and premultiplied variants if edges look different.</li></ol><p class="guide-note"><strong>Straight into the media pool:</strong> the Lyrics Bridge app can upload the lower third to a still in your ATEM every time it changes. In the bridge window, enter the ATEM's IP address and a still slot, then press Save and connect. Set a media player to that still and turn on Pre Multiplied Key in the keyer. The ATEM must be in a 1080 video mode.</p><p class="guide-warning">Ticker is not included in ATEM PNG export.</p></article>
+            <article class="guide-output-card"><span class="guide-output-label">ATEM</span><h4>Media pool still</h4><ol><li>Install the Lyrics Bridge app on a computer on the same network as the ATEM, and connect it with a bridge key.</li><li>In the bridge window, enter the ATEM's IP address and a still slot, then press Save and connect.</li><li>Set a media player to that still and key it with a downstream or upstream keyer, with Pre Multiplied Key on.</li></ol><p class="guide-note">The bridge uploads the lower third to that still every time it changes, sized to the ATEM's video mode: 720p, 1080, Ultra HD or 8K.</p><p class="guide-warning">Ticker and media are not sent to the ATEM.</p></article>
           </div>
         </section>
 
@@ -1434,8 +1440,9 @@
           <div class="guide-troubleshooting">
             <details><summary>Controls are not syncing</summary><p>Confirm every device uses the same session ID and shows an active WebSocket connection. Reload the page after restoring the network.</p></details>
             <details><summary>Output does not match the preview</summary><p>Check PGM, not only PVW. Confirm the active mode and Overlay Style, then take the corrected preview to air.</p></details>
-            <details><summary>ATEM image looks different</summary><p>Choose Regenerate, then compare the straight and premultiplied PNG variants. ATEM production normally uses premultiplied alpha.</p></details>
+            <details><summary>ATEM still does not update</summary><p>Check the bridge window: ATEM upload must show connected, and the ATEM must be in 720p, 1080, Ultra HD or 8K. Edges look wrong if Pre Multiplied Key is off in the keyer.</p></details>
             <details><summary>Lyrics are not following</summary><p>Read the status line under the Lyrics fields. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow's API, OpenLP's Remote plugin or Remote VerseVIEW is on. For VerseVIEW, use the exact IP address chosen in Remote VerseVIEW. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; use the Lyrics Bridge app or run Overlay on the church network instead. “Lyrics Bridge app is offline” means the bridge is not running, cannot reach the internet, or was set up with an old key.</p></details>
+            <details><summary>The session asks for a PIN</summary><p>Someone locked this session with a PIN. Enter it to control the session; the output keeps working either way. If the PIN was just changed, every browser must enter the new one. Forgot it? Choose <strong>Use another session</strong>, or ask whoever runs your Overlay server to remove the PIN. After 5 wrong PINs, wait the time shown before trying again.</p></details>
             <details><summary>A saved setting is missing</summary><p>Confirm the session ID, connection status, and automatic-save confirmation. Presets and settings belong to the session in which they were saved.</p></details>
           </div>
         </section>
@@ -1443,7 +1450,27 @@
     </div>
   </div>
 </div>
+<div id="whats-new-modal" class="guide-modal whats-new-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
+  <div class="guide-backdrop" onclick="closeGuideModal()"></div>
+  <div class="guide-dialog whats-new-dialog" role="document">
+    <div class="guide-header">
+      <div class="guide-heading">
+        <span class="guide-eyebrow">Updates</span>
+        <h2 id="whats-new-title">What&rsquo;s new in Overlay</h2>
+        <p>New features and changes since you last looked.</p>
+      </div>
+      <button type="button" class="guide-close" onclick="closeGuideModal()" aria-label="Close What's New">×</button>
+    </div>
+    <div class="whats-new-body" id="whats-new-list"></div>
+    <div class="whats-new-footer">
+      <button type="button" class="whats-new-btn" onclick="openUserGuide()">Open the user guide</button>
+      <button type="button" class="whats-new-btn primary whats-new-done" onclick="closeGuideModal()">Got it</button>
+    </div>
+  </div>
+</div>
 <script src="js/data.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/whats-new.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/session-pin.js?v=__CONTROL_ASSET_VERSION__"></script>
 <script src="js/control.js?v=__CONTROL_ASSET_VERSION__"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ const freeshow = require('../lib/freeshow');
 const verseview = require('../lib/verseview');
 const { createAtemUploader } = require('./atem-upload');
 
-const VERSION = '1.3.3';
+const VERSION = '1.4.0';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
@@ -71,8 +71,8 @@ function startBridge(config, { log = console.log, onRejected = () => {}, onOverl
       try { ws.send(JSON.stringify(msg)); } catch (_) {}
     }
   };
-  const atem = config.atemHost ? createAtemUploader({ host: config.atemHost, slot: config.atemSlot, log, AtemImpl }) : null;
-  const sendState = () => send({ action: 'bridge-state', ...state, atem: Boolean(atem) });
+  const atem = config.atemHost ? createAtemUploader({ host: config.atemHost, slot: config.atemSlot, log, AtemImpl, onMode: () => sendState() }) : null;
+  const sendState = () => send({ action: 'bridge-state', ...state, atem: Boolean(atem), atemSize: atem ? atem.status.size : '' });
 
   const onStatus = ({ connected, error }) => {
     if (state.connected !== connected) log(connected ? `${appName}: connected` : `${appName}: not reachable`);

@@ -78,7 +78,7 @@ async function waitFor(check, timeoutMs = 20000) {
 let hasChromium = false;
 try { hasChromium = fs.existsSync(require('playwright').chromium.executablePath()); } catch (_) {}
 
-test('Each session\'s ATEM tick box applies only to it; the Bridge uploads even with its own box unticked', { skip: !hasChromium && 'Playwright Chromium is not installed' }, async (t) => {
+test('Only a session whose Bridge uploads to an ATEM is rendered, and the Bridge gets its PNG', { skip: !hasChromium && 'Playwright Chromium is not installed' }, async (t) => {
   const port = await reservePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-atem-test-'));
   const server = spawn(process.execPath, ['server.js'], {
@@ -98,21 +98,16 @@ test('Each session\'s ATEM tick box applies only to it; the Bridge uploads even 
     socket.on('message', (raw) => messages.push(JSON.parse(raw)));
     socket.on('open', () => resolve({ socket, messages }));
   });
-  // One church unticks its box; another leaves it on. Before, ticking one session stopped every other session's export.
-  const other = await connect('other-church');
-  other.socket.send(JSON.stringify({ action: 'atem-export-config', include: false }));
+  // A session without an ATEM bridge never starts a headless render.
   const plain = await connect('plain-church');
   const control = await connect('atem-bridged');
-  control.socket.send(JSON.stringify({ action: 'atem-export-config', include: false }));
-  t.after(() => { other.socket.close(); plain.socket.close(); control.socket.close(); });
-  const take = { action: 'show', data: { type: 'custom', line1: 'Amazing grace', line2: '', customLines: 1 } };
+  t.after(() => { plain.socket.close(); control.socket.close(); });
+  const take = { action: 'show', data: { type: 'custom', line1: 'Amazing grace', line2: '', customLines: 1 }, settings: { style: 'classic' } }; // a control sends its settings with each Take
   const pngFile = (s) => path.join(dataDir, 'exp', `atem-live-${s}-straight.png`);
   const hasInk = (s) => fs.existsSync(pngFile(s)) && PNG.sync.read(fs.readFileSync(pngFile(s))).data.some((v, i) => i % 4 === 3 && v);
-  other.socket.send(JSON.stringify(take));
   plain.socket.send(JSON.stringify(take));
-  await waitFor(() => hasInk('plain-church'));
-  await new Promise((resolve) => setTimeout(resolve, 1500)); // other-church would have exported by now
-  assert.equal(fs.existsSync(pngFile('other-church')), false);
+  await new Promise((resolve) => setTimeout(resolve, 1500)); // it would have exported by now
+  assert.equal(fs.existsSync(pngFile('plain-church')), false);
   control.socket.send(JSON.stringify({ action: 'bridge-key', op: 'generate' }));
   const { key } = await waitFor(() => control.messages.find((m) => m.action === 'bridge-key'));
 
@@ -139,7 +134,29 @@ test('Each session\'s ATEM tick box applies only to it; the Bridge uploads even 
   control.socket.send(JSON.stringify(take));
   const shown = await waitFor(() => atem.uploads.find((u) => !isBlank(u)));
   assert.equal(shown.index, 2);
+  assert.ok(hasInk('atem-bridged'));
   assert.ok(bridge.atem.uploadedAt > 0 && !bridge.atem.error, logs.join('\n'));
+
+  // The ATEM changes video mode: the still follows it, with the same layout scaled (2× for Ultra HD).
+  const inkBox = (u, width) => {
+    const box = [width, Infinity, -1, -1];
+    for (let i = 3; i < u.data.length; i += 4) {
+      if (u.data[i] < 128) continue; // solid pixels only: a soft shadow's faint edge differs by resolution
+      const x = ((i - 3) / 4) % width, y = Math.floor((i - 3) / 4 / width);
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    }
+    return box;
+  };
+  const hd = inkBox(shown, 1920);
+  for (const [width, height] of [[3840, 2160], [1280, 720]]) {
+    atem.videoMode = { width, height };
+    atem.emit('stateChanged');
+    const still = await waitFor(() => atem.uploads.find((u) => u.bytes === width * height * 4 && !isBlank(u)));
+    const scale = width / 1920;
+    inkBox(still, width).forEach((v, i) => assert.ok(Math.abs(v - hd[i] * scale) <= 2 * scale + 1, `${width}×${height} box ${inkBox(still, width)} vs 1080 ${hd}`));
+  }
+  assert.equal(bridge.atem.size, '1280x720');
+  assert.ok(!bridge.atem.error, bridge.atem.error);
 
   const count = atem.uploads.length;
   control.socket.send(JSON.stringify({ action: 'clear' }));

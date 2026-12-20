@@ -346,7 +346,11 @@ function showOverlay(data) {
     ltLine1.textContent   = data.line1 || '';
     ltLine2.textContent   = data.line2 || '';
     applyCustomTextLayout(data);
+    const wasCustom = ltRoot.classList.contains('type-custom');
     ltRoot.classList.toggle('type-custom', data.type === 'custom');
+    // Custom text has its own CSS size, and the operator's sizes are measured from CSS: remeasure on a type change,
+    // so a custom Take after a Bible or Speaker Take starts from the same size as one after a custom Take.
+    if (wasCustom !== (data.type === 'custom') && currentSettings) applyLineTextEffects(currentSettings);
     applyLine2Layout(ltLine2, currentSettings, data);
     ltRoot.classList.remove('visible');
     void ltRoot.offsetWidth;

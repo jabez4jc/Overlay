@@ -269,14 +269,12 @@ let CHANNEL_NAME = '';
 let LS_KEY       = '';
 const GLOBAL_TEMPLATE_KEY = 'overlayCustomTemplateGlobal';
 const OVERLAY_MODE_SETTINGS_KEY_PREFIX = 'overlayModeSettings-';
-let ATEM_EXPORT_PIN_KEY = '';
 let channel        = null;
 
 function configureSessionKeys(sessionId) {
   SESSION_ID = sessionId;
   CHANNEL_NAME = 'reference-overlay-' + SESSION_ID;
   LS_KEY = 'referenceOverlayState-' + SESSION_ID;
-  ATEM_EXPORT_PIN_KEY = 'overlayAtemExport-' + SESSION_ID; // on unless this session unticked it
   try {
     channel = new BroadcastChannel(CHANNEL_NAME);
   } catch (_) {
@@ -376,6 +374,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadPresets();
   updatePreview();
   bindKeyboard();
+  initSessionPinModal();
   initWebSocket();
   startControlStatePolling();
 
@@ -393,9 +392,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       + 'output.html?session=' + SESSION_ID;
     bsiUrl.textContent = outputUrl;
   }
-  const savedPin = (() => { try { return localStorage.getItem(ATEM_EXPORT_PIN_KEY) !== '0'; } catch (_) { return true; } })();
-  updateAtemExportUiState(savedPin);
-  setOutputSetupTab('browser');
 
   // Restore transparent note visibility
   const savedChroma = document.querySelector('input[name="chroma"]:checked')?.value;
@@ -410,6 +406,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   scheduleMonitorRenderSync();
   // Ensure output windows follow the control's current live state after reload.
   setTimeout(() => syncCurrentStateToOutputs(), 120);
+  maybeShowWhatsNew();
 });
 
 // ── Populate Dropdowns ────────────────────────────────────────────────────────
@@ -3908,13 +3905,38 @@ function toggleSettingsPanel() {
   setSettingsPanelState(panel.open);
 }
 
-function openUserGuide() {
-  const modal = document.getElementById('user-guide-modal');
-  if (!modal) return;
-  modalReturnFocus = document.activeElement;
+// The User Guide and What's New dialogs share these: one open at a time, focus returns on close.
+function openGuideModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return null;
+  const open = getOpenGuideModal();
+  if (open && open !== modal) closeGuideModal();
+  if (!modalReturnFocus) modalReturnFocus = document.activeElement;
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  return modal;
+}
+
+function closeGuideModal({ markSeen = true } = {}) {
+  const modal = getOpenGuideModal();
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  if (modal.id === 'whats-new-modal' && markSeen) markWhatsNewSeen();
+  if (modalReturnFocus && typeof modalReturnFocus.focus === 'function') modalReturnFocus.focus();
+  modalReturnFocus = null;
+  setTimeout(showPendingPinOffer, 0); // unless another guide dialog opened in its place
+}
+
+function getOpenGuideModal() {
+  return document.querySelector('.guide-modal.open');
+}
+
+function openUserGuide() {
+  const modal = openGuideModal('user-guide-modal');
+  if (!modal) return;
   const guideBody = modal.querySelector('.guide-body');
   if (guideBody) guideBody.scrollTop = 0;
   const navItems = modal.querySelectorAll('.guide-nav-item');
@@ -3944,45 +3966,7 @@ function navigateUserGuide(sectionId, trigger) {
 }
 
 function closeUserGuide() {
-  const modal = document.getElementById('user-guide-modal');
-  if (!modal) return;
-  modal.classList.remove('open');
-  modal.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-  if (modalReturnFocus && typeof modalReturnFocus.focus === 'function') modalReturnFocus.focus();
-  modalReturnFocus = null;
-}
-
-function isUserGuideOpen() {
-  const modal = document.getElementById('user-guide-modal');
-  return !!(modal && modal.classList.contains('open'));
-}
-
-function setOutputSetupTab(tab) {
-  const browserBtn = document.getElementById('output-tab-browser');
-  const atemBtn = document.getElementById('output-tab-atem');
-  const browserPanel = document.getElementById('output-panel-browser');
-  const atemPanel = document.getElementById('output-panel-atem');
-  const showBrowser = tab !== 'atem';
-
-  if (browserBtn) {
-    browserBtn.classList.toggle('is-active', showBrowser);
-    browserBtn.setAttribute('aria-selected', showBrowser ? 'true' : 'false');
-    browserBtn.tabIndex = showBrowser ? 0 : -1;
-  }
-  if (atemBtn) {
-    atemBtn.classList.toggle('is-active', !showBrowser);
-    atemBtn.setAttribute('aria-selected', !showBrowser ? 'true' : 'false');
-    atemBtn.tabIndex = showBrowser ? -1 : 0;
-  }
-  if (browserPanel) {
-    browserPanel.classList.toggle('is-active', showBrowser);
-    browserPanel.hidden = !showBrowser;
-  }
-  if (atemPanel) {
-    atemPanel.classList.toggle('is-active', !showBrowser);
-    atemPanel.hidden = showBrowser;
-  }
+  closeGuideModal();
 }
 
 function initTabKeyboardNavigation() {
@@ -4007,106 +3991,6 @@ function initTabKeyboardNavigation() {
 // ── Copy Output Link ──────────────────────────────────────────────────────────
 // Copies the output.html URL (with session ID and current origin/path) so the
 // operator can paste it into a TV browser or another device on the same network.
-
-
-function getAtemExportImageUrl(sessionId = SESSION_ID, alphaMode = 'premultiplied') {
-  const mode = String(alphaMode || '').trim().toLowerCase();
-  const url = new URL(location.origin + '/atem-live/' + encodeURIComponent(sessionId) + '.png');
-  if (mode === 'straight' || mode === 'premultiplied') {
-    url.searchParams.set('alpha', mode);
-  }
-  return url.toString();
-}
-
-function updateAtemExportUiState(isPinned) {
-  const pinEl = document.getElementById('atem-pin-session');
-  const stateEl = document.getElementById('atem-pin-state');
-  const premultUrlEl = document.getElementById('atem-export-url');
-  const straightUrlEl = document.getElementById('atem-export-url-straight');
-
-  if (pinEl) pinEl.checked = !!isPinned;
-  if (premultUrlEl) premultUrlEl.textContent = getAtemExportImageUrl(SESSION_ID, 'premultiplied');
-  if (straightUrlEl) straightUrlEl.textContent = getAtemExportImageUrl(SESSION_ID, 'straight');
-  if (stateEl) {
-    if (isPinned) {
-      stateEl.textContent = 'Included in export';
-      stateEl.style.color = 'var(--accent)';
-    } else {
-      stateEl.textContent = 'Not included';
-      stateEl.style.color = 'var(--text-muted)';
-    }
-  }
-}
-
-function requestAtemExportStatus() {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    try {
-      ws.send(JSON.stringify({ action: 'atem-export-status', sessionId: SESSION_ID }));
-    } catch (_) {}
-  }
-}
-
-function syncAtemExportPinConfig() {
-  const pinEl = document.getElementById('atem-pin-session');
-  const shouldPin = !!pinEl?.checked;
-  try { localStorage.setItem(ATEM_EXPORT_PIN_KEY, shouldPin ? '1' : '0'); } catch (_) {}
-  updateAtemExportUiState(shouldPin);
-
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    try {
-      ws.send(JSON.stringify({
-        action: 'atem-export-config',
-        include: shouldPin,
-        sessionId: SESSION_ID,
-      }));
-    } catch (_) {}
-  }
-}
-
-function onAtemExportPinToggle() {
-  syncAtemExportPinConfig();
-}
-
-function onAtemTickerExportToggle() {
-  // Deprecated: ticker export is intentionally disabled for ATEM PNG output.
-}
-
-
-function copyAtemExportLink() {
-  // Backward compatibility for existing bindings.
-  copyAtemPremultipliedLink();
-}
-
-function copyAtemPremultipliedLink() {
-  const url = getAtemExportImageUrl(SESSION_ID, 'premultiplied');
-  navigator.clipboard.writeText(url).catch(() => prompt('Copy this ATEM premultiplied export URL:', url));
-}
-
-function copyAtemStraightLink() {
-  const url = getAtemExportImageUrl(SESSION_ID, 'straight');
-  navigator.clipboard.writeText(url).catch(() => prompt('Copy this straight alpha preview URL:', url));
-}
-
-function onAtemExportRegenerate() {
-  const btn = document.getElementById('atem-refresh-btn');
-  const setBusy = (busy, label) => {
-    if (!btn) return;
-    btn.classList.toggle('is-working', !!busy);
-    btn.textContent = label;
-  };
-
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    try {
-      ws.send(JSON.stringify({ action: 'atem-export-refresh', sessionId: SESSION_ID }));
-      setBusy(true, 'Queued');
-      setTimeout(() => setBusy(false, 'Regenerate'), 1400);
-      return;
-    } catch (_) {}
-  }
-
-  setBusy(true, 'No WS');
-  setTimeout(() => setBusy(false, 'Regenerate'), 1400);
-}
 
 
 function copyOutputLink() {
@@ -4189,11 +4073,10 @@ function initWebSocket() {
     ws = new WebSocket(url);
     ws.onopen    = () => {
       wsRetryDelay = 5000;
+      onSessionSocketOpen();
       setWsIndicator('online');
       // Pull authoritative session state instead of pushing local draft state on connect.
       pollControlSessionState();
-      syncAtemExportPinConfig();
-      requestAtemExportStatus();
     };
     ws.onclose   = () => {
       pendingSessionSaves.forEach(({ reject }) => reject(new Error('WebSocket disconnected before the save completed')));
@@ -4348,11 +4231,6 @@ function handleRemoteCommand(msg) {
     return;
   }
 
-  if (msg.action === 'atem-export-config-ack') {
-    updateAtemExportUiState(msg.include !== false);
-    return;
-  }
-
   if (msg.action === 'bridge-key') {
     showBridgeKey(msg.key);
     return;
@@ -4363,8 +4241,14 @@ function handleRemoteCommand(msg) {
     return;
   }
 
+  if (msg.action === 'session-lock') {
+    applySessionLock(msg);
+    return;
+  }
+
   if (msg.action === 'settings-required') {
     commitSessionSettings(getSettings(), { initializeOnly: true });
+    offerSessionPin(); // nothing is saved for this session yet, so it is new
     return;
   }
 
@@ -5092,13 +4976,15 @@ function clearLogo() {
 // ── Keyboard Shortcuts ────────────────────────────────────────────────────────
 function bindKeyboard() {
   document.addEventListener('keydown', e => {
-    if (isUserGuideOpen()) {
+    // The session, preset and PIN dialogs handle their own keys; no shortcut may act behind them.
+    if (document.querySelector('.session-modal.open')) return;
+    const openModal = getOpenGuideModal();
+    if (openModal) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        closeUserGuide();
+        closeGuideModal();
       } else if (e.key === 'Tab') {
-        const modal = document.getElementById('user-guide-modal');
-        const focusable = Array.from(modal?.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])') || [])
+        const focusable = Array.from(openModal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
           .filter((el) => !el.disabled && el.getClientRects().length);
         if (focusable.length) {
           const first = focusable[0];

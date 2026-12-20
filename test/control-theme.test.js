@@ -110,7 +110,7 @@ test('ports every nested settings control to the Modernist light theme', () => {
   assert.match(css, /input\[type="radio"\]::before/);
   assert.match(css, /modernist"\] :is\(input\[type="checkbox"\], input\[type="radio"\]\):checked/);
   assert.match(css, /\.browser-source-info, \.textfx-tabs, \.text-effects-card, \.textfx-section/);
-  assert.match(css, /\.chroma-opt, \.align-opt, \.file-btn, \.bsi-tab, \.bsi-copy/);
+  assert.match(css, /\.chroma-opt, \.align-opt, \.file-btn, \.bsi-copy/);
   assert.match(css, /modernist"\] input\[type="range"\]::-webkit-slider-thumb/);
   assert.match(css, /modernist"\] input\[type="range"\]::-moz-range-thumb/);
   assert.match(css, /modernist"\] \.session-save-note/);
@@ -131,7 +131,7 @@ test('provides a responsive, task-based and accessible operator guide', () => {
   assert.match(html, /id="guide-output"/);
   assert.match(html, /saved automatically on the server and synchronized across controls/);
   assert.match(html, /PVW[\s\S]*PGM[\s\S]*Output/);
-  assert.match(html, /Ticker is not included in ATEM PNG export/);
+  assert.match(html, /Ticker and media are not sent to the ATEM/);
   assert.doesNotMatch(html, /<h3>\d+\./);
   assert.match(js, /function navigateUserGuide\(sectionId, trigger\)/);
   assert.match(js, /prefers-reduced-motion: reduce/);

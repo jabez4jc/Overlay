@@ -60,25 +60,37 @@ function decodePng(buf) {
   return { width, height, data: rgba };
 }
 
-function createAtemUploader({ host, slot, log = () => {}, AtemImpl }) {
+function createAtemUploader({ host, slot, log = () => {}, AtemImpl, onMode = () => {} }) {
   const Atem = AtemImpl || require('atem-connection').Atem;
   const atem = new Atem({ disableMultithreaded: true }); // the single-file app can't start worker threads
-  const status = { connected: false, error: '', uploadedAt: 0 };
+  const status = { connected: false, error: '', uploadedAt: 0, size: '' }; // size: the ATEM's video mode, e.g. 1920x1080
+  let stopped = false;
+
+  // The Overlay server renders the PNG at the ATEM's video mode, so report it, and report each change.
+  const readMode = () => {
+    const mode = atem.videoMode;
+    const size = mode ? `${mode.width}x${mode.height}` : '';
+    if (size === status.size) return;
+    status.size = size;
+    if (size) log(`ATEM: video mode ${size.replace('x', '×')}`);
+    onMode(size);
+  };
   let pending = null;
   let busy = false;
-  let stopped = false;
 
   atem.on('connected', () => {
     status.connected = true;
     status.error = '';
     const model = atem.state?.info?.productIdentifier;
     log(`ATEM: connected${model ? ` to ${model}` : ''} at ${host}`);
+    readMode();
     pump();
   });
   atem.on('disconnected', () => {
     if (status.connected) log('ATEM: disconnected; reconnecting');
     status.connected = false;
   });
+  atem.on('stateChanged', readMode);
   atem.on('error', (err) => log(`ATEM: ${err}`));
   atem.connect(host).catch((err) => {
     status.error = err.message;
@@ -89,7 +101,7 @@ function createAtemUploader({ host, slot, log = () => {}, AtemImpl }) {
     const png = decodePng(file);
     const mode = atem.videoMode;
     if (mode && (mode.width !== png.width || mode.height !== png.height)) {
-      throw new Error(`the ATEM is in ${mode.width}×${mode.height} but the PNG is ${png.width}×${png.height}`);
+      throw new Error(`the ATEM is in ${mode.width}×${mode.height} but the PNG is ${png.width}×${png.height}. Overlay supports 720p, 1080, Ultra HD and 8K video modes`);
     }
     const slots = atem.state?.media?.stillPool?.length;
     if (slots && slot > slots) throw new Error(`this ATEM has ${slots} still slots; choose 1 to ${slots}`);

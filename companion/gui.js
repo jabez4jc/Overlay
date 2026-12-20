@@ -322,7 +322,7 @@ const PAGE = `<!DOCTYPE html>
     if (!a) setStatus($('st-atem'), state.config && state.config.atemHost ? '—' : 'Off', '');
     else if (a.error) setStatus($('st-atem'), a.error, a.connected ? 'bad' : 'warn');
     else if (!a.connected) setStatus($('st-atem'), 'Connecting to ' + state.config.atemHost + '…', 'warn');
-    else setStatus($('st-atem'), 'Connected' + (a.uploadedAt ? ', still ' + state.config.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() : ''), 'ok');
+    else setStatus($('st-atem'), 'Connected' + (a.size ? ' (' + a.size.replace('x', '×') + ')' : '') + (a.uploadedAt ? ', still ' + state.config.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() : ''), 'ok');
     $('btn-start').disabled = state.running || !state.config;
     $('btn-stop').disabled = !state.running;
     const logs = state.logs.join('\\n');
