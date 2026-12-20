@@ -3447,6 +3447,9 @@ function getMediaWindow() {
     h: num('media-window-h'),
     fit: document.getElementById('media-window-fit')?.value || 'frame',
     crop: document.getElementById('media-window-crop')?.value || 'center',
+    zoom: num('media-image-zoom') || 100,
+    panX: num('media-image-x'),
+    panY: num('media-image-y'),
   };
 }
 
@@ -3460,6 +3463,9 @@ function restoreMediaWindow() {
     });
     if (['fit', 'fill'].includes(saved.fit)) document.getElementById('media-window-fit').value = saved.fit;
     if (['left', 'right', 'top', 'bottom'].includes(saved.crop)) document.getElementById('media-window-crop').value = saved.crop;
+    [['zoom', 'media-image-zoom'], ['panX', 'media-image-x'], ['panY', 'media-image-y']].forEach(([k, id]) => {
+      if (Number.isFinite(saved[k])) document.getElementById(id).value = saved[k];
+    });
   } catch (_) {}
 }
 
@@ -3504,6 +3510,30 @@ function setMediaWindow(patch) {
   onMediaWindowChange();
 }
 
+// Image zoom (percent, 100 = as fitted) and offset (percent of the image's box), clamped like the server.
+function setMediaImage(patch) {
+  const win = { ...getMediaWindow(), ...patch };
+  const round = (v) => Math.round(v * 10) / 10;
+  document.getElementById('media-image-zoom').value = round(Math.max(10, Math.min(500, win.zoom)));
+  document.getElementById('media-image-x').value = round(Math.max(-100, Math.min(100, win.panX)));
+  document.getElementById('media-image-y').value = round(Math.max(-100, Math.min(100, win.panY)));
+  onMediaWindowChange();
+}
+
+function resetMediaImage() {
+  setMediaImage({ zoom: 100, panX: 0, panY: 0 });
+}
+
+// The image's box in percent of the frame: the image side of a split when fitting/filling, else the frame.
+function mediaImageBox(win) {
+  const area = win.fit === 'fit' || win.fit === 'fill' ? splitImageArea(win) : null;
+  return area ? { w: area.x2 - area.x1, h: area.y2 - area.y1 } : { w: 100, h: 100 };
+}
+
+function pvwDragsImage() {
+  return document.getElementById('media-drag-target')?.value === 'image';
+}
+
 // One-click layouts, in percent of the frame (the window is where the camera shows).
 const MEDIA_WINDOW_LAYOUTS = {
   'split-left':  { x: 0,  y: 0,  w: 50, h: 100 },
@@ -3524,7 +3554,7 @@ function applyMediaWindowLayout(name) {
 function mediaWindowEditable() {
   const preview = document.getElementById('preview-media');
   return (currentMode === 'media' || currentMode === 'lyrics')
-    && !!document.getElementById('media-window-enabled')?.checked
+    && (pvwDragsImage() || !!document.getElementById('media-window-enabled')?.checked)
     && !!preview && preview.style.display !== 'none';
 }
 
@@ -3534,6 +3564,11 @@ function nudgeMediaWindow(e) {
   if (!dir || !mediaWindowEditable()) return false;
   const step = e.shiftKey ? 5 : 0.5;
   const win = getMediaWindow();
+  if (pvwDragsImage()) {
+    if (e.altKey) setMediaImage({ zoom: win.zoom - dir[1] * step * 2 });
+    else setMediaImage({ panX: win.panX + dir[0] * step, panY: win.panY + dir[1] * step });
+    return true;
+  }
   setMediaWindow(e.altKey
     ? { w: win.w + dir[0] * step, h: win.h + dir[1] * step }
     : { x: win.x + dir[0] * step, y: win.y + dir[1] * step });
@@ -3558,6 +3593,7 @@ function initMediaWindowDrag() {
     const bottom = rect.top + ((win.y + win.h) / 100) * rect.height;
     const inside = px >= win.x && px <= win.x + win.w && py >= win.y && py <= win.y + win.h;
     const corner = Math.abs(e.clientX - right) <= HANDLE_PX && Math.abs(e.clientY - bottom) <= HANDLE_PX;
+    if (pvwDragsImage()) return { rect, px, py, win, zone: 'image' };
     return { rect, px, py, win, zone: corner ? 'resize' : inside ? 'move' : 'draw' };
   };
 
@@ -3566,7 +3602,10 @@ function initMediaWindowDrag() {
       const dx = ((e.clientX - drag.startX) / drag.rect.width) * 100;
       const dy = ((e.clientY - drag.startY) / drag.rect.height) * 100;
       const { win } = drag;
-      if (drag.zone === 'move') setMediaWindow({ x: win.x + dx, y: win.y + dy });
+      if (drag.zone === 'image') {
+        const box = mediaImageBox(win);
+        setMediaImage({ panX: win.panX + (dx * 100) / box.w, panY: win.panY + (dy * 100) / box.h });
+      } else if (drag.zone === 'move') setMediaWindow({ x: win.x + dx, y: win.y + dy });
       else if (drag.zone === 'resize') setMediaWindow({ w: win.w + dx, h: win.h + dy });
       else {
         const x2 = Math.max(0, Math.min(100, drag.px + dx));
@@ -3576,8 +3615,16 @@ function initMediaWindowDrag() {
       return;
     }
     viewport.style.cursor = mediaWindowEditable()
-      ? { resize: 'nwse-resize', move: 'move', draw: 'crosshair' }[hit(e).zone] : '';
+      ? { resize: 'nwse-resize', move: 'move', draw: 'crosshair', image: 'grab' }[hit(e).zone] : '';
   });
+
+  // Mouse wheel / trackpad pinch over PVW zooms the image while "Drag on PVW" is set to the image.
+  viewport.addEventListener('wheel', (e) => {
+    if (!pvwDragsImage() || !mediaWindowEditable()) return;
+    e.preventDefault();
+    const win = getMediaWindow();
+    setMediaImage({ zoom: win.zoom * Math.exp(-e.deltaY * 0.002) });
+  }, { passive: false });
 
   viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !mediaWindowEditable()) return;
@@ -3667,6 +3714,8 @@ function placeMediaImage(img, win) {
   s.height = area ? `${area.y2 - area.y1}%` : '';
   s.objectFit = area && win.fit === 'fill' ? 'cover' : '';
   s.objectPosition = area && win.fit === 'fill' && ['left', 'right', 'top', 'bottom'].includes(win.crop) ? win.crop : '';
+  const zoom = Number(win?.zoom) || 100, panX = Number(win?.panX) || 0, panY = Number(win?.panY) || 0;
+  s.transform = zoom !== 100 || panX || panY ? `translate(${panX}%, ${panY}%) scale(${zoom / 100})` : '';
 }
 
 function renderMonitorMedia(el, data) {

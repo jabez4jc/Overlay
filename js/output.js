@@ -539,6 +539,8 @@ function placeMediaImage(img, win) {
   s.height = area ? `${area.y2 - area.y1}%` : '';
   s.objectFit = area && win.fit === 'fill' ? 'cover' : '';
   s.objectPosition = area && win.fit === 'fill' && ['left', 'right', 'top', 'bottom'].includes(win.crop) ? win.crop : '';
+  const zoom = Number(win?.zoom) || 100, panX = Number(win?.panX) || 0, panY = Number(win?.panY) || 0;
+  s.transform = zoom !== 100 || panX || panY ? `translate(${panX}%, ${panY}%) scale(${zoom / 100})` : '';
 }
 
 let currentMediaWindow = null;

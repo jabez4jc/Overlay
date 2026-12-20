@@ -1165,9 +1165,9 @@ wss.on('connection', (ws, req) => {
       } else if (msg.action === 'media-window') {
         const w = msg.data;
         if (!state.mediaVisible || !w || typeof w !== 'object' || Array.isArray(w)) return;
-        const num = (v) => Math.max(0, Math.min(100, Number(v) || 0));
+        const num = (v, min = 0, max = 100, fallback = 0) => Math.max(min, Math.min(max, Number(v) || fallback));
         // Rebuilt from validated numbers so only these fields reach outputs and late joiners.
-        raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h), fit: ['fit', 'fill'].includes(w.fit) ? w.fit : 'frame', crop: ['left', 'right', 'top', 'bottom'].includes(w.crop) ? w.crop : 'center' } });
+        raw = JSON.stringify({ action: 'media-window', data: { enabled: !!w.enabled, x: num(w.x), y: num(w.y), w: num(w.w), h: num(w.h), fit: ['fit', 'fill'].includes(w.fit) ? w.fit : 'frame', crop: ['left', 'right', 'top', 'bottom'].includes(w.crop) ? w.crop : 'center', zoom: num(w.zoom, 10, 500, 100), panX: num(w.panX, -100, 100), panY: num(w.panY, -100, 100) } });
         state.mediaWindow = raw;
       } else if (msg.action === 'bridge-key') {
         if (msg.op === 'generate') {

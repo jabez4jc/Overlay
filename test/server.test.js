@@ -154,10 +154,10 @@ test('relays media to outputs, replays it to late outputs, and rejects non-image
   // A live window move relays only validated numbers and is replayed after the image to late outputs.
   control.socket.send(JSON.stringify({
     action: 'media-window',
-    data: { enabled: true, x: 150, y: 10, w: 40, h: '30', fit: 'fill', crop: 'bottom', note: '<script>' },
+    data: { enabled: true, x: 150, y: 10, w: 40, h: '30', fit: 'fill', crop: 'bottom', zoom: 900, panX: -20, note: '<script>' },
   }));
   await waitFor(() => output.messages.some((message) => message.action === 'media-window'));
-  const moved = { enabled: true, x: 100, y: 10, w: 40, h: 30, fit: 'fill', crop: 'bottom' };
+  const moved = { enabled: true, x: 100, y: 10, w: 40, h: 30, fit: 'fill', crop: 'bottom', zoom: 500, panX: -20, panY: 0 };
   assert.deepEqual(output.messages.find((m) => m.action === 'media-window').data, moved);
   const movedOutput = await connectWebSocket(`${wsUrl}/?session=media-test&role=output`);
   await waitFor(() => movedOutput.messages.some((message) => message.action === 'media-window'));
