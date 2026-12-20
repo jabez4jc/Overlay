@@ -31,12 +31,11 @@
   <div class="session-modal-backdrop"></div>
   <div class="session-modal-dialog" role="document">
     <h2 id="session-modal-title">Choose Session ID</h2>
-    <p class="session-modal-help">Enter Session ID (letters, numbers, - or _)</p>
+    <p class="session-modal-help">Type the ID you want to use, or one you already use: at least 6 letters, numbers, - or _. Settings and presets are deleted after 2 weeks without use, or 2 months if the session is locked with a PIN.</p>
     <label class="visually-hidden" for="session-modal-input">Session ID</label>
     <input id="session-modal-input" type="text" autocomplete="off" spellcheck="false" maxlength="40" />
     <div id="session-modal-error" class="session-modal-error" aria-live="polite"></div>
     <div class="session-modal-actions">
-      <button type="button" class="btn-session" id="session-modal-cancel">Cancel</button>
       <button type="button" class="btn-settings-toggle" id="session-modal-ok">Continue</button>
     </div>
   </div>
@@ -201,6 +200,29 @@
           <select id="reference-language" onchange="onReferenceLanguageChange()"></select>
         </div>
 
+        <div id="bible-guardrail" class="verse-validation warning" style="display:none"></div>
+
+        <!-- ── Verse Text Lookup ─────────────────────────────────────────── -->
+        <div class="field-group bible-lookup">
+          <div class="lookup-bar">
+            <button class="btn-lookup" onclick="lookupVerse()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Look Up Text
+            </button>
+            <span id="lookup-status" class="lookup-status"></span>
+          </div>
+          <div id="verse-text-box" class="verse-text-box" style="display:none">
+            <p id="verse-text-content" class="verse-text-content"></p>
+            <span id="verse-ref-note" class="verse-ref-note" style="display:none">Verification only — ASV (not sent to output)</span>
+            <label class="verse-text-include">
+              <input type="checkbox" id="include-verse-text" onchange="onBibleLineOptionsChange()" />
+              Use verse text as line 2 in output
+            </label>
+          </div>
+        </div>
+
+        <details class="more-options span-full">
+          <summary>Reference options <span class="label-hint">translation line, book names, verse order, format</span></summary>
         <div class="field-group span-full bible-line-options">
           <label class="verse-text-include">
             <input type="checkbox" id="hide-translation-line2" checked onchange="onBibleLineOptionsChange()" />
@@ -226,26 +248,7 @@
             </select>
           </div>
         </div>
-        <div id="bible-guardrail" class="verse-validation warning" style="display:none"></div>
-
-        <!-- ── Verse Text Lookup ─────────────────────────────────────────── -->
-        <div class="field-group span-full">
-          <div class="lookup-bar">
-            <button class="btn-lookup" onclick="lookupVerse()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              Look Up Text
-            </button>
-            <span id="lookup-status" class="lookup-status"></span>
-          </div>
-          <div id="verse-text-box" class="verse-text-box" style="display:none">
-            <p id="verse-text-content" class="verse-text-content"></p>
-            <span id="verse-ref-note" class="verse-ref-note" style="display:none">Verification only — ASV (not sent to output)</span>
-            <label class="verse-text-include">
-              <input type="checkbox" id="include-verse-text" onchange="onBibleLineOptionsChange()" />
-              Use verse text as line 2 in output
-            </label>
-          </div>
-        </div>
+        </details>
 
       </div>
     </section>
@@ -318,7 +321,7 @@
           <textarea id="ticker-message" rows="3"
             placeholder="e.g. ⚠ Emergency service cancelled — please check the foyer for updates"
             oninput="onTickerChange()">The Live Stream has been restored. Thank you for your patience, and our sincere apologies for the interruption.</textarea>
-          <div class="ticker-export-note">Note: Ticker is not sent to the ATEM.</div>
+          <span class="label-hint">The ticker is not sent to the ATEM.</span>
         </div>
 
         <div class="field-group ticker-badge">
@@ -369,6 +372,9 @@
           </div>
         </div>
 
+        <details class="more-options span-full">
+          <summary>Size and text colour</summary>
+          <div class="ticker-panel-grid ticker-grid">
         <div class="field-group ticker-size">
           <label for="ticker-bar-height">
             Ticker Height
@@ -400,6 +406,8 @@
           </label>
           <input type="color" id="ticker-text-color-override" value="#ffffff" aria-label="Ticker text color" onchange="onTickerChange()" />
         </div>
+          </div>
+        </details>
 
       </div>
     </section>
@@ -411,14 +419,14 @@
         <div class="field-group span-full">
           <label for="media-files">Images or slides</label>
           <input type="file" id="media-files" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple onchange="onMediaFilesChange(this.files)" />
-          <p class="ticker-export-note">PowerPoint / Keynote / Google Slides: export the deck as PNG images (one per slide), then select them all here. Slides are ordered by file name.</p>
+          <span class="label-hint">For PowerPoint, Keynote or Google Slides, export PNGs and select them all.</span>
         </div>
         <div class="field-group span-full media-nav">
           <button type="button" class="btn-preset-io" onclick="stepMedia(-1)" aria-label="Previous slide">◀ Prev</button>
           <span id="media-counter" role="status" aria-live="polite">No images loaded</span>
           <button type="button" class="btn-preset-io" onclick="stepMedia(1)" aria-label="Next slide">Next ▶</button>
         </div>
-        <p class="ticker-export-note span-full">Use PageDown / PageUp (or a presentation clicker) to change slides; while media is live the change goes straight to air. Media is not sent to the ATEM.</p>
+        <span class="label-hint span-full">PageDown / PageUp or a clicker changes slides, straight to air while media is live. Media is not sent to the ATEM.</span>
       </div>
     </section>
 
@@ -435,6 +443,12 @@
             <option value="bridge">Lyrics Bridge app (OpenLP, FreeShow or VerseVIEW over the internet)</option>
           </select>
         </div>
+        <div class="field-group span-full">
+          <span id="openlp-status" role="status" aria-live="polite">Not following.</span>
+        </div>
+        <details class="more-options span-full" id="lyrics-setup">
+          <summary>Connection setup <span class="label-hint">address, ports, password or bridge key</span></summary>
+          <div class="ticker-panel-grid">
         <div class="field-group" data-lyrics-source="openlp freeshow verseview">
           <label for="openlp-host">Computer running it (host name or IP)</label>
           <input type="text" id="openlp-host" value="127.0.0.1" autocomplete="off" spellcheck="false" onchange="onOpenLpConfigChange()" />
@@ -454,13 +468,12 @@
           </div>
           <span id="bridge-app-status" role="status" aria-live="polite">No bridge key yet.</span>
         </div>
-        <div class="field-group span-full">
-          <span id="openlp-status" role="status" aria-live="polite">Not following.</span>
-        </div>
         <p class="ticker-export-note span-full" data-lyrics-source="openlp">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
         <p class="ticker-export-note span-full" data-lyrics-source="freeshow" hidden>Take to Air starts following: the text of the slide FreeShow shows live appears as the lower third, using the current lower-third style. Clearing the slide in FreeShow clears it. CLEAR stops following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; re-enter it after reloading.</p>
         <p class="ticker-export-note span-full" data-lyrics-source="verseview" hidden>Take to Air starts following: the slide VerseVIEW presents (what its Stage View shows) appears as the lower third, using the current lower-third style. If VerseVIEW shows a second language, it appears on the lines below the first. Closing or blanking the presentation clears it. CLEAR stops following. In VerseVIEW, open Remote VerseVIEW, pick an IP address and port, and press Enable. Enter that same IP address here (127.0.0.1 works only if you picked 127.0.0.1 there).</p>
         <p class="ticker-export-note span-full" data-lyrics-source="bridge" hidden>For an Overlay server outside your network. Install the Overlay Lyrics Bridge on the computer running OpenLP, FreeShow or VerseVIEW (<a href="https://github.com/jabez4jc/Overlay/releases/latest" target="_blank" rel="noopener">download</a>), create a bridge key here, and paste it into the bridge's window (it opens in the web browser on that computer). Take to Air (Follow Lyrics Bridge) puts its live slide on air as the lower third; CLEAR stops. The key only lets the bridge send lyrics (and, if you turn on ATEM upload in the bridge, receive the ATEM PNG for your switcher's media pool): it cannot change graphics or settings, and it does not reveal the Session ID. The key is shown once; creating a new one disconnects the old bridge.</p>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -472,10 +485,6 @@
           <label class="verse-text-include">
             <input type="checkbox" id="media-window-enabled" onchange="onMediaWindowChange()" />
             Cut a video window (keyed area) out of the image
-          </label>
-          <label class="verse-text-include">
-            <input type="checkbox" id="media-window-live" checked />
-            While media is on air, window changes go straight to air
           </label>
         </div>
         <div class="field-group span-full">
@@ -489,40 +498,49 @@
             <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('large')" title="Large centred camera window with an image frame around it">Large centre</button>
           </div>
         </div>
-        <div class="field-group span-full">
+        <div class="field-group">
           <label for="media-window-fit">Image on a split layout</label>
           <select id="media-window-fit" onchange="onMediaWindowChange()">
-            <option value="frame">Full frame (window cuts into the image)</option>
-            <option value="fit">Fit to the image side (whole image, black bars)</option>
-            <option value="fill">Fill the image side (crop the edges)</option>
+            <option value="frame">Full frame</option>
+            <option value="fit">Fit (black bars)</option>
+            <option value="fill">Fill (crop edges)</option>
           </select>
         </div>
-        <div class="field-group span-full">
-          <label for="media-window-crop">When filling, keep the image's</label>
+        <div class="field-group">
+          <label for="media-window-crop">When filling, keep</label>
           <select id="media-window-crop" onchange="onMediaWindowChange()">
-            <option value="center">Centre (crop both edges)</option>
-            <option value="left">Left side (crop the right)</option>
-            <option value="right">Right side (crop the left)</option>
-            <option value="top">Top (crop the bottom)</option>
-            <option value="bottom">Bottom (crop the top)</option>
+            <option value="center">Centre</option>
+            <option value="left">Left side</option>
+            <option value="right">Right side</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
           </select>
         </div>
-        <div class="field-group span-full">
+        <div class="field-group">
           <span class="setting-label">Drag on PVW moves</span>
           <select id="media-drag-target" aria-label="Drag on PVW moves" onchange="updatePreview()">
-            <option value="window">The video window</option>
-            <option value="image">The image (wheel or pinch zooms it)</option>
+            <option value="window">Window</option>
+            <option value="image">Image</option>
           </select>
         </div>
+        <div class="field-group"><button type="button" class="btn-preset-io reset-image" onclick="resetMediaImage()">Reset image size</button></div>
+        <details class="more-options span-full">
+          <summary>Fine-tune position and size <span class="label-hint">exact numbers and help</span></summary>
+          <div class="ticker-panel-grid numbers-grid">
+          <label class="verse-text-include span-full">
+            <input type="checkbox" id="media-window-live" checked />
+            While media is on air, window changes go straight to air
+          </label>
         <div class="field-group"><label for="media-image-zoom">Image zoom (%)</label><input type="number" id="media-image-zoom" min="10" max="500" step="1" value="100" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-image-x">Image X offset (%)</label><input type="number" id="media-image-x" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-image-y">Image Y offset (%)</label><input type="number" id="media-image-y" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><span class="setting-label">&nbsp;</span><button type="button" class="btn-preset-io" onclick="resetMediaImage()">Reset image size</button></div>
         <div class="field-group"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
         <div class="field-group"><label for="media-window-h">Window height (%)</label><input type="number" id="media-window-h" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
         <p class="ticker-export-note span-full">On the PVW monitor: drag inside the window to move it, drag its corner handle to resize it, or drag on the image to draw a new window. Keyboard: arrow keys move it (Shift for bigger steps); Alt/Option + arrows resize it. Set "Drag on PVW moves" to the image to move and zoom the image instead: drag to move it, use the mouse wheel or a trackpad pinch to zoom, or arrow keys and Alt/Option + Up/Down. The window shows the output's key colour (or transparency), so your switcher's chroma key reveals the camera there. In Lyrics mode it cuts the window out of the media on air behind the lyrics, and on a split layout the lyrics move into the image side.</p>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -612,7 +630,7 @@
       <div class="presets-header">
         <span class="presets-label" id="presets-label">Reference Presets</span>
         <div class="presets-actions">
-          <button class="btn-save-preset" onclick="saveCurrentPreset()" title="Save the current content for quick recall">
+          <button class="btn-save-preset" onclick="saveCurrentPreset()" title="Presets are saved on the server with this session. Loading one changes content, not appearance.">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             Save Preset
           </button>
@@ -626,7 +644,7 @@
           </button>
         </div>
       </div>
-      <p class="presets-help">Presets are saved on the server with this session and synchronized across connected controls. Loading one recalls content without changing appearance settings. <span id="preset-save-status" role="status" aria-live="polite"></span></p>
+      <p class="presets-help"><span id="preset-save-status" role="status" aria-live="polite"></span></p>
       <!-- Overlay presets (Bible + Speaker) -->
       <div class="presets-list" id="presets-list-overlay">
         <span class="presets-empty" id="presets-empty-overlay">No reference presets yet. Save the current reference for quick recall.</span>
@@ -1360,7 +1378,7 @@
           <div class="guide-section-heading">
             <span class="guide-step-tag">Start here</span>
             <h3>One session connects every screen</h3>
-            <p>Use the same session ID in Control, Output, and every operator browser. Use a different session ID for each independent production.</p>
+            <p>Type a session ID of at least 6 characters. Use the same ID in Control, Output, and every operator browser, and a different one for each independent production. The server deletes a session’s settings and presets after 2 weeks without use, or after 2 months if it is locked with a PIN.</p>
           </div>
           <div class="guide-flow" aria-label="Live overlay workflow">
             <div class="guide-flow-step"><span>1</span><strong>Choose</strong><small>content mode</small></div>
@@ -1442,7 +1460,7 @@
           <div class="guide-two-column">
             <div class="guide-feature"><strong>Save Preset</strong><p>Saves reusable content for the current mode to this session. Wait for the saved confirmation before closing the page.</p></div>
             <div class="guide-feature"><strong>Move to another session</strong><p>Download Session Setup from the source session, open a different destination session ID, then choose Import Setup Here.</p></div>
-            <div class="guide-feature"><strong>Lock with a PIN</strong><p>So nobody else who opens your session ID can take over, set a PIN (4 to 8 digits) when the new session offers one, or in <strong>Settings → Session &amp; Sync → Session PIN</strong>. Other control pages, even ones already open, must enter it; outputs never need it. Each browser remembers the PIN until it is changed.</p></div>
+            <div class="guide-feature"><strong>Lock with a PIN</strong><p>So nobody else who opens your session ID can take over, set a PIN (4 to 8 digits) when the new session offers one, or in <strong>Settings → Session &amp; Sync → Session PIN</strong>. Other control pages, even ones already open, must enter it; outputs never need it. Each browser remembers the PIN until it is changed. A locked session is kept for 2 months without use; an unlocked one for 2 weeks.</p></div>
           </div>
           <p class="guide-note"><strong>Good to know:</strong> Importing into the same session is unnecessary. Connected controls receive server updates automatically.</p>
         </section>

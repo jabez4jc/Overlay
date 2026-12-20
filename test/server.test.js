@@ -253,6 +253,14 @@ test('persists session settings and synchronizes all controls in the room', asyn
   assert.equal(fs.existsSync(path.join(sessionDataDir, 'saved-session.json')), true);
 });
 
+test('a new session ID needs six characters for control, not for outputs', async () => {
+  const short = new WebSocket(`${wsUrl}/?session=abc&role=control`);
+  const code = await new Promise((resolve) => short.once('close', resolve));
+  assert.equal(code, 1008);
+  const output = await connectWebSocket(`${wsUrl}/?session=abc&role=output`);
+  output.socket.close();
+});
+
 test('rejects invalid WebSocket connection parameters', async () => {
   const socket = new WebSocket(`${wsUrl}/?session=bad%20id&role=control`);
   socket.on('error', () => {});

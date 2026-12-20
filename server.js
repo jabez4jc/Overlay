@@ -32,10 +32,13 @@ const freeshow = require('./lib/freeshow');
 const verseview = require('./lib/verseview');
 const { createBridgeKeyStore } = require('./lib/bridge-keys');
 const { createSessionLockStore } = require('./lib/session-locks');
+const { createSessionRetention } = require('./lib/session-retention');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
 const MAX_SESSION_ID_LENGTH = 40;
+const MIN_SESSION_ID_LENGTH = 6; // for new sessions; shorter ones with saved data keep working
+const RETENTION_SWEEP_MS = 6 * 60 * 60 * 1000;
 const MAX_WS_PAYLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_CLIENTS_PER_SESSION = 32;
 // The server, not the browser, connects to OpenLP/FreeShow/VerseVIEW (avoids CORS and HTTPS mixed-content blocks).
@@ -305,6 +308,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const sessionId = normalizeSessionId(rawSessionId);
+    if (sessionExists(sessionId)) retention.touch(sessionId); // outputs that only poll are still use
     const state = getState(sessionId);
     const parsePayload = (raw) => {
       if (!raw) return null;
@@ -659,13 +663,14 @@ function getState(sessionId) {
 }
 
 function joinRoom(sessionId, ws) {
+  retention.touch(sessionId);
   if (!rooms.has(sessionId)) rooms.set(sessionId, new Set());
   rooms.get(sessionId).add(ws);
 }
 
 function leaveRoom(ws) {
   for (const [id, clients] of rooms) {
-    clients.delete(ws);
+    if (clients.delete(ws)) retention.touch(id); // inactivity counts from the last disconnect
     if (clients.size === 0) {
       rooms.delete(id);
       sessionState.delete(id);   // clean up state when room is empty
@@ -864,6 +869,45 @@ function startOpenLp(sessionId, config) {
 // ── Session PIN ─────────────────────────────────────────────────────────────
 // Locks a session's control pages (not its outputs) to people who know the PIN.
 const sessionLocks = createSessionLockStore(path.join(SESSION_DATA_DIR, 'session-locks.store'));
+
+// ── Retention of unused sessions ────────────────────────────────────────────
+function sessionExists(sessionId) {
+  return sessionLocks.isLocked(sessionId) || fs.existsSync(getSessionSettingsPath(sessionId));
+}
+
+function listStoredSessionIds() {
+  let files = [];
+  try { files = fs.readdirSync(SESSION_DATA_DIR); } catch (_) {}
+  return [
+    ...files.filter((f) => /^[a-zA-Z0-9_-]+\.json$/.test(f)).map((f) => f.slice(0, -5)),
+    ...sessionLocks.ids(),
+    ...bridgeKeys.ids(),
+  ];
+}
+
+function deleteStoredSession(sessionId) {
+  fs.rmSync(getSessionSettingsPath(sessionId), { force: true });
+  for (const variant of ['', 'straight', 'premultiplied']) {
+    fs.rmSync(getAtemExportPathForSessionVariant(sessionId, variant), { force: true });
+  }
+  bridgeKeys.revoke(sessionId);
+  sessionLocks.removePin(sessionId);
+  sessionState.delete(sessionId);
+}
+
+const retention = createSessionRetention(path.join(SESSION_DATA_DIR, 'session-activity.store'), {
+  listIds: listStoredSessionIds,
+  isLocked: sessionLocks.isLocked,
+  isInUse: (sessionId) => rooms.has(sessionId) || bridges.has(sessionId),
+  remove: deleteStoredSession,
+});
+
+function sweepSessions() {
+  const expired = retention.sweep();
+  if (expired.length) console.log(`  Deleted ${expired.length} unused session(s): ${expired.join(', ')}`);
+}
+sweepSessions();
+setInterval(sweepSessions, RETENTION_SWEEP_MS).unref();
 const SESSION_LOCK_ACTIONS = new Set(['session-auth', 'session-unlock', 'session-pin']);
 // ponytail: wrong-PIN counts live in memory, so a restart resets them; persist them if that matters.
 const pinFailures = new Map(); // session id -> { count, until }
@@ -1029,6 +1073,11 @@ wss.on('connection', (ws, req) => {
 
   if (!isValidSessionId(rawSessionId) || (role !== 'control' && role !== 'output')) {
     ws.close(1008, 'Invalid connection parameters');
+    return;
+  }
+
+  if (role === 'control' && sessionId.length < MIN_SESSION_ID_LENGTH && !sessionExists(sessionId)) {
+    ws.close(1008, `Session ID needs at least ${MIN_SESSION_ID_LENGTH} characters`);
     return;
   }
 

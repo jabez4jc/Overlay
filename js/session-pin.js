@@ -81,7 +81,7 @@ const PIN_MODAL_TEXT = {
   },
   setup: {
     title: 'Lock this new session?',
-    help: (id) => `Set a PIN so nobody else who opens session #${id} can control it by accident. Outputs do not need the PIN. You can change or remove it in Settings → Session & Sync.`,
+    help: (id) => `Set a PIN so nobody else who opens session #${id} can control it by accident. Outputs do not need the PIN. A locked session is kept for 2 months without use instead of 2 weeks. You can change or remove the PIN in Settings → Session & Sync.`,
     primary: 'Lock session',
     secondary: 'Not now',
   },
@@ -159,9 +159,8 @@ function submitPinModal() {
 
 function cancelPinModal() {
   if (pinModalMode === 'unlock') {
-    // Start a different session: forget this one so the session chooser suggests a new ID.
-    writeLocal('overlayLastSessionId', '');
-    location.href = location.pathname;
+    // Start a different session: the chooser opens with an empty box.
+    location.href = location.pathname + '?new';
     return;
   }
   closePinModal();

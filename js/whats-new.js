@@ -6,6 +6,15 @@
 // Kinds: new, improved, fixed, removed.
 const WHATS_NEW = [
   {
+    date: '2026-12-21',
+    title: 'A new screen layout, and how long sessions are kept',
+    items: [
+      ['improved', 'Preview, Program and Take to Air now sit at the top of every tab, sized to your screen, with the everyday controls right below. Rarely used settings are folded into Reference options, Size and text colour, Connection setup and Fine-tune position and size.'],
+      ['new', 'Unused sessions are now cleared from the server: settings and presets are deleted after 2 weeks without use, or after 2 months if the session is locked with a PIN. Lock the sessions you want to keep longer.'],
+      ['improved', 'Overlay no longer makes up a session ID. Type your own, at least 6 characters. A shorter ID you already use keeps working while its saved settings last.'],
+    ],
+  },
+  {
     date: '2026-12-20',
     title: 'Session PINs, and ATEM stills that match your switcher',
     items: [

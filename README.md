@@ -56,6 +56,13 @@ Keyboard shortcuts:
 - Existing browser-only settings initialize a session automatically the first time it is opened on a server with no saved snapshot.
 - Live `PGM` visibility is intentionally transient. Saved settings and presets survive a restart; an on-air graphic is not automatically replayed after one.
 
+### Session IDs and retention
+
+- A new session ID needs at least 6 characters (letters, numbers, `-`, `_`). The control page never invents one. A shorter ID keeps working while the server still has saved data for it.
+- The server deletes a session's settings and presets after **14 days** without use, or **60 days** if it is locked with a PIN. Its PIN, bridge key and ATEM PNG go with it. An open control, output or bridge connection counts as use.
+- Last-use times are kept in `session-activity.store` in `SESSION_DATA_DIR`. Sessions that have no entry yet (including all of them on the first run) start their clock then. The sweep runs at start-up and every 6 hours.
+- A browser that used a session keeps its own local copy of the presets, and can restore them if it opens the same ID again.
+
 ### Session PIN
 
 A session can be locked with a PIN (4 to 8 digits) so nobody else who opens the same session ID can control it by accident. Outputs never need the PIN.

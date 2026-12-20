@@ -150,24 +150,30 @@ function sanitizeSessionId(value) {
     .slice(0, 40);
 }
 
-function makeRandomSessionId() {
-  return Math.random().toString(36).slice(2, 9);
+const MIN_SESSION_ID_LENGTH = 6;
+const SHORT_SESSION_MESSAGE = `Use at least ${MIN_SESSION_ID_LENGTH} characters.`;
+
+// New session IDs need six characters. A shorter one still opens if the server has saved data for it.
+async function isUsableSessionId(id) {
+  if (id.length >= MIN_SESSION_ID_LENGTH) return true;
+  if (!id || location.protocol === 'file:') return false;
+  try {
+    const response = await fetch('/api/state?session=' + encodeURIComponent(id), { cache: 'no-store' });
+    return response.ok && !!(await response.json()).settings;
+  } catch (_) {
+    return false;
+  }
 }
 
-function showSessionIdModal(suggested) {
+function showSessionIdModal(remembered, error = '') {
   return new Promise((resolve) => {
     const modal = document.getElementById('session-modal');
     const input = document.getElementById('session-modal-input');
     const okBtn = document.getElementById('session-modal-ok');
-    const cancelBtn = document.getElementById('session-modal-cancel');
     const errorEl = document.getElementById('session-modal-error');
-    if (!modal || !input || !okBtn || !cancelBtn || !errorEl) {
-      resolve(suggested);
-      return;
-    }
 
-    input.value = suggested;
-    errorEl.textContent = '';
+    input.value = remembered;
+    errorEl.textContent = error;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     setTimeout(() => {
@@ -175,56 +181,44 @@ function showSessionIdModal(suggested) {
       input.select();
     }, 0);
 
-    const cleanup = () => {
-      modal.classList.remove('open');
-      modal.setAttribute('aria-hidden', 'true');
-      okBtn.removeEventListener('click', onOk);
-      cancelBtn.removeEventListener('click', onCancel);
-      input.removeEventListener('keydown', onKeyDown);
-    };
-
-    const onOk = () => {
+    const onOk = async () => {
       const value = sanitizeSessionId(input.value);
-      if (!value) {
-        errorEl.textContent = 'Please enter a valid Session ID.';
+      if (!(await isUsableSessionId(value))) {
+        errorEl.textContent = SHORT_SESSION_MESSAGE;
         input.focus();
         return;
       }
-      cleanup();
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      okBtn.removeEventListener('click', onOk);
+      input.removeEventListener('keydown', onKeyDown);
       resolve(value);
-    };
-
-    const onCancel = () => {
-      cleanup();
-      resolve(suggested);
     };
 
     const onKeyDown = (ev) => {
       if (ev.key === 'Enter') {
         ev.preventDefault();
         onOk();
-      } else if (ev.key === 'Escape') {
-        ev.preventDefault();
-        onCancel();
       }
     };
 
     okBtn.addEventListener('click', onOk);
-    cancelBtn.addEventListener('click', onCancel);
     input.addEventListener('keydown', onKeyDown);
   });
 }
 
 async function getOrCreateSessionId() {
   const params = new URLSearchParams(location.search);
-  const remembered = (() => {
-    try { return sanitizeSessionId(localStorage.getItem('overlayLastSessionId')); } catch (_) { return ''; }
-  })();
+  const isNew = params.has('new'); // "New Session" starts with an empty box
+  params.delete('new');
 
   let id = sanitizeSessionId(params.get('session'));
-  if (!id) {
-    const suggested = remembered || makeRandomSessionId();
-    id = await showSessionIdModal(suggested);
+  if (!(await isUsableSessionId(id))) {
+    let remembered = '';
+    if (!isNew) {
+      try { remembered = sanitizeSessionId(localStorage.getItem('overlayLastSessionId')); } catch (_) {}
+    }
+    id = await showSessionIdModal(id || remembered, id ? SHORT_SESSION_MESSAGE : '');
   }
 
   params.set('session', id);
@@ -3780,6 +3774,9 @@ function getOpenLpConfig(includePassword = true) {
 }
 
 function restoreOpenLpConfig() {
+  // First-time setup is shown open; once a connection has been saved it stays folded away.
+  const setup = document.getElementById('lyrics-setup');
+  try { if (setup) setup.open = !localStorage.getItem(OPENLP_CONFIG_KEY); } catch (_) {}
   try {
     const saved = JSON.parse(localStorage.getItem(OPENLP_CONFIG_KEY) || 'null');
     if (saved) {
@@ -3934,7 +3931,7 @@ function buildShowMessage(data, settings = getSettings()) {
 
 // ── New Session ───────────────────────────────────────────────────────────────
 function openNewSession() {
-  window.open(location.pathname, '_blank');
+  window.open(location.pathname + '?new', '_blank');
 }
 
 function initSettingsPanelUi() {

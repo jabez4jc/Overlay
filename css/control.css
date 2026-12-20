@@ -4014,3 +4014,63 @@ html[data-control-theme="modernist"] .guide-nav-item.active span { color: #fff; 
   border: 1px solid rgba(0, 0, 0, .6);
   border-radius: 2px;
 }
+
+/* ── Workbench layout ─────────────────────────────────────────────────────────
+   Monitors and Take to Air first, sized to the screen; each tab's everyday fields
+   follow, and rarely used ones sit in "More options" blocks. */
+.more-options.span-full { grid-column: 1 / -1; }
+.field-group > .label-hint, .ticker-panel-grid > .label-hint { display: block; margin: 0; font-size: .74rem; }
+.reset-image { align-self: end; min-height: 40px; }
+.presets-help { margin: 0; }
+.more-options { border-top: 1px solid var(--color-divider); padding-top: 8px; }
+.more-options > summary {
+  cursor: pointer;
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.more-options[open] > summary { margin-bottom: 10px; }
+.numbers-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (min-width: 901px) {
+  #panel-key-window .ticker-panel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #panel-key-window .key-window-layouts { margin-top: 0; }
+  .custom-grid { grid-template-columns: minmax(0, 1fr) 170px; }
+  .custom-grid > .span-full { grid-column: 1; }
+}
+
+@media (min-width: 1101px) {
+  .control-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  }
+  .control-column > * { grid-column: 1 / -1; min-width: 0; }
+  .control-column > :is(#panel-media, #panel-lyrics) { grid-column: 1; }
+  .control-column > #panel-key-window { grid-column: 2; }
+  /* 32/9 = two 16:9 monitors side by side; the height follows the window. */
+  .control-column > .monitors-section {
+    justify-self: center;
+    width: min(100%, calc(clamp(170px, 100dvh - 620px, 420px) * 32 / 9 + 14px));
+  }
+  .control-column > .actions { order: -1; position: static; }
+  #panel-media .field-group, #panel-lyrics > .ticker-panel-grid > .field-group { grid-column: 1 / -1; }
+  .bible-grid .bible-lookup { grid-column: 1 / 4; }
+  .bible-grid > .more-options:not([open]) { grid-column: 4 / -1; align-self: start; }
+  .bible-grid { grid-template-columns: minmax(150px, 1.3fr) minmax(80px, .5fr) minmax(150px, 1fr) minmax(180px, 1.3fr) minmax(130px, .8fr); }
+  .bible-grid .bible-translation { grid-column: 4; }
+  .bible-grid .bible-ref-lang { grid-column: 5; }
+  .bible-grid .bible-verse .label-hint { display: none; }
+}
+
+@media (max-width: 1500px) {
+  .header-shortcuts { display: none; }
+}
+@media (max-width: 900px) {
+  .numbers-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  /* All six tabs stay on screen; in one row they pushed the page wider than a phone. */
+  .mode-toggle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
