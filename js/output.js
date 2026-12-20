@@ -24,6 +24,8 @@ const ltWrap   = document.getElementById('lt-wrap');
 const ltRoot   = document.getElementById('lt-root');
 const ltAccent = document.getElementById('lt-accent');
 const ltLogo   = document.getElementById('lt-logo');
+let ltLogoSize = 110;    // lower-third logo Size setting (fitLtLogoSpace)
+let ltFixedHeight = 0;  // BG Height setting, 0 = automatic
 const ltText   = document.getElementById('lt-text');
 const ltLine1  = document.getElementById('lt-line1');
 const ltLine2  = document.getElementById('lt-line2');
@@ -657,8 +659,8 @@ function applySettings(s) {
 
   // ── Logo ──────────────────────────────────────────────────────────────────
   // Logo max-height is controlled by the operator slider; --logo-max-h CSS var
-  document.documentElement.style.setProperty('--logo-max-h', (s.logoSize || 110) + 'px');
-  document.documentElement.style.setProperty('--lt-logo-space', (Math.max(40, parseInt(s.logoSize || 110, 10)) + 48) + 'px');
+  ltLogoSize = Math.max(40, parseInt(s.logoSize || 110, 10) || 110);
+  ltFixedHeight = configuredMinHeight;
 
   if (s.logoDataUrl && s.lowerThirdLogoEnabled !== false) {
     ltLogo.src           = s.logoDataUrl;
@@ -674,6 +676,7 @@ function applySettings(s) {
     ltLogo.src           = '';
     ltRoot.classList.remove('has-logo', 'logo-pos-left', 'logo-pos-right');
   }
+  fitLtLogoSpace();
 
   applyOutputLogo(s);
 
@@ -711,6 +714,20 @@ function hydrateMediaSettings(settings) {
   } catch (_) {}
   return hydrated;
 }
+
+// Size the lower-third logo and the room around it from the logo's real size: the text
+// leaves room for its actual width (a wide logo would otherwise cover the text), and the
+// bar grows to fit a tall logo. With a fixed BG Height the logo shrinks to fit the bar instead.
+function fitLtLogoSpace() {
+  const root = document.documentElement.style;
+  const maxH = ltFixedHeight ? Math.max(20, Math.min(ltLogoSize, ltFixedHeight - 12)) : ltLogoSize;
+  root.setProperty('--logo-max-h', maxH + 'px');
+  const shown = ltLogo.style.display !== 'none' && ltLogo.offsetHeight > 0;
+  root.setProperty('--lt-logo-space', Math.max(maxH + 48, ltLogo.offsetWidth + 44) + 'px');
+  root.setProperty('--lt-logo-min-h', shown && !ltFixedHeight ? (ltLogo.offsetHeight + 24) + 'px' : '0px');
+}
+ltLogo.addEventListener('load', fitLtLogoSpace);
+window.addEventListener('resize', fitLtLogoSpace);
 
 function applyOutputLogo(s) {
   if (!outputLogo) return;

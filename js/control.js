@@ -2119,6 +2119,24 @@ function fitCustomTextToBox(line1El, textContainerEl, data, settings) {
   line1El.style.fontSize = `${best}px`;
 }
 
+// The monitors' copy of fitLtLogoSpace in output.js: the logo's height in monitor pixels
+// (kept inside a fixed BG Height), then the text room and bar height from its real size.
+function monitorLogoHeight(settings, scale) {
+  const size = Math.max(40, parseInt(settings.logoSize || 110, 10) || 110);
+  const fixed = parseInt(settings.ltMinHeight || 0, 10);
+  return Math.round((fixed ? Math.max(20, Math.min(size, fixed - 12)) : size) * scale);
+}
+
+function fitMonitorLogoSpace(lt, img, logoH, scale, settings) {
+  const fixed = parseInt(settings.ltMinHeight || 0, 10);
+  const fit = () => {
+    lt.style.setProperty('--lt-logo-space-preview', `${Math.max(logoH + 14, img.offsetWidth + 10)}px`);
+    lt.style.setProperty('--lt-logo-min-h-preview', !fixed && img.offsetHeight ? `${img.offsetHeight + Math.round(24 * scale)}px` : '0px');
+  };
+  img.onload = fit;
+  fit();
+}
+
 function applyMonitorOutputLogo(imgEl, viewportEl, settings) {
   if (!imgEl || !settings) return;
   const enabled = !!(settings.outputLogoEnabled && settings.logoDataUrl);
@@ -2368,14 +2386,16 @@ function updatePreview() {
     logoImg.classList.toggle('logo-right', settings.logoPosition === 'right');
     logoImg.classList.toggle('logo-left',  settings.logoPosition !== 'right');
     // Scale logo max-height to the preview viewport
-    const logoH = Math.round((settings.logoSize || 110) * getMonitorScale(previewViewport, settings));
+    const previewScale = getMonitorScale(previewViewport, settings);
+    const logoH = monitorLogoHeight(settings, previewScale);
     logoImg.style.maxHeight = logoH + 'px';
     logoImg.style.height    = 'auto';
-    lt.style.setProperty('--lt-logo-space-preview', `${logoH + 14}px`);
+    fitMonitorLogoSpace(lt, logoImg, logoH, previewScale, settings);
   } else {
     logoImg.classList.add('hidden');
     logoImg.removeAttribute('src');
     lt.style.removeProperty('--lt-logo-space-preview');
+    lt.style.removeProperty('--lt-logo-min-h-preview');
   }
 
   const ltText = lt.querySelector('.lt-text');
@@ -3340,18 +3360,18 @@ function updateProgramMonitor() {
       if (pgmLogo) {
         if (s?.logoDataUrl && s.lowerThirdLogoEnabled !== false) {
           const scale = getMonitorScale(pgmViewport, s || {});
-          const logoH = Math.round((s.logoSize || 110) * scale);
+          const logoH = monitorLogoHeight(s, scale);
           pgmLogo.src = s.logoDataUrl;
           pgmLogo.classList.remove('hidden');
           pgmLogo.classList.toggle('logo-right', s.logoPosition === 'right');
           pgmLogo.classList.toggle('logo-left', s.logoPosition !== 'right');
           pgmLogo.style.maxHeight = logoH + 'px';
-          if (pgmLt) pgmLt.style.setProperty('--lt-logo-space-preview', `${logoH + 14}px`);
+          if (pgmLt) fitMonitorLogoSpace(pgmLt, pgmLogo, logoH, scale, s);
         }
         else {
           pgmLogo.classList.add('hidden');
           pgmLogo.removeAttribute('src');
-          if (pgmLt) pgmLt.style.removeProperty('--lt-logo-space-preview');
+          if (pgmLt) { pgmLt.style.removeProperty('--lt-logo-space-preview'); pgmLt.style.removeProperty('--lt-logo-min-h-preview'); }
         }
       }
     }
@@ -4631,7 +4651,18 @@ function loadSettings() {
     if (chromaNote) chromaNote.style.display = (restoredChroma === 'transparent') ? '' : 'none';
 
     const savedLogo = localStorage.getItem('overlayLogo-' + SESSION_ID);
-    if (savedLogo) { logoDataUrl = savedLogo; restoreLogoUI(savedLogo); }
+    if (savedLogo) {
+      logoDataUrl = savedLogo;
+      restoreLogoUI(savedLogo);
+      // Logos saved before padding was trimmed: trim them now.
+      trimLogoPadding(savedLogo).then(trimmed => {
+        if (trimmed === savedLogo || logoDataUrl !== savedLogo) return;
+        logoDataUrl = trimmed;
+        try { localStorage.setItem('overlayLogo-' + SESSION_ID, trimmed); } catch (_) {}
+        restoreLogoUI(trimmed);
+        onSettingsChange();
+      });
+    }
 
     const storedModeSettings = JSON.parse(localStorage.getItem(OVERLAY_MODE_SETTINGS_KEY_PREFIX + SESSION_ID) || 'null');
     const fallbackModeSettings = pickModeDependentSettings(saved);
@@ -4984,13 +5015,60 @@ function onLogoChange() {
   const file = document.getElementById('logo-file').files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
-    logoDataUrl = e.target.result;
+  reader.onload = async e => {
+    logoDataUrl = await trimLogoPadding(e.target.result);
     try { localStorage.setItem('overlayLogo-' + SESSION_ID, logoDataUrl); } catch (_) {}
     restoreLogoUI(logoDataUrl, file.name);
     onSettingsChange();
   };
   reader.readAsDataURL(file);
+}
+
+// Crop a logo's transparent border, so the Size sliders size the artwork itself
+// (a 2000px canvas with the mark in the middle 40% otherwise shows at 40% of the size).
+// Very large logos are scaled down too. SVGs and logos with nothing to crop are kept as they are.
+const LOGO_MAX_PX = 1200;
+function trimLogoPadding(dataUrl) {
+  if (!/^data:image\/(png|webp|gif|avif)/i.test(dataUrl || '')) return Promise.resolve(dataUrl);
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onerror = () => resolve(dataUrl);
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const a = ctx.getImageData(0, 0, w, h).data;
+        let top = h, left = w, right = -1, bottom = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (a[(y * w + x) * 4 + 3] > 8) { // ignore near-invisible specks
+              if (x < left) left = x;
+              if (x > right) right = x;
+              if (y < top) top = y;
+              bottom = y;
+            }
+          }
+        }
+        if (right < 0) return resolve(dataUrl); // fully transparent: leave it
+        const cw = right - left + 1, ch = bottom - top + 1;
+        const scale = Math.min(1, LOGO_MAX_PX / Math.max(cw, ch));
+        if (cw === w && ch === h && scale === 1) return resolve(dataUrl);
+        const out = document.createElement('canvas');
+        out.width = Math.max(1, Math.round(cw * scale));
+        out.height = Math.max(1, Math.round(ch * scale));
+        const octx = out.getContext('2d');
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(c, left, top, cw, ch, 0, 0, out.width, out.height);
+        resolve(out.toDataURL('image/png'));
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    img.src = dataUrl;
+  });
 }
 
 function restoreLogoUI(dataUrl, fileName) {

@@ -234,6 +234,8 @@ body.chroma-transparent { background: transparent !important; }
   text-align: left;
 }
 
+/* A tall logo makes the bar taller (output.js sets this; 0 with a fixed BG Height). */
+.lower-third.has-logo { min-height: var(--lt-logo-min-h, 0px); }
 .lower-third.has-logo.logo-pos-left .lt-text {
   padding-left: calc(var(--lt-text-pad-left, 28px) + var(--lt-logo-space, 150px));
 }

@@ -1272,7 +1272,10 @@ async function applyStateToExportPage(page, state) {
     else window.handleMessage({ action: 'clear' });
     window.handleMessage({ action: 'clear-ticker' });
 
-    // Ensure fonts and final paint settle before screenshot.
+    // Ensure images (the logo), fonts and final paint settle before screenshot.
+    await Promise.all([...document.images]
+      .filter(img => img.getAttribute('src') && !img.complete)
+      .map(img => img.decode().catch(() => {})));
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch (_) {}
     }

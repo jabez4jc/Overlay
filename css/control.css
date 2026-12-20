@@ -687,6 +687,7 @@ input::placeholder { color: var(--text-dim); }
   z-index: 1;
 }
 
+.lower-third.has-logo { min-height: var(--lt-logo-min-h-preview, 0px); }
 .lower-third.has-logo.logo-pos-left .lt-text {
   padding-left: calc(var(--lt-text-pad-left-preview, 14px) + var(--lt-logo-space-preview, 46px));
 }
