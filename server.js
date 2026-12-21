@@ -33,6 +33,7 @@ const verseview = require('./lib/verseview');
 const { createBridgeKeyStore } = require('./lib/bridge-keys');
 const { createSessionLockStore } = require('./lib/session-locks');
 const { createSessionRetention } = require('./lib/session-retention');
+const { createFeedbackHandler } = require('./lib/github-feedback');
 
 const PORT = parseInt(process.env.PORT, 10) || 3333;
 const ROOT = __dirname;
@@ -290,11 +291,22 @@ const MIME = {
 };
 
 // ── HTTP Server ───────────────────────────────────────────────────────────────
+const handleFeedback = createFeedbackHandler({
+  token: String(process.env.GITHUB_FEEDBACK_TOKEN || '').trim(),
+  repo: String(process.env.GITHUB_FEEDBACK_REPO || 'jabez4jc/Overlay').trim(),
+  branch: String(process.env.GITHUB_FEEDBACK_BRANCH || 'feedback-uploads').trim(),
+});
+
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url || '/', 'http://localhost');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/feedback') {
+    handleFeedback(req, res);
+    return;
+  }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     writeResponse(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed', { Allow: 'GET, HEAD' });
@@ -521,8 +533,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const safePath = path.posix.normalize(rawPath);
-  const publicPath = safePath === '/' ? '/index.html' : safePath;
+  // The home page greets visitors; a link with a session (or "?new" from New Session) opens the control page.
+  const opensControl = reqUrl.searchParams.has('session') || reqUrl.searchParams.has('new');
+  const publicPath = safePath === '/' ? (opensControl ? '/index.html' : '/home.html') : safePath;
   const isPublicFile = publicPath === '/index.html'
+    || publicPath === '/home.html'
     || publicPath === '/output.html'
     || publicPath === '/favicon.svg'
     || publicPath.startsWith('/css/')

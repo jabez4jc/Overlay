@@ -59,6 +59,7 @@ before(async () => {
       PORT: String(port),
       ATEM_PNG_EXPORT: '0',
       SESSION_DATA_DIR: sessionDataDir,
+      GITHUB_FEEDBACK_TOKEN: '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -79,7 +80,16 @@ after(async () => {
 });
 
 test('serves only public application assets', async () => {
-  const controlResponse = await fetch(`${baseUrl}/`);
+  const homeResponse = await fetch(`${baseUrl}/`);
+  assert.equal(homeResponse.status, 200);
+  assert.match(await homeResponse.text(), /id="open-form"/);
+  assert.equal((await fetch(`${baseUrl}/css/home.css`)).status, 200);
+  assert.equal((await fetch(`${baseUrl}/js/home.js`)).status, 200);
+  const feedback = await fetch(`${baseUrl}/api/feedback`, { method: 'POST', body: '{}' });
+  assert.equal(feedback.status, 503); // no GITHUB_FEEDBACK_TOKEN in tests
+  assert.match((await feedback.json()).url, /github\.com\/.+\/issues/);
+
+  const controlResponse = await fetch(`${baseUrl}/?session=test-control`);
   assert.equal(controlResponse.status, 200);
   const controlHtml = await controlResponse.text();
   const controlVersion = controlHtml.match(/css\/control\.css\?v=([a-f0-9]{12})/)?.[1];

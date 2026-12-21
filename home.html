@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay — Live graphics for churches and events</title>
+  <meta name="description" content="Overlay is a free, browser-based graphics controller for churches and live production: lower thirds, Bible verses, lyrics, slides and media, and tickers, with Preview, Program and ATEM output." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" href="assets/brand/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/home.css" />
+</head>
+<body>
+<a class="skip-link" href="#session">Skip to sessions</a>
+
+<header class="nav">
+  <a class="nav-brand" href="./">
+    <img src="assets/brand/reference-overlay-mark.svg" alt="" width="28" height="28" />
+    Overlay
+  </a>
+  <nav aria-label="Page">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#feedback">Feedback</a>
+    <a href="https://github.com/jabez4jc/Overlay" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="kicker">Live graphics for churches and events</span>
+      <h1>Everything on your screen, run from a browser tab.</h1>
+      <p class="lede">Lower thirds, Bible verses, song lyrics, full-screen slides and media with a window for your camera, and scrolling tickers. Prepare it in Preview, take it to Program, and send it to OBS, vMix or straight into your ATEM. Nothing to install on the control computer.</p>
+      <ul class="hero-points">
+        <li>Free and open source</li>
+        <li>Several operators, one server</li>
+        <li>Works on any network you trust</li>
+      </ul>
+    </div>
+
+    <div class="card session-card" id="session">
+      <form id="open-form" class="session-form" novalidate>
+        <span class="card-kicker">Already have a session?</span>
+        <h2 class="card-title">Open your session</h2>
+        <label class="field-label" for="open-id">Session ID</label>
+        <div class="field-row">
+          <input id="open-id" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="e.g. sunday-main" required />
+          <button class="btn btn-primary" type="submit" id="open-btn">Open</button>
+        </div>
+        <p class="field-msg" id="open-msg" aria-live="polite"></p>
+      </form>
+
+      <div class="or"><span>or</span></div>
+
+      <form id="new-form" class="session-form" novalidate>
+        <span class="card-kicker">First time here?</span>
+        <h2 class="card-title">Start a new session</h2>
+        <label class="field-label" for="new-id">Choose a session ID</label>
+        <div class="field-row">
+          <input id="new-id" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="At least 6 characters" required />
+          <button class="btn btn-secondary" type="submit">Create</button>
+        </div>
+        <p class="field-help">Letters, numbers, - or _. Anyone with the ID can open the session, so pick something hard to guess, and lock it with a PIN once it is open.</p>
+        <p class="field-msg" id="new-msg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="band" aria-label="At a glance">
+    <div><strong>6</strong><span>modes: Bible, Speaker, Custom, Ticker, Media, Lyrics</span></div>
+    <div><strong>PVW → PGM</strong><span>build in Preview, take to air with Cut, Swipe or Fade</span></div>
+    <div><strong>ATEM</strong><span>graphics land in the switcher’s media pool</span></div>
+  </section>
+
+  <section class="section" id="features">
+    <span class="kicker">Features</span>
+    <h2>Everything a Sunday service or live event needs on screen.</h2>
+    <div class="grid">
+      <article class="card">
+        <h3 class="card-title">Bible references</h3>
+        <p class="card-body">Type a reference and Overlay fetches the verse in many translations. Long passages wrap and shrink to fit.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Speakers and custom text</h3>
+        <p class="card-body">Names, titles and any two lines of text, with logos and saved presets for the people you show every week.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Lyrics that follow along</h3>
+        <p class="card-body">Follow the live slide in OpenLP, FreeShow or VerseVIEW, locally or over the internet through the Lyrics Bridge.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Media and slides</h3>
+        <p class="card-body">Show images or PowerPoint slides full screen, or with a window cut out for your camera in split-screen and inset layouts.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Tickers</h3>
+        <p class="card-body">Scroll announcements along the bottom of the screen, on their own or alongside other graphics.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Sessions and PINs</h3>
+        <p class="card-body">Each session keeps its own settings and presets. Lock one with a PIN so nobody else can take it over.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <span class="kicker">How it works</span>
+    <h2>On air in three steps.</h2>
+    <ol class="steps">
+      <li><strong>Open a session.</strong> Pick an ID above. The control page remembers your settings and presets for that ID.</li>
+      <li><strong>Add the output.</strong> Copy the Output URL from the control page into OBS or vMix as a browser source, or connect the Lyrics Bridge to your ATEM.</li>
+      <li><strong>Build, then take.</strong> Prepare the next graphic in Preview while Program stays on air, then press Take to Air.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="feedback">
+    <div class="feedback-intro">
+      <span class="kicker">Feedback</span>
+      <h2>Found a bug? Want something new?</h2>
+      <p class="lede">Tell us here and it goes straight to the project’s GitHub issues. Reports are public, so leave out anything private.</p>
+    </div>
+
+    <form id="feedback-form" class="card feedback-form" novalidate>
+      <fieldset class="seg" aria-label="Type">
+        <label class="seg-opt"><input type="radio" name="kind" value="bug" checked /> <span>Bug report</span></label>
+        <label class="seg-opt"><input type="radio" name="kind" value="feature" /> <span>Feature request</span></label>
+      </fieldset>
+
+      <label class="field-label" for="fb-title">Title</label>
+      <input id="fb-title" class="input" name="title" type="text" maxlength="120" required placeholder="Lyrics stop following after a song change" />
+
+      <label class="field-label" for="fb-description">Details</label>
+      <textarea id="fb-description" class="input" name="description" rows="7" maxlength="6000" required placeholder="What happened, what you expected, and the steps to make it happen again. Browser and device help too."></textarea>
+
+      <label class="field-label" for="fb-images">Screenshots <span class="optional">(optional, up to 4 images, 5 MB each)</span></label>
+      <div class="drop" id="fb-drop">
+        <input id="fb-images" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple />
+        <p>Drop images here, paste a screenshot, or <span class="link">choose files</span>.</p>
+      </div>
+      <ul class="thumbs" id="fb-thumbs" aria-label="Attached images"></ul>
+
+      <!-- Left empty by people; bots fill it in. -->
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="fb-submit">Send to GitHub</button>
+        <p class="field-msg" id="fb-msg" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Overlay · © 2026 Jabez Vettriselvan · AGPL-3.0</span>
+  <a href="https://github.com/jabez4jc/Overlay" rel="noopener">Source on GitHub</a>
+</footer>
+
+<script src="js/home.js"></script>
+</body>
+</html>

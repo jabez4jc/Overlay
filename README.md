@@ -19,7 +19,8 @@ npm start
 Run the built-in checks with `npm run check && npm test`.
 
 Open:
-- Control UI: `http://localhost:3333/`
+- Home page: `http://localhost:3333/` (open or start a session, send feedback)
+- Control UI: `http://localhost:3333/?session=<session-id>`
 - Output window: `http://localhost:3333/output.html?session=<session-id>`
 
 Use the **same session ID** in both windows.
@@ -313,6 +314,7 @@ Coolify settings:
    - `ATEM_PNG_MODE=premultiplied`
    - `ATEM_PNG_SESSIONS=<comma-separated-session-ids>` to also render those sessions' ATEM PNGs without a bridge.
    - `SESSION_DATA_DIR=/app/data/sessions` to set the server snapshot directory explicitly.
+   - `GITHUB_FEEDBACK_TOKEN=<token>` to turn on the home page's feedback form (see [Feedback](#feedback)).
 
 If you still prefer Nixpacks:
 - Keep install command as `npm ci` (do not use `--ignore-scripts`).
@@ -322,6 +324,16 @@ If you still prefer Nixpacks:
 ### What's New
 
 The control page opens a What's New window after an update, listing what changed. Each entry shows by itself for 14 days after its date, once per browser, and the **What's New** button at the top opens the full list any time. With each deploy that changes something operators notice, add an entry at the top of `js/whats-new.js`, dated the day it goes live (newest first; kinds `new`, `improved`, `fixed`, `removed`; plain text). `test/whats-new.test.js` checks the entries.
+
+### Feedback
+
+The home page has a bug report and feature request form that files GitHub issues. Set these env vars to turn it on; without a token the form points people to GitHub's own new-issue page instead.
+
+- `GITHUB_FEEDBACK_TOKEN` - a fine-grained personal access token for the repository with **Issues: read and write** and **Contents: read and write**. Keep it in the deployment's secrets, never in the repo.
+- `GITHUB_FEEDBACK_REPO` - `owner/name`, default `jabez4jc/Overlay`.
+- `GITHUB_FEEDBACK_BRANCH` - default `feedback-uploads`. GitHub's API cannot attach files to issues, so screenshots (PNG, JPEG, GIF or WebP only, up to 4 of 5 MB each, checked by their bytes) are committed to this branch and linked from the issue. It is created from the default branch on first use; the default branch is never written to. Images in a private repository are only visible to people with access to it.
+
+Reports get a `bug` or `enhancement` label, @mentions are defused, and each address can send 5 an hour (30 an hour for the whole server).
 
 ## Troubleshooting
 
@@ -359,6 +371,7 @@ The control page opens a What's New window after an update, listing what changed
 
 ## Project Structure
 
+- `home.html`, `css/home.css`, `js/home.js` - Home page: open or start a session, feedback form
 - `index.html` - Control UI
 - `output.html` - Output renderer
 - `js/control.js` - control logic, synchronization, presets, and session transfer
@@ -374,6 +387,7 @@ The control page opens a What's New window after an update, listing what changed
 - `lib/verseview.js` - VerseVIEW live-slide follower, reading its Stage View feed (server-side; not served to browsers)
 - `lib/bridge-keys.js` - Lyrics Bridge key store (hashes only)
 - `lib/session-locks.js` - Session PIN store (salted hashes only)
+- `lib/github-feedback.js` - files home page feedback as GitHub issues, with screenshots
 - `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`, ATEM media pool upload `atem-upload.js`) and its single-executable build (`build.js`)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests
 - `Design/Overlay Design System Template/` - retained Modernist and Nocturne design-system source
