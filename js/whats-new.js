@@ -10,6 +10,7 @@ const WHATS_NEW = [
     title: 'A new screen layout, and how long sessions are kept',
     items: [
       ['new', 'Overlay now opens on a home page. Open your session or start a new one there; links that include a session ID still go straight to the control page.'],
+      ['new', 'The home page has a download button for the Lyrics Bridge that picks the right file for your computer: Windows, Mac or Linux.'],
       ['new', 'Report a bug or ask for a feature from the home page, with screenshots if you like. It is filed as an issue on GitHub.'],
       ['improved', 'Preview, Program and Take to Air now sit at the top of every tab, sized to your screen, with the everyday controls right below. Rarely used settings are folded into Reference options, Size and text colour, Connection setup and Fine-tune position and size.'],
       ['new', 'Unused sessions are now cleared from the server: settings and presets are deleted after 2 weeks without use, or after 2 months if the session is locked with a PIN. Lock the sessions you want to keep longer.'],

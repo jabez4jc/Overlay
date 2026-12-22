@@ -26,6 +26,29 @@ function goToSession(id) {
   location.href = './?session=' + encodeURIComponent(id);
 }
 
+// ── Lyrics Bridge download for this computer's OS ─────────────────────────────
+(function pickBridgeDownload() {
+  const ua = navigator.userAgent;
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ua;
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+  const os = mobile ? '' : /Win/i.test(platform) ? 'windows' : /Mac/i.test(platform) ? 'macos' : /Linux|X11|CrOS/i.test(platform) ? 'linux' : '';
+  const picks = {
+    windows: ['Windows', 'overlay-lyrics-bridge-setup-windows-x64.exe', 'Installer for 64-bit Windows. No administrator rights needed.'],
+    macos: ['macOS', 'overlay-lyrics-bridge-macos.pkg', 'One installer for Apple silicon and Intel Macs.'],
+    linux: ['Linux', 'overlay-lyrics-bridge-linux-x64', 'Single file for 64-bit Linux. Make it executable, then run it.'],
+  };
+  if (mobile) $('dl-note').textContent = 'The bridge runs on the Windows, Mac or Linux computer with your lyrics app. Open this page there to download it.';
+  if (!picks[os]) return;
+  const [name, file, note] = picks[os];
+  const main = $('dl-main');
+  main.href = 'https://github.com/jabez4jc/Overlay/releases/latest/download/' + file;
+  main.textContent = 'Download for ' + name;
+  $('dl-note').textContent = note;
+  document.querySelectorAll('.dl-list a').forEach((a) => {
+    if (a.href.endsWith('/' + file)) a.parentElement.classList.add('current');
+  });
+})();
+
 // ── Sessions ──────────────────────────────────────────────────────────────────
 try { $('open-id').value = sanitizeSessionId(localStorage.getItem('overlayLastSessionId')); } catch (_) {}
 
