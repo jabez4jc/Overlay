@@ -188,3 +188,8 @@ $('feedback-form').addEventListener('submit', async (ev) => {
     button.disabled = false;
   }
 });
+
+// ── Contact ─
+// WhatsApp can't say who is writing, so the message names this page and asks for the rest.
+$('contact-whatsapp').href = 'https://wa.me/919731742722?text=' + encodeURIComponent(
+  `Hi Jabez, I'm writing from the Overlay home page (${location.origin}/).\nMy name: \nChurch or organisation: \n`);

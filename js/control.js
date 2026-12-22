@@ -5105,3 +5105,10 @@ function bindKeyboard() {
     }
   });
 }
+
+// ── Contact ─
+// The credit link opens WhatsApp with a message that says where it came from.
+document.getElementById('contact-whatsapp')?.addEventListener('click', (e) => {
+  e.currentTarget.href = 'https://wa.me/919731742722?text=' + encodeURIComponent(
+    `Hi Jabez, I'm writing from the Overlay control page (${location.origin}/).\nSession: ${SESSION_ID || 'not opened yet'}\nMy name: \nChurch or organisation: \n`);
+});

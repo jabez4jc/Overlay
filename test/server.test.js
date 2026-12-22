@@ -85,6 +85,7 @@ test('serves only public application assets', async () => {
   const homeHtml = await homeResponse.text();
   assert.match(homeHtml, /id="open-form"/);
   assert.match(homeHtml, /releases\/latest\/download\/overlay-lyrics-bridge-macos\.pkg/);
+  assert.match(homeHtml, /wa\.me\/919731742722/);
   assert.equal((await fetch(`${baseUrl}/css/home.css`)).status, 200);
   assert.equal((await fetch(`${baseUrl}/js/home.js`)).status, 200);
   const feedback = await fetch(`${baseUrl}/api/feedback`, { method: 'POST', body: '{}' });

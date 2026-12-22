@@ -176,8 +176,14 @@ textarea.input { resize: vertical; min-height: 140px; }
 .dl-list li.current a::after { content: " · your computer"; color: var(--color-accent-400); font-weight: 400; }
 code { font-size: .9em; color: var(--color-neutral-400); }
 
+/* Contact */
+#contact { display: grid; grid-template-columns: 1.15fr 1fr; gap: calc(var(--space-8) * 2); align-items: center; padding-bottom: calc(var(--space-8) * 3); }
+.contact-list { list-style: none; margin: 0; display: grid; gap: var(--space-4); }
+.contact-list li { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.contact-list span { color: var(--color-neutral-500); }
+
 /* Feedback */
-#feedback { display: grid; grid-template-columns: 1fr 1.4fr; gap: calc(var(--space-8) * 2); align-items: start; padding-bottom: calc(var(--space-8) * 3); }
+#feedback { display: grid; grid-template-columns: 1fr 1.4fr; gap: calc(var(--space-8) * 2); align-items: start; }
 .feedback-intro h2 { margin-bottom: var(--space-6); }
 .seg { display: inline-flex; border: 1px solid var(--color-neutral-800); border-radius: var(--radius-md); padding: 3px; margin: 0; gap: 3px; }
 .seg-opt { position: relative; cursor: pointer; }
@@ -228,7 +234,7 @@ code { font-size: .9em; color: var(--color-neutral-400); }
 }
 
 @media (max-width: 860px) {
-  .hero, #bridge, #feedback { grid-template-columns: 1fr; gap: var(--space-8); }
+  .hero, #bridge, #feedback, #contact { grid-template-columns: 1fr; gap: var(--space-8); }
   .grid, .steps, .band { grid-template-columns: 1fr; }
   .steps { gap: calc(var(--space-8) * 1.5); }
   .nav nav { gap: var(--space-4); }

@@ -6,6 +6,14 @@
 // Kinds: new, improved, fixed, removed.
 const WHATS_NEW = [
   {
+    date: '2026-12-22',
+    title: 'Get in touch',
+    items: [
+      ['new', 'The home page lists contact details for Jabez Vettriselvan: WhatsApp, email and website.'],
+      ['improved', 'The name at the bottom of the control page now opens WhatsApp, with your session ID already in the message.'],
+    ],
+  },
+  {
     date: '2026-12-21',
     title: 'A new screen layout, and how long sessions are kept',
     items: [
