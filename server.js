@@ -663,6 +663,21 @@ const wss = new WebSocketServer({
   perMessageDeflate: false,
 });
 
+// Drops connections that stopped answering (a sleeping laptop, lost Wi-Fi, a crashed OBS or bridge)
+// so their session is freed. Browsers and the bridge answer pings on their own.
+const WS_HEARTBEAT_MS = parseInt(process.env.WS_HEARTBEAT_MS, 10) || 30000;
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+});
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; } // 'close' fires, which leaves the room or drops the bridge
+    ws.isAlive = false;
+    try { ws.ping(); } catch (_) {}
+  }
+}, WS_HEARTBEAT_MS).unref();
+
 // rooms:        Map<sessionId, Set<WebSocket>>
 // sessionState: Map<sessionId, { settings: string|null, show: string|null }>
 //   'show' stores only the last 'show' payload — 'clear' does NOT overwrite it,

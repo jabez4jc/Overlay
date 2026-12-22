@@ -58,6 +58,7 @@ before(async () => {
       ...process.env,
       PORT: String(port),
       ATEM_PNG_EXPORT: '0',
+      WS_HEARTBEAT_MS: '200',
       SESSION_DATA_DIR: sessionDataDir,
       GITHUB_FEEDBACK_TOKEN: '',
     },
@@ -112,6 +113,22 @@ test('serves only public application assets', async () => {
   assert.equal((await fetch(`${baseUrl}/Design/Overlay%20Design%20System%20Template/Overlay%20Control.dc.html`)).status, 404);
   assert.equal((await fetch(`${baseUrl}/`, { method: 'POST' })).status, 405);
   assert.equal((await fetch(`${baseUrl}/api/state?session=bad%20id`)).status, 400);
+});
+
+test('drops a connection that stops answering pings and keeps one that answers', async () => {
+  const silent = new WebSocket(`${wsUrl}/?session=heartbeat-test&role=output`, { autoPong: false });
+  await new Promise((resolve, reject) => { silent.once('open', resolve); silent.once('error', reject); });
+  const { socket: healthy } = await connectWebSocket(`${wsUrl}/?session=heartbeat-test&role=output`);
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('the silent connection was not dropped')), 2000);
+      silent.once('close', () => { clearTimeout(timer); resolve(); });
+    });
+    assert.equal(healthy.readyState, WebSocket.OPEN);
+  } finally {
+    silent.terminate();
+    healthy.close();
+  }
 });
 
 test('isolates WebSocket roles and does not replay cleared graphics', async () => {
