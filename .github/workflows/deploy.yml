@@ -1,0 +1,42 @@
+name: Test and deploy
+
+# Every push to main runs the tests in the same image as production (see Dockerfile),
+# then asks Coolify to deploy. A failing test stops the deploy.
+# Needs two repository secrets: COOLIFY_WEBHOOK (the app's Deploy Webhook URL)
+# and COOLIFY_TOKEN (a Coolify API token with deploy permission).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy on Coolify
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::Add the COOLIFY_WEBHOOK and COOLIFY_TOKEN repository secrets to deploy."
+            exit 1
+          fi
+          curl --fail-with-body -sS -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
