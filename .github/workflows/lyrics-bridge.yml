@@ -18,9 +18,11 @@ jobs:
           - os: windows-latest
             asset: overlay-lyrics-bridge-windows-x64.exe
             file: overlay-lyrics-bridge.exe
-          - os: macos-latest
+          # Built for Apple chips on an Intel Mac: GitHub's Apple chip runners often never start.
+          - os: macos-15-intel
             asset: overlay-lyrics-bridge-macos-arm64
             file: overlay-lyrics-bridge
+            cross: arm64
           - os: macos-15-intel
             asset: overlay-lyrics-bridge-macos-x64
             file: overlay-lyrics-bridge
@@ -40,14 +42,39 @@ jobs:
         if: runner.os != 'Linux'
         env:
           SKIP_PLAYWRIGHT_INSTALL: '1'
-        run: npm install --no-save --foreground-scripts @stagetimerio/grandiose@0.2.1
+          TARGET: ${{ matrix.cross }}
+        shell: bash
+        run: |
+          if [ -n "$TARGET" ]; then export npm_config_arch="$TARGET"; fi   # read by node-gyp
+          npm install --no-save --foreground-scripts @stagetimerio/grandiose@0.2.1
+      - name: Get Node for Apple chips
+        if: matrix.cross
+        run: |
+          set -euo pipefail
+          V=$(node -p process.version); F="node-$V-darwin-${{ matrix.cross }}"
+          cd "$RUNNER_TEMP"
+          curl -fsSO "https://nodejs.org/dist/$V/$F.tar.gz"
+          curl -fsS "https://nodejs.org/dist/$V/SHASUMS256.txt" | grep "  $F.tar.gz\$" | shasum -a 256 -c -
+          tar -xzf "$F.tar.gz" "$F/bin/node"
+          echo "BRIDGE_NODE=$RUNNER_TEMP/$F/bin/node" >> "$GITHUB_ENV"
       - run: node companion/build.js
       - run: node dist/overlay-lyrics-bridge.cjs --version
+      - name: Check the Apple chip build (an Intel Mac cannot run it)
+        if: matrix.cross
+        run: |
+          set -e
+          test "$(lipo -archs dist/${{ matrix.file }})" = "${{ matrix.cross }}"
+          test "$(lipo -archs dist/ndi/grandiose.node)" = "${{ matrix.cross }}"
+          lipo dist/ndi/libndi.dylib -verify_arch ${{ matrix.cross }}
+          codesign --verify dist/${{ matrix.file }}
+          test -f dist/ndi/NDI-NOTICE.txt
+          test -f dist/ndi/libndi_licenses.txt
       - name: Smoke-test the executable
+        if: ${{ !matrix.cross }}
         shell: bash
         run: test "$(./dist/${{ matrix.file }} --version)" = "$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")"
       - name: Check the executable loads the NDI® library
-        if: runner.os != 'Linux'
+        if: ${{ runner.os != 'Linux' && !matrix.cross }}
         shell: bash
         run: |
           ls -l dist/ndi

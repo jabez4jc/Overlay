@@ -111,6 +111,7 @@ async function build() {
   fs.writeFileSync(configPath, JSON.stringify({
     main: bundlePath,
     output,
+    ...(process.env.BRIDGE_NODE ? { executable: process.env.BRIDGE_NODE } : {}), // same Node version for another chip (release workflow)
     disableExperimentalSEAWarning: true,
     useCodeCache: false,
   }, null, 2));
