@@ -6,6 +6,13 @@
 // Kinds: new, improved, fixed, removed.
 const WHATS_NEW = [
   {
+    date: '2026-12-23',
+    title: 'NDI® output',
+    items: [
+      ['new', 'Send your graphics to the video network as an NDI® source with a transparent background, so no chroma key is needed. Lower thirds, lyrics, Bible verses, ticker, slides and animations are all included. Install Lyrics Bridge 1.5.0 on Windows or Mac, then turn on NDI® output in its window. NDI® is a registered trademark of Vizrt NDI AB (ndi.video).'],
+    ],
+  },
+  {
     date: '2026-12-22',
     title: 'Get in touch',
     items: [

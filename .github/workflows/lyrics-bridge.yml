@@ -34,11 +34,26 @@ jobs:
         with:
           node-version: '26'   # --build-sea needs Node 25.5+
       - run: npm ci --ignore-scripts   # atem-connection and esbuild, bundled into the bridge
+      - name: Install the NDI® library (Windows and macOS)
+        # Its install script downloads the NDI® SDK from ndi.video and builds the addon; build.js
+        # copies it to dist/ndi. Kept out of package.json so the server's Docker image never needs it.
+        if: runner.os != 'Linux'
+        env:
+          SKIP_PLAYWRIGHT_INSTALL: '1'
+        run: npm install --no-save --foreground-scripts @stagetimerio/grandiose@0.2.1
       - run: node companion/build.js
       - run: node dist/overlay-lyrics-bridge.cjs --version
       - name: Smoke-test the executable
         shell: bash
         run: test "$(./dist/${{ matrix.file }} --version)" = "$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")"
+      - name: Check the executable loads the NDI® library
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          ls -l dist/ndi
+          test -f dist/ndi/NDI-NOTICE.txt
+          test -f dist/ndi/libndi_licenses.txt   # NDI® requires it next to the runtime
+          ./dist/${{ matrix.file }} --check-ndi
       - name: Build the Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
@@ -55,6 +70,8 @@ jobs:
           if ($setup.ExitCode) { throw "installer exited $($setup.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Programs\Overlay Lyrics Bridge"
           $installed = & "$app\overlay-lyrics-bridge.exe" --version
+          & "$app\overlay-lyrics-bridge.exe" --check-ndi
+          if ($LASTEXITCODE) { throw 'installed app cannot load the NDI library' }
           $expected = node -p "require('./companion/overlay-lyrics-bridge').VERSION"
           if ($installed -ne $expected) { throw "installed app reports '$installed', expected '$expected'" }
           $startMenu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Overlay Lyrics Bridge\Overlay Lyrics Bridge.lnk"
@@ -70,6 +87,11 @@ jobs:
         with:
           name: overlay-lyrics-bridge-setup-windows-x64
           path: dist/overlay-lyrics-bridge-setup-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: ndi-${{ matrix.asset }}
+          path: dist/ndi
       - shell: bash
         run: mv "dist/${{ matrix.file }}" "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
@@ -88,10 +110,18 @@ jobs:
           pattern: overlay-lyrics-bridge-macos-*
           path: bin
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: ndi-overlay-lyrics-bridge-macos-arm64
+          path: ndi-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: ndi-overlay-lyrics-bridge-macos-x64
+          path: ndi-x64
       - name: Build the macOS installer
         run: |
           VERSION=$(node -p "require('./companion/overlay-lyrics-bridge').VERSION")
-          companion/build-macos-pkg.sh bin/overlay-lyrics-bridge-macos-arm64 bin/overlay-lyrics-bridge-macos-x64 "$VERSION" dist/overlay-lyrics-bridge-macos.pkg
+          NDI_ARM64=ndi-arm64 NDI_X64=ndi-x64 companion/build-macos-pkg.sh bin/overlay-lyrics-bridge-macos-arm64 bin/overlay-lyrics-bridge-macos-x64 "$VERSION" dist/overlay-lyrics-bridge-macos.pkg
       - name: Test the macOS installer (install, run, remove)
         run: |
           set -e
@@ -102,6 +132,9 @@ jobs:
           lipo "$APP/Contents/MacOS/overlay-lyrics-bridge" -verify_arch arm64 x86_64
           test "$("$APP/Contents/MacOS/overlay-lyrics-bridge" --version)" = "$EXPECTED"
           test "$(/usr/local/bin/overlay-lyrics-bridge --version)" = "$EXPECTED"
+          lipo "$APP/Contents/MacOS/ndi/grandiose.node" -verify_arch arm64 x86_64
+          "$APP/Contents/MacOS/overlay-lyrics-bridge" --check-ndi
+          /usr/local/bin/overlay-lyrics-bridge --check-ndi
           codesign --verify "$APP"
           test "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$APP/Contents/Info.plist")" = true
           if xattr -p com.apple.quarantine "$APP/Contents/MacOS/overlay-lyrics-bridge" 2>/dev/null; then echo "installed app is quarantined"; exit 1; fi
@@ -131,4 +164,4 @@ jobs:
           rm -f assets/overlay-lyrics-bridge-macos-arm64 assets/overlay-lyrics-bridge-macos-x64
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
             --title "Overlay Lyrics Bridge ${GITHUB_REF_NAME#bridge-v}" \
-            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). Mac (Apple Silicon or Intel): download overlay-lyrics-bridge-macos.pkg and open it; then open Overlay Lyrics Bridge from Applications. Linux: download overlay-lyrics-bridge-linux-x64 and run it. The bridge opens its window in your web browser: paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app), choose OpenLP or FreeShow, and press Save and connect. These builds are not code-signed: see the README for how to open them on Windows and macOS."
+            --notes "Windows: download overlay-lyrics-bridge-setup-windows-x64.exe and run it (installs for your user; no administrator rights needed). Mac (Apple Silicon or Intel): download overlay-lyrics-bridge-macos.pkg and open it; then open Overlay Lyrics Bridge from Applications. Linux: download overlay-lyrics-bridge-linux-x64 and run it. The bridge opens its window in your web browser: paste the bridge key from Overlay (Lyrics tab → Lyrics Bridge app), choose OpenLP or FreeShow, and press Save and connect. The Windows and Mac installers can also send Overlay's output as an NDI® source (needs Google Chrome or Microsoft Edge); the Linux file has no NDI® output. NDI® is a registered trademark of Vizrt NDI AB (https://ndi.video). These builds are not code-signed: see the README for how to open them on Windows and macOS."

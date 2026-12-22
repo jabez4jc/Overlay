@@ -46,7 +46,9 @@ const mediaLayer = document.getElementById('media-layer');
 const mediaImg   = document.getElementById('media-img');
 // ATEM PNG export is lower-third graphics only (same rule as the ticker).
 const IS_PNG_EXPORT = new URLSearchParams(location.search).get('exportPng') === '1';
-if (IS_PNG_EXPORT) body.classList.add('chroma-transparent'); // the PNG carries alpha, never a chroma colour
+// transparent=1: the Lyrics Bridge captures this page for NDI®, which carries alpha, so never paint a chroma colour
+const FORCE_TRANSPARENT = IS_PNG_EXPORT || new URLSearchParams(location.search).get('transparent') === '1';
+if (FORCE_TRANSPARENT) body.classList.add('chroma-transparent'); // the PNG carries alpha, never a chroma colour
 
 // Tracks whether the custom template is active, so showOverlay knows which path to use
 let usingCustomTemplate = false;
@@ -596,7 +598,7 @@ function applySettings(s) {
   // ── Chroma key / transparent background ───────────────────────────────────
   body.classList.remove('chroma-blue', 'chroma-green', 'chroma-magenta', 'chroma-custom', 'chroma-transparent');
   body.style.background = '';
-  if (IS_PNG_EXPORT || s.chroma === 'transparent') {
+  if (FORCE_TRANSPARENT || s.chroma === 'transparent') {
     body.classList.add('chroma-transparent');
   } else {
     const chromaMap = { '#0000ff': 'chroma-blue', '#00b140': 'chroma-green', '#ff00ff': 'chroma-magenta' };

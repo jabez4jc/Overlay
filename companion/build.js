@@ -7,6 +7,8 @@
 // A single executable can only load Node's built-in modules, so the bridge and the lyrics
 // followers it uses are first joined into one script with a tiny module table. The ATEM library
 // (atem-connection, a dev dependency: run npm ci first) is bundled into that table by esbuild.
+// The NDI® library is a native addon, so it cannot go inside: the installers put it in an `ndi`
+// folder next to the executable (see copyNdiLibrary), where companion/ndi-output.js loads it.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,6 +23,7 @@ const MODULES = { // require() name (basename) -> file
   'overlay-lyrics-bridge': 'companion/overlay-lyrics-bridge.js',
   gui: 'companion/gui.js',
   'atem-upload': 'companion/atem-upload.js',
+  'ndi-output': 'companion/ndi-output.js',
 };
 
 // atem-connection runs its UDP socket through `threadedclass`, which loads the socket module from
@@ -76,6 +79,29 @@ __require('overlay-lyrics-bridge');
 `;
 }
 
+// Copies the NDI® library (installed only by the release workflow: npm install --no-save
+// @stagetimerio/grandiose@0.2.1, which downloads the NDI SDK) to dist/ndi with its licences.
+function copyNdiLibrary() {
+  let pkgDir;
+  try { pkgDir = path.dirname(require.resolve('@stagetimerio/grandiose/package.json')); } catch (_) { return false; }
+  const from = path.join(pkgDir, 'dist');
+  if (!fs.existsSync(path.join(from, 'grandiose.node'))) return false;
+  const to = path.join(DIST, 'ndi');
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.mkdirSync(to, { recursive: true });
+  for (const file of fs.readdirSync(from)) {
+    if (/\.(js|node|dylib|dll|so(\.\d+)*)$/.test(file)) fs.copyFileSync(path.join(from, file), path.join(to, file));
+  }
+  fs.copyFileSync(path.join(pkgDir, 'LICENSE'), path.join(to, 'grandiose-LICENSE.txt'));
+  for (const file of fs.readdirSync(path.join(__dirname, 'ndi'))) fs.copyFileSync(path.join(__dirname, 'ndi', file), path.join(to, file));
+  if (process.platform === 'darwin') {
+    for (const file of fs.readdirSync(to).filter((f) => /\.(node|dylib)$/.test(f))) {
+      execFileSync('codesign', ['--sign', '-', '--force', path.join(to, file)], { stdio: 'inherit' });
+    }
+  }
+  return true;
+}
+
 async function build() {
   fs.mkdirSync(DIST, { recursive: true });
   const bundlePath = path.join(DIST, 'overlay-lyrics-bridge.cjs');
@@ -95,7 +121,8 @@ async function build() {
     execFileSync('codesign', ['--sign', '-', '--force', output], { stdio: 'inherit' });
   }
   console.log(`Built ${path.relative(ROOT, output)}`);
+  console.log(copyNdiLibrary() ? 'Copied the NDI® library to dist/ndi' : 'NDI® library not installed: built without NDI® output');
 }
 
 if (require.main === module) build().catch((err) => { console.error(err.message); process.exit(1); });
-module.exports = { bundle };
+module.exports = { bundle, copyNdiLibrary };

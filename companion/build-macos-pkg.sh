@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds the macOS installer for the Overlay Lyrics Bridge (Apple Silicon + Intel in one package).
-#   companion/build-macos-pkg.sh <arm64 binary> <x64 binary> <version> [output.pkg]
+#   [NDI_ARM64=<dir> NDI_X64=<dir>] companion/build-macos-pkg.sh <arm64 binary> <x64 binary> <version> [output.pkg]
+# NDI_ARM64 and NDI_X64 are the dist/ndi folders of the two Mac builds (NDI® output); without them
+# the app has no NDI® output.
 # Installs /Applications/Overlay Lyrics Bridge.app (starts the bridge in the background and opens
 # its window in the web browser; no Dock icon or Terminal window) and links /usr/local/bin/overlay-lyrics-bridge for Terminal use. Unsigned (no Apple Developer ID).
 set -euo pipefail
@@ -20,6 +22,16 @@ mkdir -p "$APP/Contents/MacOS" "$WORK/scripts"
 # natively (a script launcher made macOS start it under Rosetta on Apple Silicon).
 lipo -create "$ARM64" "$X64" -output "$BIN"
 chmod 755 "$BIN"
+
+# NDI® output: the addon for both kinds of Mac (libndi.dylib is already universal), its licences,
+# next to the executable where the bridge looks for it. Each piece is signed before the app.
+if [ -n "${NDI_ARM64:-}" ]; then
+  NDI="$APP/Contents/MacOS/ndi"
+  mkdir -p "$NDI"
+  find "$NDI_ARM64" -maxdepth 1 -type f ! -name grandiose.node -exec cp {} "$NDI/" \;
+  lipo -create "$NDI_ARM64/grandiose.node" "$NDI_X64/grandiose.node" -output "$NDI/grandiose.node"
+  for lib in "$NDI"/*.node "$NDI"/*.dylib; do codesign --sign - --force "$lib"; done
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

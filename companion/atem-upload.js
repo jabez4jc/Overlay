@@ -34,25 +34,37 @@ function decodePng(buf) {
   const raw = zlib.inflateSync(Buffer.concat(idat));
   const stride = width * channels;
   if (raw.length < (stride + 1) * height) throw new Error('truncated PNG');
+  // One tight loop per filter type: this runs for every frame of the NDI® output, so it must be fast.
   const px = Buffer.alloc(stride * height);
+  const n = channels;
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const src = y * (stride + 1) + 1;
     const out = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const a = x >= channels ? px[out + x - channels] : 0;
-      const b = y ? px[out - stride + x] : 0;
-      const c = x >= channels && y ? px[out - stride + x - channels] : 0;
-      let v = line[x];
-      if (filter === 1) v += a;
-      else if (filter === 2) v += b;
-      else if (filter === 3) v += (a + b) >> 1;
-      else if (filter === 4) {
+    const up = out - stride; // previous row (absent on the first row: read as 0)
+    if (filter === 0) {
+      raw.copy(px, out, src, src + stride);
+    } else if (filter === 1) {
+      for (let x = 0; x < n; x++) px[out + x] = raw[src + x];
+      for (let x = n; x < stride; x++) px[out + x] = raw[src + x] + px[out + x - n];
+    } else if (filter === 2) {
+      if (y) for (let x = 0; x < stride; x++) px[out + x] = raw[src + x] + px[up + x];
+      else raw.copy(px, out, src, src + stride);
+    } else if (filter === 3) {
+      for (let x = 0; x < stride; x++) {
+        const a = x >= n ? px[out + x - n] : 0;
+        const b = y ? px[up + x] : 0;
+        px[out + x] = raw[src + x] + ((a + b) >> 1);
+      }
+    } else if (filter === 4) {
+      for (let x = 0; x < stride; x++) {
+        const a = x >= n ? px[out + x - n] : 0;
+        const b = y ? px[up + x] : 0;
+        const c = x >= n && y ? px[up + x - n] : 0;
         const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      } else if (filter !== 0) throw new Error('corrupt PNG');
-      px[out + x] = v & 255;
-    }
+        px[out + x] = raw[src + x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+      }
+    } else throw new Error('corrupt PNG');
   }
   if (channels === 4) return { width, height, data: px };
   const rgba = Buffer.alloc(width * height * 4, 255);

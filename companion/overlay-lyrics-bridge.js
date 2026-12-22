@@ -14,7 +14,7 @@ const freeshow = require('../lib/freeshow');
 const verseview = require('../lib/verseview');
 const { createAtemUploader } = require('./atem-upload');
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const DEFAULT_SERVER = 'https://overlay.simplifyed.in';
 const CONFIG_PATH = path.join(os.homedir(), '.overlay-lyrics-bridge.json');
 const KEY_PATTERN = /^obk_[A-Za-z0-9_-]{32}$/;
@@ -201,6 +201,13 @@ async function setup(rl, file, previous) {
 
 async function main(argv) {
   if (argv.includes('--version')) { console.log(VERSION); return; }
+  if (argv.includes('--check-ndi')) { // used by the release workflow: the installed app can load NDI®
+    const ndi = require('./ndi-output');
+    const lib = ndi.loadNdiLibrary();
+    if (typeof lib.send !== 'function') throw new Error('NDI® library has no send()');
+    console.log(`NDI® library OK (${ndi.ndiLibraryPath()})`);
+    return;
+  }
   // Default: the window (a page in the web browser). --cli keeps the terminal version.
   if (!argv.includes('--cli')) { await require('./gui').launch(argv); return; }
   const configIndex = argv.indexOf('--config');

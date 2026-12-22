@@ -23,6 +23,8 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\LICENSE
+; The NDI® runtime's own terms and trademark notice, shown after the licence.
+InfoBeforeFile=ndi\NDI-NOTICE.txt
 OutputDir=..\dist
 OutputBaseFilename=overlay-lyrics-bridge-setup-windows-x64
 UninstallDisplayIcon={app}\overlay-lyrics-bridge.exe
@@ -37,6 +39,8 @@ Name: startup; Description: "Start the Lyrics Bridge when I sign in to Windows";
 
 [Files]
 Source: "..\dist\overlay-lyrics-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion
+; NDI® output: the NDI® runtime and addon, kept in the app's folder (never the system path), with their licences.
+Source: "..\dist\ndi\*"; DestDir: "{app}\ndi"; Flags: ignoreversion recursesubdirs
 
 [InstallDelete]
 ; 1.0.x had a separate setup shortcut; settings are now in the app's window.

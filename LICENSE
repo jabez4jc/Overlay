@@ -10,5 +10,15 @@ Owner statement:
 - Any modified, redistributed, or network-hosted version must remain under AGPL-3.0-only,
   including making corresponding source code available as required by AGPL.
 
+Additional permission under GNU AGPL version 3 section 7:
+- If you modify this program, or any covered work, by linking or combining it with the NDI
+  runtime library from Vizrt NDI AB (or a modified version of that library), containing parts
+  covered by the terms of the NDI SDK License Agreement, the licensors of this program grant
+  you additional permission to convey the resulting work.
+- Corresponding Source for such a work does not need to include the source of the NDI runtime
+  library. Everything else remains under AGPL-3.0-only.
+- The NDI runtime library itself is not covered by this licence. Its terms are in
+  companion/ndi/NDI-NOTICE.txt. NDI is a registered trademark of Vizrt NDI AB.
+
 Full AGPL text:
 https://www.gnu.org/licenses/agpl-3.0.html

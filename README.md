@@ -184,6 +184,7 @@ The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP, Fr
 - **New key / Revoke:** creating a new key, or revoking it, disconnects the bridge at once; its window then asks for a new key. Only a SHA-256 hash of each key is stored on the server (`bridge-keys.store` in `SESSION_DATA_DIR`).
 - **Keep keys across deploys:** keys live in `SESSION_DATA_DIR`, so mount it on persistent storage (as for saved sessions) or keys must be recreated after each redeploy.
 - **Unsigned builds:** the downloads are not code-signed. On Windows, choose **More info → Run anyway** in SmartScreen. On macOS, the first time you open the installer it is blocked: open **System Settings → Privacy & Security**, choose **Open Anyway** next to the installer's name, and confirm. The installed app then opens normally.
+- **NDI® output (optional, Windows and Mac installers):** the bridge can send the whole Output page to your video network as an [NDI®](https://ndi.video) source with a transparent background, so no chroma key is needed. See [NDI® Output](#ndi-output).
 - **Uninstall on macOS:** quit the bridge, delete **Overlay Lyrics Bridge** from Applications, and in Terminal run `sudo rm /usr/local/bin/overlay-lyrics-bridge`.
 - **Run from source** instead (Node.js 22+): `node companion/overlay-lyrics-bridge.js`; the window is `companion/gui.js`.
 - **Build:** run `npm ci` (the ATEM library `atem-connection` and `esbuild` are dev dependencies bundled into the bridge), then `node companion/build.js` builds the executable for the current OS with an official Node.js 25.5+ binary (Homebrew's Node cannot build single executables). Pushing a `bridge-v*` tag builds Windows, macOS, and Linux versions in GitHub Actions, packages the Windows installer (`companion/windows-installer.iss`, Inno Setup) and the macOS installer (`companion/build-macos-pkg.sh`, one package for Apple Silicon and Intel), tests installing and removing each, then publishes them as a release.
@@ -244,6 +245,19 @@ An export cannot be imported back into the same session ID because that session 
 ## Output Setup
 
 `Settings -> Output Setup`
+
+### NDI® Output
+
+The [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) 1.5.0 or later sends lower thirds, lyrics, Bible verses, the ticker, slides and their animations as one [NDI®](https://ndi.video) source with real transparency.
+
+1. Install the bridge with the Windows or Mac installer, on a computer on the same network as your video software. It needs Google Chrome or Microsoft Edge, which it runs hidden. The Linux file has no NDI® output.
+2. In the bridge window, under **NDI® output**, paste the Output URL from **Settings → Output Setup**, name the source, and choose 1920×1080 or 1280×720 at 25 or 30 fps.
+3. Tick **Send NDI® output** and press **Save NDI® settings**. No bridge key or lyrics app is needed.
+4. Add the source in software that accepts NDI®. OBS Studio needs an NDI® plugin.
+
+Picture only: no sound is sent. The Output URL contains your session ID, and the bridge keeps it on that computer. Do not add a chroma key to the source.
+
+NDI® is a registered trademark of Vizrt NDI AB. <https://ndi.video>
 
 ### Browser Source
 
@@ -388,7 +402,7 @@ Reports get a `bug` or `enhancement` label, @mentions are defused, and each addr
 - `lib/bridge-keys.js` - Lyrics Bridge key store (hashes only)
 - `lib/session-locks.js` - Session PIN store (salted hashes only)
 - `lib/github-feedback.js` - files home page feedback as GitHub issues, with screenshots
-- `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`, ATEM media pool upload `atem-upload.js`) and its single-executable build (`build.js`)
+- `companion/` - Overlay Lyrics Bridge app (`overlay-lyrics-bridge.js`, its browser window `gui.js`, ATEM media pool upload `atem-upload.js`, NDI® output `ndi-output.js`) and its single-executable build (`build.js`)
 - `test/` - protocol, persistence/restart, security, and UI-contract regression tests
 - `Design/Overlay Design System Template/` - retained Modernist and Nocturne design-system source
 - `scripts/bootstrap_ubuntu_server.sh` - Ubuntu bootstrap
@@ -406,3 +420,4 @@ Generated runtime content is intentionally not tracked:
 - Copyright © 2026 **Jabez Vettriselvan**
 - License: **AGPL-3.0-only**
 - This project remains free software under AGPL-3.0-only.
+- Additional permission: Overlay may be combined and distributed with the closed-source NDI® runtime library (see [LICENSE](LICENSE)). That library has its own terms: [NDI-NOTICE.txt](companion/ndi/NDI-NOTICE.txt).
