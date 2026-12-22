@@ -87,6 +87,10 @@ test('serves only public application assets', async () => {
   assert.match(homeHtml, /id="open-form"/);
   assert.match(homeHtml, /releases\/latest\/download\/overlay-lyrics-bridge-macos\.pkg/);
   assert.match(homeHtml, /wa\.me\/919731742722/);
+  assert.match(homeHtml, /application\/ld\+json/);
+  assert.equal((await fetch(`${baseUrl}/assets/screens/control-bible.jpg`)).status, 200);
+  assert.match(await (await fetch(`${baseUrl}/robots.txt`)).text(), /Sitemap:/);
+  assert.match(await (await fetch(`${baseUrl}/sitemap.xml`)).text(), /<urlset/);
   assert.equal((await fetch(`${baseUrl}/css/home.css`)).status, 200);
   assert.equal((await fetch(`${baseUrl}/js/home.js`)).status, 200);
   const feedback = await fetch(`${baseUrl}/api/feedback`, { method: 'POST', body: '{}' });

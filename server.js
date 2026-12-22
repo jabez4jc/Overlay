@@ -288,6 +288,8 @@ const MIME = {
   '.ico':  'image/x-icon',
   '.woff2':'font/woff2',
   '.woff': 'font/woff',
+  '.txt':  'text/plain; charset=utf-8',
+  '.xml':  'application/xml; charset=utf-8',
 };
 
 // ── HTTP Server ───────────────────────────────────────────────────────────────
@@ -540,6 +542,8 @@ const server = http.createServer(async (req, res) => {
     || publicPath === '/home.html'
     || publicPath === '/output.html'
     || publicPath === '/favicon.svg'
+    || publicPath === '/robots.txt'
+    || publicPath === '/sitemap.xml'
     || publicPath.startsWith('/css/')
     || publicPath.startsWith('/js/')
     || publicPath.startsWith('/assets/');

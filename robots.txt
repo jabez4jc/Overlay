@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /$
+Allow: /assets/
+Allow: /css/
+Allow: /js/
+Disallow: /?
+Disallow: /output.html
+Disallow: /api/
+Disallow: /atem-live
+
+Sitemap: https://overlay.simplifyed.in/sitemap.xml

@@ -3,8 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Overlay — Live graphics for churches and events</title>
-  <meta name="description" content="Overlay is a free, browser-based graphics controller for churches and live production: lower thirds, Bible verses, lyrics, slides and media, and tickers, with Preview, Program and ATEM output." />
+  <title>Overlay — Free, open-source live graphics for church streaming (OBS, vMix, Wirecast, ATEM)</title>
+  <meta name="description" content="Overlay is 100% free and open-source live graphics software for churches and events. Lower thirds, Bible verses in 50+ translations, song lyrics from OpenLP, FreeShow and VerseVIEW, slides and tickers for OBS, vMix, Wirecast and Blackmagic ATEM switchers. Runs in a browser tab." />
+  <meta name="keywords" content="church streaming software, free lower thirds, Bible verse overlay, worship lyrics overlay, OBS lower thirds, vMix titles, Wirecast graphics, ATEM media pool, OpenLP, FreeShow, VerseVIEW, open source broadcast graphics" />
+  <link rel="canonical" href="https://overlay.simplifyed.in/" />
+  <meta name="theme-color" content="#161826" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Overlay" />
+  <meta property="og:url" content="https://overlay.simplifyed.in/" />
+  <meta property="og:title" content="Overlay — Free live graphics for church streaming" />
+  <meta property="og:description" content="Lower thirds, Bible verses, lyrics, slides and tickers for OBS, vMix and ATEM. 100% free and open source. Runs in a browser tab." />
+  <meta property="og:image" content="https://overlay.simplifyed.in/assets/screens/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The Overlay control page with John 3:16 live in Preview and Program" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Overlay — Free live graphics for church streaming" />
+  <meta name="twitter:description" content="Lower thirds, Bible verses, lyrics, slides and tickers for OBS, vMix and ATEM. 100% free and open source." />
+  <meta name="twitter:image" content="https://overlay.simplifyed.in/assets/screens/og-image.jpg" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" href="assets/brand/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
@@ -12,6 +28,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/home.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Overlay",
+    "url": "https://overlay.simplifyed.in/",
+    "image": "https://overlay.simplifyed.in/assets/screens/og-image.jpg",
+    "screenshot": "https://overlay.simplifyed.in/assets/screens/control-bible.jpg",
+    "description": "Free, open-source live graphics for churches and events: lower thirds, Bible verses, song lyrics, slides and tickers for OBS, vMix, Wirecast and Blackmagic Design ATEM switchers.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any (web browser); Lyrics Bridge for Windows, macOS and Linux",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "codeRepository": "https://github.com/jabez4jc/Overlay",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Jabez Vettriselvan", "url": "https://simplifyed.in" },
+    "featureList": [
+      "Lower thirds for speakers and custom text",
+      "Bible verses in about 50 English translations and five Indian languages",
+      "Song lyrics that follow OpenLP, FreeShow or VerseVIEW",
+      "Full-screen slides and images with a camera window",
+      "Scrolling tickers",
+      "Preview and Program with Cut, Swipe, Fade and Slide Up transitions",
+      "Browser source output for OBS, vMix and Wirecast",
+      "Graphics uploaded to a Blackmagic Design ATEM media pool",
+      "Sessions locked with a PIN"
+    ]
+  }
+  </script>
 </head>
 <body>
 <a class="skip-link" href="#session">Skip to sessions</a>
@@ -23,8 +68,10 @@
   </a>
   <nav aria-label="Page">
     <a href="#features">Features</a>
+    <a href="#atem">ATEM</a>
     <a href="#bridge">Lyrics Bridge</a>
-    <a href="#how">How it works</a>
+    <a href="#free">Free &amp; open source</a>
+    <a href="#faq">FAQ</a>
     <a href="#feedback">Feedback</a>
     <a href="#contact">Contact</a>
     <a href="https://github.com/jabez4jc/Overlay" rel="noopener">GitHub</a>
@@ -34,13 +81,17 @@
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <span class="kicker">Live graphics for churches and events</span>
-      <h1>Everything on your screen, run from a browser tab.</h1>
-      <p class="lede">Lower thirds, Bible verses, song lyrics, full-screen slides and media with a window for your camera, and scrolling tickers. Prepare it in Preview, take it to Program, and send it to OBS, vMix or straight into your ATEM. Nothing to install on the control computer.</p>
+      <a class="pill" href="#free">100% free · Open source · No sign-up</a>
+      <h1>Broadcast-quality graphics for your church stream, from a browser tab.</h1>
+      <p class="lede">Lower thirds, Bible verses, song lyrics, slides and tickers. Build the next graphic in Preview, take it to Program, and send it to OBS, vMix, Wirecast or straight into your Blackmagic Design ATEM. Nothing to install on the control computer, and nothing to pay, ever.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#new-form">Start a free session</a>
+        <a class="btn btn-secondary" href="https://github.com/jabez4jc/Overlay" rel="noopener">View the source on GitHub</a>
+      </div>
       <ul class="hero-points">
-        <li>Free and open source</li>
-        <li>Several operators, one server</li>
-        <li>Works on any network you trust</li>
+        <li>Works with OBS, vMix, Wirecast and ATEM switchers</li>
+        <li>Lyrics follow OpenLP, FreeShow and VerseVIEW</li>
+        <li>Several operators, one session, always in sync</li>
       </ul>
     </div>
 
@@ -72,10 +123,56 @@
     </div>
   </section>
 
+  <section class="showcase" aria-label="Product screenshot">
+    <figure class="frame">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>overlay.simplifyed.in</span></div>
+      <img src="assets/screens/control-bible.jpg" width="1600" height="1000" alt="The Overlay control page: John 3:16 from the King James Version is live in Program while the next graphic waits in Preview, with Fade to Air and Clear buttons below." fetchpriority="high" />
+    </figure>
+    <p class="caption">The control page. Preview on the left, Program on the right, one button to take it to air.</p>
+  </section>
+
+  <section class="tested" aria-labelledby="tested-title">
+    <h2 class="tested-title" id="tested-title">Tested with</h2>
+    <ul class="tested-list">
+      <li class="tested-logo"><img src="assets/logos/obs-studio.svg" width="36" height="36" alt="" /> OBS Studio</li>
+      <li class="tested-logo"><img src="assets/logos/vmix-white.png" width="98" height="40" alt="vMix" /></li>
+      <li class="tested-logo"><img src="assets/logos/wirecast-white.png" width="114" height="48" alt="Wirecast by Telestream" /></li>
+      <li class="tested-logo"><img src="assets/logos/blackmagic-design.svg" width="104" height="36" alt="Blackmagic Design" /> ATEM</li>
+      <li class="tested-logo"><img src="assets/logos/openlp.png" width="34" height="34" alt="" /> OpenLP</li>
+      <li class="tested-logo"><img src="assets/logos/freeshow.png" width="36" height="36" alt="" /> FreeShow</li>
+      <li>VerseVIEW</li>
+    </ul>
+    <p class="tested-note">OBS Studio, vMix, Wirecast, ATEM, OpenLP, FreeShow and VerseVIEW are trademarks of their owners. Overlay is an independent project, not affiliated with or endorsed by them.</p>
+  </section>
+
   <section class="band" aria-label="At a glance">
-    <div><strong>6</strong><span>modes: Bible, Speaker, Custom, Ticker, Media, Lyrics</span></div>
-    <div><strong>PVW → PGM</strong><span>build in Preview, take to air with Cut, Swipe or Fade</span></div>
+    <div><strong>$0</strong><span>free forever: no subscription, no watermark, no account</span></div>
+    <div><strong>6 modes</strong><span>Bible, Speaker, Custom, Ticker, Media and Lyrics</span></div>
+    <div><strong>PVW → PGM</strong><span>take to air with Cut, Swipe, Fade or Slide Up</span></div>
     <div><strong>ATEM</strong><span>graphics land in the switcher’s media pool</span></div>
+  </section>
+
+  <section class="section" id="gallery">
+    <span class="kicker">On air</span>
+    <h2>Clean, readable graphics your congregation will notice.</h2>
+    <div class="gallery">
+      <figure>
+        <img src="assets/screens/output-bible.jpg" width="1280" height="720" loading="lazy" alt="A Bible verse lower third: John 3:16 (KJV) with the verse text below it." />
+        <figcaption><strong>Bible verses</strong> Type a reference, look up the text, and show it with the translation named.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screens/output-speaker-ticker.jpg" width="1280" height="720" loading="lazy" alt="A speaker lower third for Pastor Daniel Joseph, Senior Pastor, with a news ticker scrolling along the bottom." />
+        <figcaption><strong>Speakers and tickers</strong> Names and titles, with announcements scrolling underneath.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screens/output-lyrics.jpg" width="1280" height="720" loading="lazy" alt="Song lyrics on screen: Amazing grace! How sweet the sound, that saved a wretch like me!" />
+        <figcaption><strong>Worship lyrics</strong> Follow the live slide in your lyrics app, line by line.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screens/output-slide-camera.jpg" width="1280" height="720" loading="lazy" alt="A split screen: the camera on the left half and an announcement slide for Family Worship Night on the right." />
+        <figcaption><strong>Slides with your camera</strong> Split screen, insets or full frame, keyed in your switcher.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section class="section" id="features">
@@ -83,8 +180,8 @@
     <h2>Everything a Sunday service or live event needs on screen.</h2>
     <div class="grid">
       <article class="card">
-        <h3 class="card-title">Bible references</h3>
-        <p class="card-body">Type a reference and Overlay fetches the verse in many translations. Long passages wrap and shrink to fit.</p>
+        <h3 class="card-title">Bible verses in 50+ translations</h3>
+        <p class="card-body">KJV, NIV, ESV, NKJV, NLT and about 50 English translations, plus Hindi, Tamil, Telugu, Malayalam and Kannada. Long passages wrap and shrink to fit.</p>
       </article>
       <article class="card">
         <h3 class="card-title">Speakers and custom text</h3>
@@ -106,6 +203,61 @@
         <h3 class="card-title">Sessions and PINs</h3>
         <p class="card-body">Each session keeps its own settings and presets. Lock one with a PIN so nobody else can take it over.</p>
       </article>
+      <article class="card">
+        <h3 class="card-title">OBS, vMix and Wirecast ready</h3>
+        <p class="card-body">Add the output as a browser source with a transparent background, or use a key colour for any hardware switcher.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Built for live operators</h3>
+        <p class="card-body">Keyboard shortcuts for every mode, Take with Enter, Clear with Esc, and presentation clickers for slides.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">A team on one session</h3>
+        <p class="card-body">Run the control page on a laptop, a tablet and a phone at once. Every screen stays in sync.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="atem">
+    <div class="atem-copy">
+      <span class="kicker">Blackmagic Design ATEM support</span>
+      <h2>Your lower thirds, straight into the ATEM media pool.</h2>
+      <p class="lede">No capture card, no extra computer, no chroma key. The free Lyrics Bridge uploads each graphic to a still in your ATEM switcher over the local network, ready to key on air.</p>
+      <ul class="hero-points">
+        <li>Rendered at the switcher’s own video mode: 720p, 1080 (i or p), Ultra HD or 8K, picked up on its own when you change it</li>
+        <li>Pre-multiplied alpha for clean edges: key the media player with Pre Multiplied Key on, in a downstream or upstream keyer</li>
+        <li>Colours converted with Rec. 709, so text and accents look the way they do in Preview</li>
+        <li>Talks to the ATEM like ATEM Software Control does, on UDP port 9910, and shows whether it is connected and when the still last changed</li>
+        <li>Every Take updates the still, including each new lyric line from your lyrics app</li>
+      </ul>
+      <p class="field-help">Lower thirds go to the ATEM. Tickers and slides are sent to browser outputs only. SD video modes are not supported. ATEM is a trademark of Blackmagic Design; Overlay is an independent project.</p>
+    </div>
+    <div class="card session-card flow" aria-label="How graphics reach the ATEM">
+      <span class="card-kicker">How it connects</span>
+      <ol class="flow-list">
+        <li><strong>Overlay</strong><span>You press Take. The server renders the lower third as a PNG.</span></li>
+        <li><strong>Lyrics Bridge</strong><span>Runs on a computer at church and receives the PNG over HTTPS.</span></li>
+        <li><strong>ATEM media pool</strong><span>The bridge uploads it to the still slot you chose.</span></li>
+        <li><strong>On air</strong><span>A media player and keyer put it over your camera.</span></li>
+      </ol>
+      <a class="btn btn-primary btn-block" href="#bridge">Get the Lyrics Bridge</a>
+    </div>
+  </section>
+
+  <section class="section" id="free">
+    <div class="free-panel">
+      <div>
+        <span class="kicker">100% free and open source</span>
+        <h2>Free for every church. No catch.</h2>
+        <p class="lede">Overlay is free to use and free to change. There is no paid tier, no trial, no watermark and no account to create. The full source code is on GitHub under the AGPL-3.0 licence.</p>
+        <p class="verse">“Freely you have received; freely give.” — Matthew 10:8</p>
+      </div>
+      <ul class="free-list">
+        <li><strong>Use it now</strong><span>Open a session on this site, free, with no sign-up.</span></li>
+        <li><strong>Host it yourself</strong><span>Run it on your own server with Docker or Node.js, on your church network or in the cloud.</span></li>
+        <li><strong>Read every line</strong><span>The code is public, so you can check what it does with your data.</span></li>
+        <li><strong>Make it better</strong><span>Report bugs, ask for features or send a pull request.</span></li>
+      </ul>
     </div>
   </section>
 
@@ -146,6 +298,20 @@
       <li><strong>Add the output.</strong> Copy the Output URL from the control page into OBS or vMix as a browser source, or connect the Lyrics Bridge to your ATEM.</li>
       <li><strong>Build, then take.</strong> Prepare the next graphic in Preview while Program stays on air, then press Take to Air.</li>
     </ol>
+  </section>
+
+  <section class="section" id="faq">
+    <span class="kicker">Questions</span>
+    <h2>Frequently asked questions.</h2>
+    <div class="faq">
+      <details><summary>Is Overlay really free?</summary><p>Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account.</p></details>
+      <details><summary>Does Overlay work with Blackmagic Design ATEM switchers?</summary><p>Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher’s video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on.</p></details>
+      <details><summary>Can I use it with OBS Studio, vMix or Wirecast?</summary><p>Yes. Copy the Output URL from the control page and add it as a browser source. The background can be transparent, or a key colour for hardware switchers.</p></details>
+      <details><summary>Which lyrics and presentation apps does it follow?</summary><p>OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge.</p></details>
+      <details><summary>Which Bible translations are included?</summary><p>About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada.</p></details>
+      <details><summary>Do I need to install anything?</summary><p>No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet.</p></details>
+      <details><summary>Can I host Overlay on my own server?</summary><p>Yes. It runs on Node.js 20 or newer, or with the included Dockerfile. The setup guide is in the README on GitHub.</p></details>
+    </div>
   </section>
 
   <section class="section" id="feedback">
@@ -199,10 +365,25 @@
 </main>
 
 <footer class="footer">
-  <span>Overlay · © 2026 Jabez Vettriselvan · AGPL-3.0</span>
+  <span>Overlay · free and open-source live graphics · © 2026 Jabez Vettriselvan · AGPL-3.0</span>
   <a href="https://github.com/jabez4jc/Overlay" rel="noopener">Source on GitHub</a>
 </footer>
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Overlay really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account." } },
+    { "@type": "Question", "name": "Does Overlay work with Blackmagic Design ATEM switchers?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher's video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on." } },
+    { "@type": "Question", "name": "Can I use it with OBS Studio, vMix or Wirecast?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Copy the Output URL from the control page and add it as a browser source. The background can be transparent, or a key colour for hardware switchers." } },
+    { "@type": "Question", "name": "Which lyrics and presentation apps does it follow?", "acceptedAnswer": { "@type": "Answer", "text": "OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge." } },
+    { "@type": "Question", "name": "Which Bible translations are included?", "acceptedAnswer": { "@type": "Answer", "text": "About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada." } },
+    { "@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet." } },
+    { "@type": "Question", "name": "Can I host Overlay on my own server?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs on Node.js 20 or newer, or with the included Dockerfile. The setup guide is in the README on GitHub." } }
+  ]
+}
+</script>
 <script src="js/home.js"></script>
 </body>
 </html>
