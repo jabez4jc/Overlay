@@ -24,9 +24,9 @@ lipo -create "$ARM64" "$X64" -output "$BIN"
 chmod 755 "$BIN"
 
 # NDI® output: the addon for both kinds of Mac (libndi.dylib is already universal), its licences,
-# next to the executable where the bridge looks for it. Each piece is signed before the app.
+# in Resources (codesign rejects the text files in Contents/MacOS). Each piece is signed before the app.
 if [ -n "${NDI_ARM64:-}" ]; then
-  NDI="$APP/Contents/MacOS/ndi"
+  NDI="$APP/Contents/Resources/ndi"
   mkdir -p "$NDI"
   find "$NDI_ARM64" -maxdepth 1 -type f ! -name grandiose.node -exec cp {} "$NDI/" \;
   lipo -create "$NDI_ARM64/grandiose.node" "$NDI_X64/grandiose.node" -output "$NDI/grandiose.node"

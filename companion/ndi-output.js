@@ -6,7 +6,7 @@
 // NDI® is a registered trademark of Vizrt NDI AB. https://ndi.video
 //
 // The NDI library (the @stagetimerio/grandiose addon and the NDI runtime) ships in an `ndi` folder
-// next to the executable in the Windows and macOS installers. It is not part of this file.
+// next to the executable on Windows, and in the app's Contents/Resources on macOS. It is not part of this file.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -66,11 +66,12 @@ function findBrowser(env = process.env, platform = process.platform, exists = fs
   return candidates.find((file) => exists(file)) || null;
 }
 
-// The installers put the NDI library in `ndi` next to the executable; in development it is the
+// The installers put the NDI library in `ndi` (next to the executable, or in the Mac app's Resources); in development it is the
 // npm package (npm install --no-save @stagetimerio/grandiose@0.2.1).
-function ndiLibraryPath() {
-  const file = path.join(path.dirname(fs.realpathSync(process.execPath)), 'ndi', 'index.js');
-  if (fs.existsSync(file)) return file;
+function ndiLibraryPath(execPath = process.execPath) {
+  const dir = path.dirname(fs.realpathSync(execPath));
+  const file = [path.join(dir, 'ndi', 'index.js'), path.join(dir, '..', 'Resources', 'ndi', 'index.js')].find((f) => fs.existsSync(f));
+  if (file) return file;
   try { return require.resolve('@stagetimerio/grandiose'); } catch (_) { return null; }
 }
 

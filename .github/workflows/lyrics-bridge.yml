@@ -159,7 +159,7 @@ jobs:
           lipo "$APP/Contents/MacOS/overlay-lyrics-bridge" -verify_arch arm64 x86_64
           test "$("$APP/Contents/MacOS/overlay-lyrics-bridge" --version)" = "$EXPECTED"
           test "$(/usr/local/bin/overlay-lyrics-bridge --version)" = "$EXPECTED"
-          lipo "$APP/Contents/MacOS/ndi/grandiose.node" -verify_arch arm64 x86_64
+          lipo "$APP/Contents/Resources/ndi/grandiose.node" -verify_arch arm64 x86_64
           "$APP/Contents/MacOS/overlay-lyrics-bridge" --check-ndi
           /usr/local/bin/overlay-lyrics-bridge --check-ndi
           codesign --verify "$APP"

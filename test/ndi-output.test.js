@@ -9,7 +9,7 @@ const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
 const { test } = require('node:test');
 const { PNG } = require('pngjs');
-const { startNdiOutput, validateNdiConfig, captureUrl, findBrowser } = require('../companion/ndi-output');
+const { startNdiOutput, validateNdiConfig, captureUrl, findBrowser, ndiLibraryPath } = require('../companion/ndi-output');
 
 const OUTPUT_URL = 'https://overlay.example/output.html?session=abc123';
 
@@ -35,6 +35,21 @@ test('NDI: finds Chrome or Edge where they are installed', () => {
     path.join('C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
   assert.equal(findBrowser({}, 'darwin', (f) => f.startsWith('/Applications/Google Chrome.app')), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
   assert.equal(findBrowser({}, 'darwin', () => false), null);
+});
+
+test('NDI: finds its library next to the executable, or in the Mac app\'s Resources', () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-ndi-lib-')));
+  const put = (...parts) => { const f = path.join(dir, ...parts); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ''); return f; };
+  try {
+    const mac = put('Contents', 'MacOS', 'bridge');
+    const resources = put('Contents', 'Resources', 'ndi', 'index.js');
+    assert.equal(ndiLibraryPath(mac), resources);
+    const win = put('app', 'bridge.exe');
+    const beside = put('app', 'ndi', 'index.js');
+    assert.equal(ndiLibraryPath(win), beside);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function fakes({ width = 1280, height = 720 } = {}) {
