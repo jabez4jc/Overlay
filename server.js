@@ -1179,6 +1179,9 @@ wss.on('connection', (ws, req) => {
         }
         const savedSettings = getControlSettingsMessage(state);
         if (savedSettings) broadcastToControls(sessionId, savedSettings, ws);
+        for (const client of rooms.get(sessionId) || []) { // outputs stop polling while connected
+          if (client.overlayRole === 'output' && client.readyState === 1) try { client.send(state.settings); } catch (_) {}
+        }
         sendSessionSaveAck(ws, msg.requestId, true, 'Session settings saved on server', state.settingsUpdatedAt);
         return;
       } else if (msg.action === 'session-presets-save') {
@@ -1294,7 +1297,8 @@ wss.on('connection', (ws, req) => {
       if (msg.action === 'settings' || msg.action === 'show' || msg.action === 'clear' || msg.action === 'show-ticker' || msg.action === 'clear-ticker') {
         schedulePngExport(sessionId);
       }
-      const outbound = msg.action === 'settings' ? state.settings : raw;
+      // As text: relaying the raw Buffer sends a binary frame, which browsers get as a Blob and drop.
+      const outbound = msg.action === 'settings' ? state.settings : raw.toString();
       broadcastToRoom(sessionId, outbound, ws);
     } catch (_) {}
   });

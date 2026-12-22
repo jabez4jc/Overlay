@@ -11,6 +11,7 @@ const WHATS_NEW = [
     items: [
       ['new', 'The home page lists contact details for Jabez Vettriselvan: WhatsApp, email and website.'],
       ['improved', 'The name at the bottom of the control page now opens WhatsApp, with your session ID already in the message.'],
+      ['improved', 'Outputs and other control pages now update the moment you take something to air, instead of up to a second later.'],
     ],
   },
   {

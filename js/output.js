@@ -842,10 +842,11 @@ function initWebSocket() {
   const url = wsUrl.toString();
   try {
     ws = new WebSocket(url);
-    ws.onopen    = () => { wsRetryDelay = 5000; };
+    ws.onopen    = () => { wsRetryDelay = 5000; stopStatePolling(); }; // the server sends the current state on connect
     ws.onmessage = e => { try { handleMessage(JSON.parse(e.data)); } catch (_) {} };
     ws.onclose   = () => {
       ws = null;
+      startStatePolling();
       setTimeout(initWebSocket, wsRetryDelay);
       wsRetryDelay = Math.min(wsRetryDelay * 2, 60000);
     };
@@ -889,4 +890,9 @@ function startStatePolling() {
   if (statePollTimer) return;
   pollStateSnapshot();
   statePollTimer = setInterval(pollStateSnapshot, 750);
+}
+
+function stopStatePolling() {
+  clearInterval(statePollTimer);
+  statePollTimer = null;
 }

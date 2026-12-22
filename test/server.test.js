@@ -205,6 +205,37 @@ test('relays media to outputs, replays it to late outputs, and rejects non-image
   [control, output, lateOutput, clearedOutput].forEach(({ socket }) => socket.close());
 });
 
+test('relays control messages to outputs as text frames, which browsers can parse', async () => {
+  const control = await connectWebSocket(`${wsUrl}/?session=text-frames&role=control`);
+  const output = await connectWebSocket(`${wsUrl}/?session=text-frames&role=output`);
+  try {
+    const frame = new Promise((resolve) => output.socket.on('message', (data, isBinary) => {
+      if (JSON.parse(data).action === 'show') resolve(isBinary);
+    }));
+    control.socket.send(JSON.stringify({ action: 'show', settings: {}, data: { type: 'custom', line1: 'Text frame' } }));
+    assert.equal(await frame, false);
+  } finally {
+    control.socket.close();
+    output.socket.close();
+  }
+});
+
+test('sends saved session settings to outputs over the socket', async () => {
+  const control = await connectWebSocket(`${wsUrl}/?session=output-settings&role=control`);
+  const output = await connectWebSocket(`${wsUrl}/?session=output-settings&role=output`);
+  try {
+    control.socket.send(JSON.stringify({
+      action: 'session-settings-save',
+      settings: { style: 'gradient', accentColor: '#445566' },
+    }));
+    const received = await waitFor(() => output.messages.find((message) => message.action === 'settings'));
+    assert.equal(received.settings.accentColor, '#445566');
+  } finally {
+    control.socket.close();
+    output.socket.close();
+  }
+});
+
 test('persists session settings and synchronizes all controls in the room', async () => {
   const first = await connectWebSocket(`${wsUrl}/?session=saved-session&role=control`);
   await waitFor(() => first.messages.some((message) => message.action === 'settings-required'));

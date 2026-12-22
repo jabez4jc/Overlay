@@ -4141,7 +4141,9 @@ function initWebSocket() {
       wsRetryDelay = 5000;
       onSessionSocketOpen();
       setWsIndicator('online');
-      // Pull authoritative session state instead of pushing local draft state on connect.
+      // Pull authoritative session state instead of pushing local draft state on connect,
+      // then stop polling: the socket carries every change until it drops.
+      stopControlStatePolling();
       pollControlSessionState();
     };
     ws.onclose   = () => {
@@ -4149,6 +4151,7 @@ function initWebSocket() {
       pendingSessionSaves.clear();
       ws = null;
       setWsIndicator('offline');
+      startControlStatePolling();
       setTimeout(initWebSocket, wsRetryDelay);
       wsRetryDelay = Math.min(wsRetryDelay * 2, 60000);
     };
@@ -4361,6 +4364,11 @@ function startControlStatePolling() {
   if (controlStatePollTimer) return;
   pollControlSessionState();
   controlStatePollTimer = setInterval(pollControlSessionState, 900);
+}
+
+function stopControlStatePolling() {
+  clearInterval(controlStatePollTimer);
+  controlStatePollTimer = null;
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
