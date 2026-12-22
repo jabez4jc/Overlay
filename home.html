@@ -51,7 +51,7 @@
       "Full-screen slides and images with a camera window",
       "Scrolling tickers",
       "Preview and Program with Cut, Swipe, Fade and Slide Up transitions",
-      "Browser source output for OBS, vMix and Wirecast",
+      "Chroma key output for vMix, Wirecast and OBS browser sources",
       "Graphics uploaded to a Blackmagic Design ATEM media pool",
       "Sessions locked with a PIN"
     ]
@@ -68,6 +68,7 @@
   </a>
   <nav aria-label="Page">
     <a href="#features">Features</a>
+    <a href="#output">Output</a>
     <a href="#atem">ATEM</a>
     <a href="#bridge">Lyrics Bridge</a>
     <a href="#free">Free &amp; open source</a>
@@ -205,7 +206,7 @@
       </article>
       <article class="card">
         <h3 class="card-title">OBS, vMix and Wirecast ready</h3>
-        <p class="card-body">Add the output as a browser source with a transparent background, or use a key colour for any hardware switcher.</p>
+        <p class="card-body">Add the output as a browser source and chroma key it, with a blue, green, magenta or custom key colour.</p>
       </article>
       <article class="card">
         <h3 class="card-title">Built for live operators</h3>
@@ -216,6 +217,46 @@
         <p class="card-body">Run the control page on a laptop, a tablet and a phone at once. Every screen stays in sync.</p>
       </article>
     </div>
+  </section>
+
+  <section class="section" id="output">
+    <span class="kicker">Using the output</span>
+    <h2>Key it into vMix, Wirecast or OBS with a chroma key.</h2>
+    <p class="lede">Overlay draws your graphics on a solid key colour. Add the Output URL to your production software as a browser source, key out the colour, and the graphics sit cleanly over your cameras.</p>
+
+    <div class="key-compare">
+      <figure>
+        <img src="assets/screens/output-key-colour.jpg" width="1280" height="720" loading="lazy" alt="The Overlay output window: a speaker lower third on a solid blue key colour." />
+        <figcaption><strong>1. The output</strong> Graphics on blue, the default key colour.</figcaption>
+      </figure>
+      <span class="key-arrow" aria-hidden="true">→</span>
+      <figure>
+        <img src="assets/screens/output-keyed.jpg" width="1280" height="720" loading="lazy" alt="The same speaker lower third after the chroma key, over the camera picture." />
+        <figcaption><strong>2. After the chroma key</strong> The blue is gone and the graphic sits over your camera.</figcaption>
+      </figure>
+    </div>
+
+    <div class="grid key-steps">
+      <article class="card">
+        <h3 class="card-title">vMix</h3>
+        <p class="card-body">Add a <strong>Web Browser</strong> input with the Output URL at 1920 × 1080, then turn on the colour key in the input’s settings and pick the key colour.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Wirecast</h3>
+        <p class="card-body">Add a <strong>web page</strong> source with the Output URL, then turn on <strong>Chroma Key</strong> in the source’s properties and pick the key colour.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">OBS Studio</h3>
+        <p class="card-body">Add a <strong>Browser</strong> source with the Output URL, then add a <strong>Chroma Key</strong> filter set to the same colour.</p>
+      </article>
+    </div>
+
+    <ul class="hero-points key-notes">
+      <li>Choose blue, green, magenta or any custom colour in <strong>Settings → Output Setup</strong>. Pick one that is not in your graphics or your set.</li>
+      <li>Output at 1920 × 1080, 1280 × 720 or 3840 × 2160, matched to your production.</li>
+      <li>Hardware switcher? Show the output full screen on a monitor output and key it in the switcher, or send lower thirds straight to an ATEM with the Lyrics Bridge.</li>
+      <li>Browser sources that support transparency can use the <strong>Transparent</strong> background instead, with no key needed.</li>
+    </ul>
   </section>
 
   <section class="section" id="atem">
@@ -295,7 +336,7 @@
     <h2>On air in three steps.</h2>
     <ol class="steps">
       <li><strong>Open a session.</strong> Pick an ID above. The control page remembers your settings and presets for that ID.</li>
-      <li><strong>Add the output.</strong> Copy the Output URL from the control page into OBS or vMix as a browser source, or connect the Lyrics Bridge to your ATEM.</li>
+      <li><strong>Add the output.</strong> Copy the Output URL from the control page into vMix, Wirecast or OBS as a browser source and key out the background colour, or connect the Lyrics Bridge to your ATEM.</li>
       <li><strong>Build, then take.</strong> Prepare the next graphic in Preview while Program stays on air, then press Take to Air.</li>
     </ol>
   </section>
@@ -306,7 +347,7 @@
     <div class="faq">
       <details><summary>Is Overlay really free?</summary><p>Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account.</p></details>
       <details><summary>Does Overlay work with Blackmagic Design ATEM switchers?</summary><p>Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher’s video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on.</p></details>
-      <details><summary>Can I use it with OBS Studio, vMix or Wirecast?</summary><p>Yes. Copy the Output URL from the control page and add it as a browser source. The background can be transparent, or a key colour for hardware switchers.</p></details>
+      <details><summary>Can I use it with OBS Studio, vMix or Wirecast?</summary><p>Yes. Copy the Output URL from the control page, add it as a browser source, and remove the background with a chroma key. The key colour can be blue, green, magenta or a custom colour. Browser sources that support transparency can use a transparent background instead.</p></details>
       <details><summary>Which lyrics and presentation apps does it follow?</summary><p>OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge.</p></details>
       <details><summary>Which Bible translations are included?</summary><p>About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada.</p></details>
       <details><summary>Do I need to install anything?</summary><p>No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet.</p></details>
@@ -376,7 +417,7 @@
   "mainEntity": [
     { "@type": "Question", "name": "Is Overlay really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account." } },
     { "@type": "Question", "name": "Does Overlay work with Blackmagic Design ATEM switchers?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher's video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on." } },
-    { "@type": "Question", "name": "Can I use it with OBS Studio, vMix or Wirecast?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Copy the Output URL from the control page and add it as a browser source. The background can be transparent, or a key colour for hardware switchers." } },
+    { "@type": "Question", "name": "Can I use it with OBS Studio, vMix or Wirecast?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Copy the Output URL from the control page, add it as a browser source, and remove the background with a chroma key. The key colour can be blue, green, magenta or a custom colour. Browser sources that support transparency can use a transparent background instead." } },
     { "@type": "Question", "name": "Which lyrics and presentation apps does it follow?", "acceptedAnswer": { "@type": "Answer", "text": "OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge." } },
     { "@type": "Question", "name": "Which Bible translations are included?", "acceptedAnswer": { "@type": "Answer", "text": "About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada." } },
     { "@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet." } },
