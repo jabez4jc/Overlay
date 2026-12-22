@@ -41,4 +41,10 @@ jobs:
             echo "::error::Add the COOLIFY_WEBHOOK and COOLIFY_TOKEN repository secrets to deploy."
             exit 1
           fi
-          curl --fail-with-body -sS -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+          echo "Calling $(printf '%s' "$COOLIFY_WEBHOOK" | sed -E 's#^(https?://[^/]+)([^?]*).*#\1\2#')"
+          code=$(curl -sS -o response.txt -w '%{http_code}' -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Accept: application/json" "$COOLIFY_WEBHOOK")
+          cat response.txt; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Coolify answered HTTP $code, not 200. COOLIFY_WEBHOOK must be the Deploy Webhook URL (/api/v1/deploy?uuid=...) and COOLIFY_TOKEN an API token with deploy permission."
+            exit 1
+          fi
