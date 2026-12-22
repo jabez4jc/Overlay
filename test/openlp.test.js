@@ -387,9 +387,16 @@ test('Lyrics Bridge window: saves settings, never returns the key, refuses other
     assert.equal((await post('/api/quit', {}, { Origin: 'https://evil.example' })).status, 403);
     assert.equal(await raw({ 'Content-Type': 'application/x-www-form-urlencoded' }), 403);
 
+    const early = await post('/api/settings', { atemHost: '192.168.10.240' });
+    assert.equal(early.status, 400);
+    assert.match((await early.json()).error, /bridge key under Overlay connection/);
     const bad = await post('/api/settings', { key: 'nope', app: 'freeshow', host: '127.0.0.1', port: freeShowPort });
     assert.equal(bad.status, 400);
     assert.match((await bad.json()).error, /not a bridge key/);
+
+    // First setup: the Overlay connection section sends only the address and key.
+    const first = await (await post('/api/settings', { server: overlayWs.replace('ws:', 'http:'), key })).json();
+    assert.equal(first.config.app, 'openlp');
 
     freeShowText = 'Window verse';
     const settings = { server: overlayWs.replace('ws:', 'http:'), key, app: 'freeshow', host: '127.0.0.1', port: String(freeShowPort), password: 'secret' };
@@ -410,6 +417,17 @@ test('Lyrics Bridge window: saves settings, never returns the key, refuses other
     const kept = JSON.parse(fs.readFileSync(configFile, 'utf8'));
     assert.equal(kept.key, key);
     assert.equal(kept.password, 'secret');
+
+    // Each section saves on its own and leaves the others as they were.
+    const atem = await (await post('/api/settings', { atemHost: '127.0.0.1', atemSlot: 3 })).json();
+    assert.equal(atem.config.app, 'freeshow');
+    assert.equal(atem.config.port, freeShowPort);
+    const lyrics = await (await post('/api/settings', { app: 'openlp', host: '127.0.0.1', httpPort: 4316, wsPort: 4317 })).json();
+    assert.equal(lyrics.config.app, 'openlp');
+    assert.equal(lyrics.config.atemSlot, 3);
+    assert.equal(lyrics.config.hasPassword, false);
+    assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).key, key);
+    assert.equal((await (await post('/api/settings', { atemHost: '' })).json()).config.atemHost, '');
 
     assert.equal((await (await post('/api/stop', {})).json()).running, false);
   } finally {

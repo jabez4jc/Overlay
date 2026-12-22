@@ -136,11 +136,13 @@ function serve(argv, {
     };
   }
 
+  // Each section of the page saves only its own fields: the rest keep their saved values.
   function saveSettings(input) {
+    if (!config && !String(input.key || '').trim()) throw new Error('Enter the bridge key under Overlay connection and save it first.');
+    const merged = { host: '127.0.0.1', ...config, ...input };
     // The page never receives the saved key or password: empty means "keep the saved one".
-    const merged = { ...input };
-    if (!String(merged.key || '').trim() && config) merged.key = config.key;
-    if (!String(merged.password || '') && config?.password && merged.app === config.app) merged.password = config.password;
+    if (!String(input.key || '').trim()) merged.key = config.key;
+    if (!String(input.password || '')) merged.password = config && merged.app === config.app ? config.password : '';
     config = bridge.validateBridgeConfig(merged);
     bridge.saveConfig(config, configFile);
     log('Settings saved.');
@@ -231,9 +233,21 @@ const PAGE = `<!DOCTYPE html>
   h2 { font-size: 15px; margin: 0 0 12px; }
   .sub { color: var(--muted); margin: 0 0 20px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
-  .status { display:grid; grid-template-columns: max-content 1fr; gap:6px 14px; }
-  .status dt { color:var(--muted); }
-  .status dd { margin:0; font-weight:600; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:20px; }
+  header .sub { margin:0; }
+  details.card { padding:0; }
+  summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:14px 16px; cursor:pointer; list-style:none; border-radius:10px; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:""; width:7px; height:7px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(-45deg); flex:none; }
+  details[open] > summary::before { transform:rotate(45deg); }
+  summary:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  summary h2 { margin:0; }
+  .badge { margin-left:auto; font-size:13px; font-weight:600; color:var(--muted); }
+  .badge::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:currentColor; }
+  .badge.ok { color:var(--ok); } .badge.warn { color:var(--warn); } .badge.bad { color:var(--bad); }
+  .body { padding:14px 16px 16px; border-top:1px solid var(--line); }
+  .body > :first-child { margin-top:0; }
+  .detail { margin:0 0 12px; font-weight:600; }
   .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
   pre { margin:0; white-space:pre-wrap; font: inherit; }
   #live { min-height: 3em; padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--line); }
@@ -242,80 +256,97 @@ const PAGE = `<!DOCTYPE html>
   label.check { display:flex; gap:8px; align-items:center; }
   a { color:var(--accent); }
   select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; }
-  #ndi-message { min-height:1.4em; margin-top:10px; font-weight:600; }
   input[type=text], input[type=password], input[type=number] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; }
-  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items:end; }
   .choices { display:flex; gap:18px; } .choices label { font-weight:400; margin:0; display:flex; gap:6px; align-items:center; }
   .buttons { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
   button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   button:disabled { opacity:.5; cursor:default; }
-  #message { min-height:1.4em; margin-top:10px; font-weight:600; }
+  .message { margin:10px 0 0; font-weight:600; }
+  .message:empty { display:none; }
   #logs { max-height: 220px; overflow:auto; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color:var(--muted); }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Overlay Lyrics Bridge</h1>
-  <p class="sub">Sends the live slide from OpenLP, FreeShow or VerseVIEW to Overlay over the internet. <span id="version"></span></p>
+  <header>
+    <div>
+      <h1>Overlay Lyrics Bridge</h1>
+      <p class="sub">Connects Overlay to the lyrics app, ATEM switcher and video network at church. <span id="version"></span></p>
+    </div>
+    <button id="btn-quit" type="button">Quit the bridge</button>
+  </header>
 
-  <section class="card" aria-live="polite">
-    <h2>Status</h2>
-    <dl class="status">
-      <dt>Overlay</dt><dd id="st-overlay">…</dd>
-      <dt id="st-app-label">Lyrics app</dt><dd id="st-app">…</dd>
-      <dt>ATEM media pool</dt><dd id="st-atem">…</dd>
-      <dt>NDI® output</dt><dd id="st-ndi">…</dd>
-    </dl>
-    <label>Live slide</label>
-    <pre id="live"></pre>
-    <div class="buttons">
-      <button id="btn-start" type="button">Start</button>
-      <button id="btn-stop" type="button">Stop</button>
-      <button id="btn-quit" type="button">Quit the bridge</button>
-    </div>
-  </section>
+  <details class="card" id="sec-overlay">
+    <summary><h2>Overlay connection</h2><span class="badge" id="st-overlay" role="status">…</span></summary>
+    <form class="body" id="overlay-settings" autocomplete="off">
+      <p class="detail bad" id="overlay-detail" hidden></p>
+      <p class="hint" style="margin:0">Links this computer to your Overlay session. The lyrics app and ATEM sections need it; NDI® output does not.</p>
+      <label for="server">Overlay address</label>
+      <input type="text" id="server" required>
+      <label for="key">Bridge key <span class="hint">— in Overlay: Lyrics tab → Lyrics Bridge app → Create bridge key</span></label>
+      <input type="password" id="key" spellcheck="false">
+      <div class="buttons">
+        <button class="primary" type="submit">Save and connect</button>
+        <button id="btn-start" type="button">Start</button>
+        <button id="btn-stop" type="button">Stop</button>
+      </div>
+      <p class="message" id="overlay-message" role="status"></p>
+    </form>
+  </details>
 
-  <form class="card" id="settings" autocomplete="off">
-    <h2>Settings</h2>
-    <label for="server">Overlay address</label>
-    <input type="text" id="server" required>
-    <label for="key">Bridge key <span class="hint">— in Overlay: Lyrics tab → Lyrics Bridge app → Create bridge key</span></label>
-    <input type="password" id="key" spellcheck="false">
-    <label>Lyrics app</label>
-    <div class="choices">
-      <label><input type="radio" name="app" value="openlp" checked> OpenLP</label>
-      <label><input type="radio" name="app" value="freeshow"> FreeShow</label>
-      <label><input type="radio" name="app" value="verseview"> VerseVIEW</label>
-    </div>
-    <label for="host">Computer running the lyrics app <span class="hint">— 127.0.0.1 means this computer</span></label>
-    <input type="text" id="host">
-    <div class="row" data-app="openlp">
-      <div><label for="httpPort">OpenLP remote port</label><input type="number" id="httpPort" min="1" max="65535"></div>
-      <div><label for="wsPort">OpenLP WebSocket port</label><input type="number" id="wsPort" min="1" max="65535"></div>
-    </div>
-    <div class="row" data-app="freeshow" hidden>
-      <div><label for="port">FreeShow API port <span class="hint">— Settings → Connection → API</span></label><input type="number" id="port" min="1" max="65535"></div>
-      <div><label for="password">FreeShow API password</label><input type="password" id="password"></div>
-    </div>
-    <div class="row" data-app="verseview" hidden>
-      <div><label for="vvPort">VerseVIEW Remote port <span class="hint">— shown in VerseVIEW when Remote VerseVIEW is on</span></label><input type="number" id="vvPort" min="1" max="65535"></div>
-    </div>
-    <p class="hint" data-app="verseview" hidden style="margin:0">VerseVIEW listens only on the IP address chosen in Remote VerseVIEW: enter that address above (127.0.0.1 only if you chose it there).</p>
-    <h2 style="margin-top:20px">ATEM media pool <span class="hint">— optional</span></h2>
-    <p class="hint" style="margin:0">Uploads the lower third to a still in your ATEM switcher every time it changes. Set a media player to that still and turn on Pre Multiplied Key in the keyer.</p>
-    <div class="row">
-      <div><label for="atemHost">ATEM IP address <span class="hint">— empty = off</span></label><input type="text" id="atemHost" placeholder="192.168.10.240" spellcheck="false"></div>
-      <div><label for="atemSlot">Still slot</label><input type="number" id="atemSlot" min="1" max="64"></div>
-    </div>
-    <div class="buttons"><button class="primary" type="submit">Save and connect</button></div>
-    <div id="message" role="status"></div>
-  </form>
+  <details class="card" id="sec-lyrics">
+    <summary><h2>Lyrics app</h2><span class="badge" id="st-app" role="status">…</span></summary>
+    <form class="body" id="lyrics-settings" autocomplete="off">
+      <p class="detail warn" id="app-detail" hidden></p>
+      <label for="live">Live slide</label>
+      <pre id="live"></pre>
+      <label>App</label>
+      <div class="choices">
+        <label><input type="radio" name="app" value="openlp" checked> OpenLP</label>
+        <label><input type="radio" name="app" value="freeshow"> FreeShow</label>
+        <label><input type="radio" name="app" value="verseview"> VerseVIEW</label>
+      </div>
+      <label for="host">Computer running the lyrics app <span class="hint">— 127.0.0.1 means this computer</span></label>
+      <input type="text" id="host">
+      <div class="row" data-app="openlp">
+        <div><label for="httpPort">OpenLP remote port</label><input type="number" id="httpPort" min="1" max="65535"></div>
+        <div><label for="wsPort">OpenLP WebSocket port</label><input type="number" id="wsPort" min="1" max="65535"></div>
+      </div>
+      <div class="row" data-app="freeshow" hidden>
+        <div><label for="port">FreeShow API port <span class="hint">— Settings → Connection → API</span></label><input type="number" id="port" min="1" max="65535"></div>
+        <div><label for="password">FreeShow API password</label><input type="password" id="password"></div>
+      </div>
+      <div class="row" data-app="verseview" hidden>
+        <div><label for="vvPort">VerseVIEW Remote port <span class="hint">— shown in VerseVIEW when Remote VerseVIEW is on</span></label><input type="number" id="vvPort" min="1" max="65535"></div>
+      </div>
+      <p class="hint" data-app="verseview" hidden>VerseVIEW listens only on the IP address chosen in Remote VerseVIEW: enter that address above (127.0.0.1 only if you chose it there).</p>
+      <div class="buttons"><button class="primary" type="submit">Save lyrics app</button></div>
+      <p class="message" id="lyrics-message" role="status"></p>
+    </form>
+  </details>
 
-  <form class="card" id="ndi-settings" autocomplete="off">
-    <h2>NDI® output <span class="hint">— optional</span></h2>
-    <p class="hint" style="margin:0">Sends the whole Output page (lower thirds, lyrics, Bible verses, ticker, slides and their animations) to your video network as an <a href="https://ndi.video" target="_blank" rel="noopener">NDI®</a> source with a transparent background, so video software that accepts NDI® needs no chroma key. Picture only, no sound. Uses Google Chrome or Microsoft Edge on this computer, hidden.</p>
+  <details class="card" id="sec-atem">
+    <summary><h2>ATEM media pool</h2><span class="badge" id="st-atem" role="status">…</span></summary>
+    <form class="body" id="atem-settings" autocomplete="off">
+      <p class="detail" id="atem-detail" hidden></p>
+      <p class="hint" style="margin:0">Optional. Uploads the lower third to a still in your ATEM switcher every time it changes. Set a media player to that still and turn on Pre Multiplied Key in the keyer.</p>
+      <div class="row">
+        <div><label for="atemHost">ATEM IP address <span class="hint">— empty = off</span></label><input type="text" id="atemHost" placeholder="192.168.10.240" spellcheck="false"></div>
+        <div><label for="atemSlot">Still slot</label><input type="number" id="atemSlot" min="1" max="64"></div>
+      </div>
+      <div class="buttons"><button class="primary" type="submit">Save ATEM settings</button></div>
+      <p class="message" id="atem-message" role="status"></p>
+    </form>
+  </details>
+
+  <details class="card" id="sec-ndi">
+    <summary><h2>NDI® output</h2><span class="badge" id="st-ndi" role="status">…</span></summary>
+    <form class="body" id="ndi-settings" autocomplete="off">
+      <p class="detail" id="ndi-detail" hidden></p>
+    <p class="hint" style="margin:0">Optional. Sends the whole Output page (lower thirds, lyrics, Bible verses, ticker, slides and their animations) to your video network as an <a href="https://ndi.video" target="_blank" rel="noopener">NDI®</a> source with a transparent background, so video software that accepts NDI® needs no chroma key. Picture only, no sound. Uses Google Chrome or Microsoft Edge on this computer, hidden.</p>
     <p class="hint bad" id="ndi-missing" hidden></p>
     <label class="check"><input type="checkbox" id="ndiEnabled"> Send NDI® output</label>
     <label for="ndiUrl">Output URL <span class="hint">— in Overlay: Settings → Output Setup</span></label>
@@ -327,47 +358,59 @@ const PAGE = `<!DOCTYPE html>
       <div><label for="ndiFps">Frame rate</label><select id="ndiFps"></select></div>
     </div>
     <div class="buttons"><button class="primary" type="submit">Save NDI® settings</button></div>
-    <div id="ndi-message" role="status"></div>
+    <p class="message" id="ndi-message" role="status"></p>
     <p class="hint">By using NDI® output you accept the NDI® runtime terms in NDI-NOTICE.txt, in the app’s ndi folder. NDI® is a registered trademark of Vizrt NDI AB. <a href="https://ndi.video" target="_blank" rel="noopener">ndi.video</a></p>
-  </form>
+    </form>
+  </details>
 
-  <section class="card">
-    <h2>Activity</h2>
-    <pre id="logs"></pre>
-  </section>
+  <details class="card" id="sec-activity">
+    <summary><h2>Activity</h2></summary>
+    <div class="body"><pre id="logs"></pre></div>
+  </details>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
-  let filled = false, ndiFilled = false, lastLogs = '';
+  let filled = false, lastLogs = '';
 
   function api(path, body) {
     return fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.json().then((data) => { if (!r.ok) throw new Error(data.error || 'Request failed'); return data; }));
   }
-  function setStatus(el, text, cls) { el.textContent = text; el.className = cls || ''; }
+  function setStatus(el, text, cls) { el.textContent = text; el.className = (el.classList.contains('badge') ? 'badge ' : el.classList.contains('message') ? 'message ' : '') + (cls || ''); }
+  function setDetail(id, text, cls) { $(id).textContent = text || ''; $(id).hidden = !text; $(id).className = 'detail ' + (cls || ''); }
   function chosenApp() { return document.querySelector('input[name=app]:checked').value; }
   function showAppFields() {
     for (const el of document.querySelectorAll('[data-app]')) el.hidden = el.dataset.app !== chosenApp();
   }
 
-  function fill(state) {
-    const c = state.config || {};
-    $('server').value = c.server || state.defaultServer;
-    $('key').value = '';
-    $('key').placeholder = c.hasKey ? 'Saved. Paste a new key only to change it.' : 'obk_…';
-    $('key').required = !c.hasKey;
-    document.querySelector('input[name=app][value=' + (c.app === 'freeshow' || c.app === 'verseview' ? c.app : 'openlp') + ']').checked = true;
-    $('host').value = c.host || '127.0.0.1';
-    $('httpPort').value = c.httpPort || 4316;
-    $('wsPort').value = c.wsPort || 4317;
-    $('port').value = (c.app === 'freeshow' && c.port) || 5506;
-    $('vvPort').value = (c.app === 'verseview' && c.port) || 50000;
-    $('password').value = '';
-    $('password').placeholder = c.hasPassword ? 'Saved. Leave empty to keep it.' : 'Leave empty if none';
-    $('atemHost').value = c.atemHost || '';
-    $('atemSlot').value = c.atemSlot || 1;
-    showAppFields();
-  }
+  // One fill per section, so saving a section never discards what is typed in another.
+  const fillers = {
+    overlay(state) {
+      const c = state.config || {};
+      $('server').value = c.server || state.defaultServer;
+      $('key').value = '';
+      $('key').placeholder = c.hasKey ? 'Saved. Paste a new key only to change it.' : 'obk_…';
+      $('key').required = !c.hasKey;
+    },
+    lyrics(state) {
+      const c = state.config || {};
+      document.querySelector('input[name=app][value=' + (c.app === 'freeshow' || c.app === 'verseview' ? c.app : 'openlp') + ']').checked = true;
+      $('host').value = c.host || '127.0.0.1';
+      $('httpPort').value = c.httpPort || 4316;
+      $('wsPort').value = c.wsPort || 4317;
+      $('port').value = (c.app === 'freeshow' && c.port) || 5506;
+      $('vvPort').value = (c.app === 'verseview' && c.port) || 50000;
+      $('password').value = '';
+      $('password').placeholder = c.hasPassword ? 'Saved. Leave empty to keep it.' : 'Leave empty if none';
+      showAppFields();
+    },
+    atem(state) {
+      const c = state.config || {};
+      $('atemHost').value = c.atemHost || '';
+      $('atemSlot').value = c.atemSlot || 1;
+    },
+    ndi(state) { fillNdi(state.ndi); },
+  };
 
   function fillNdi(n) {
     $('ndiEnabled').checked = n.enabled;
@@ -383,32 +426,41 @@ const PAGE = `<!DOCTYPE html>
   }
 
   function render(state) {
-    if (!filled) { fill(state); filled = true; }
-    if (!ndiFilled) { fillNdi(state.ndi); ndiFilled = true; }
-    const n = state.ndi;
-    if (n.state === 'live') setStatus($('st-ndi'), n.message + ' · ' + n.receivers + (n.receivers === 1 ? ' receiver' : ' receivers'), 'ok');
-    else if (n.state === 'error') setStatus($('st-ndi'), n.message, 'bad');
-    else if (n.state === 'starting') setStatus($('st-ndi'), n.message, 'warn');
-    else setStatus($('st-ndi'), 'Off', '');
+    const c = state.config;
+    if (!filled) {
+      filled = true;
+      for (const fill of Object.values(fillers)) fill(state);
+      $('sec-overlay').open = !c;
+      $('sec-lyrics').open = Boolean(c);
+      $('sec-atem').open = Boolean(c && c.atemHost);
+      $('sec-ndi').open = state.ndi.enabled;
+    }
     $('version').textContent = 'Version ' + state.version + '.';
-    const appName = { freeshow: 'FreeShow', verseview: 'VerseVIEW' }[state.config && state.config.app] || 'OpenLP';
     const overlay = {
       online: ['Connected', 'ok'], connecting: ['Connecting…', 'warn'], retrying: ['Not reachable, retrying…', 'warn'],
-      rejected: ['Bridge key rejected: create a new key in Overlay and paste it below', 'bad'],
-      replaced: ['Stopped: another Lyrics Bridge is using this key', 'bad'],
-      stopped: [state.config ? 'Stopped' : 'Not set up yet: enter the bridge key below', state.config ? 'warn' : 'bad'],
+      rejected: ['Key rejected', 'bad', 'Overlay rejected the bridge key: create a new key in Overlay and paste it below.'],
+      replaced: ['Stopped', 'bad', 'Another Lyrics Bridge is using this key.'],
+      stopped: c ? ['Stopped', 'warn'] : ['Not set up', 'bad'],
     }[state.overlay] || [state.overlay, ''];
     setStatus($('st-overlay'), overlay[0], overlay[1]);
-    $('st-app-label').textContent = state.config ? appName : 'Lyrics app';
-    if (!state.running) setStatus($('st-app'), '—', '');
-    else if (state.appConnected) setStatus($('st-app'), 'Connected', 'ok');
-    else setStatus($('st-app'), state.appError || 'Not reachable yet', 'warn');
+    setDetail('overlay-detail', overlay[2], 'bad');
+
+    const appName = { freeshow: 'FreeShow', verseview: 'VerseVIEW' }[c && c.app] || 'OpenLP';
+    const appOk = state.running && state.appConnected;
+    setStatus($('st-app'), !c ? 'Not set up' : appName + (!state.running ? ' · stopped' : appOk ? ' · connected' : ' · not reachable'), appOk ? 'ok' : state.running ? 'warn' : '');
+    setDetail('app-detail', state.running && !appOk ? state.appError : '', 'warn');
     $('live').textContent = state.text || (state.running ? '(no slide on screen)' : '');
+
     const a = state.atem;
-    if (!a) setStatus($('st-atem'), state.config && state.config.atemHost ? '—' : 'Off', '');
-    else if (a.error) setStatus($('st-atem'), a.error, a.connected ? 'bad' : 'warn');
-    else if (!a.connected) setStatus($('st-atem'), 'Connecting to ' + state.config.atemHost + '…', 'warn');
-    else setStatus($('st-atem'), 'Connected' + (a.size ? ' (' + a.size.replace('x', '×') + ')' : '') + (a.uploadedAt ? ', still ' + state.config.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() : ''), 'ok');
+    if (!c || !c.atemHost) setStatus($('st-atem'), 'Off', '');
+    else if (!a) setStatus($('st-atem'), 'Stopped', '');
+    else if (a.error) setStatus($('st-atem'), a.connected ? 'Problem' : 'Not connected', a.connected ? 'bad' : 'warn');
+    else setStatus($('st-atem'), a.connected ? 'Connected' : 'Connecting…', a.connected ? 'ok' : 'warn');
+    setDetail('atem-detail', !a ? '' : a.error || (a.connected ? (a.size ? 'Video mode ' + a.size.replace('x', '×') + '. ' : '') + (a.uploadedAt ? 'Still ' + c.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() + '.' : 'No still uploaded yet.') : ''), a && a.error ? (a.connected ? 'bad' : 'warn') : 'ok');
+
+    const n = state.ndi;
+    setStatus($('st-ndi'), { live: 'Sending · ' + n.receivers + (n.receivers === 1 ? ' receiver' : ' receivers'), error: 'Problem', starting: 'Starting…' }[n.state] || 'Off', { live: 'ok', error: 'bad', starting: 'warn' }[n.state]);
+    setDetail('ndi-detail', n.message, n.state === 'live' ? 'ok' : n.state === 'error' ? 'bad' : 'warn');
     $('btn-start').disabled = state.running || !state.config;
     $('btn-stop').disabled = !state.running;
     const logs = state.logs.join('\\n');
@@ -422,34 +474,31 @@ const PAGE = `<!DOCTYPE html>
   function refresh() { return api('/api/state').then(render).catch(() => setStatus($('st-overlay'), 'The bridge is not running. Open the Overlay Lyrics Bridge app again.', 'bad')); }
 
   for (const r of document.querySelectorAll('input[name=app]')) r.addEventListener('change', showAppFields);
-  $('settings').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const app = chosenApp();
-    const body = { server: $('server').value, key: $('key').value, app, host: $('host').value, atemHost: $('atemHost').value, atemSlot: Number($('atemSlot').value) };
-    if (app === 'freeshow') Object.assign(body, { port: $('port').value, password: $('password').value });
-    else if (app === 'verseview') body.port = $('vvPort').value;
-    else Object.assign(body, { httpPort: $('httpPort').value, wsPort: $('wsPort').value });
-    setStatus($('message'), 'Saving…', '');
-    api('/api/settings', body).then((state) => {
-      filled = false; render(state);
-      setStatus($('message'), 'Saved. Connecting…', 'ok');
-      setTimeout(() => setStatus($('message'), '', ''), 4000);
-    }).catch((err) => setStatus($('message'), err.message, 'bad'));
-  });
-  $('ndi-settings').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const body = { enabled: $('ndiEnabled').checked, url: $('ndiUrl').value, name: $('ndiName').value, size: $('ndiSize').value, fps: Number($('ndiFps').value) };
-    setStatus($('ndi-message'), 'Saving…', '');
-    api('/api/ndi', body).then((state) => {
-      ndiFilled = false; render(state);
-      setStatus($('ndi-message'), body.enabled ? 'Saved. Starting NDI® output…' : 'Saved. NDI® output is off.', 'ok');
-      setTimeout(() => setStatus($('ndi-message'), '', ''), 4000);
-    }).catch((err) => setStatus($('ndi-message'), err.message, 'bad'));
-  });
+  function onSave(section, path, read, done) {
+    $(section + '-settings').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = $(section + '-message'), body = read();
+      setStatus(message, 'Saving…', '');
+      api(path, body).then((state) => {
+        fillers[section](state); render(state);
+        setStatus(message, done(body), 'ok');
+        setTimeout(() => setStatus(message, '', ''), 4000);
+      }).catch((err) => setStatus(message, err.message, 'bad'));
+    });
+  }
+  onSave('overlay', '/api/settings', () => ({ server: $('server').value, key: $('key').value }), () => 'Saved. Connecting…');
+  onSave('lyrics', '/api/settings', () => {
+    const app = chosenApp(), body = { app, host: $('host').value };
+    if (app === 'freeshow') return { ...body, port: $('port').value, password: $('password').value };
+    if (app === 'verseview') return { ...body, port: $('vvPort').value };
+    return { ...body, httpPort: $('httpPort').value, wsPort: $('wsPort').value };
+  }, () => 'Saved.');
+  onSave('atem', '/api/settings', () => ({ atemHost: $('atemHost').value, atemSlot: Number($('atemSlot').value) }), (b) => (b.atemHost.trim() ? 'Saved. Connecting…' : 'Saved. ATEM upload is off.'));
+  onSave('ndi', '/api/ndi', () => ({ enabled: $('ndiEnabled').checked, url: $('ndiUrl').value, name: $('ndiName').value, size: $('ndiSize').value, fps: Number($('ndiFps').value) }), (b) => (b.enabled ? 'Saved. Starting NDI® output…' : 'Saved. NDI® output is off.'));
   $('btn-start').addEventListener('click', () => api('/api/start', {}).then(render));
   $('btn-stop').addEventListener('click', () => api('/api/stop', {}).then(render));
   $('btn-quit').addEventListener('click', () => {
-    if (!confirm('Quit the Lyrics Bridge? Lyrics stop reaching Overlay until you open it again.')) return;
+    if (!confirm('Quit the Lyrics Bridge? Lyrics, ATEM uploads and NDI® output stop until you open it again.')) return;
     api('/api/quit', {}).finally(() => {
       clearInterval(timer);
       document.querySelector('main').innerHTML = '<h1>Overlay Lyrics Bridge</h1><p class="sub">The bridge has quit. Open the Overlay Lyrics Bridge app to start it again. You can close this tab.</p>';

@@ -10,6 +10,7 @@ const WHATS_NEW = [
     title: 'NDI® output',
     items: [
       ['new', 'Send your graphics to the video network as an NDI® source with a transparent background, so no chroma key is needed. Lower thirds, lyrics, Bible verses, ticker, slides and animations are all included. Install Lyrics Bridge 1.5.0 on Windows or Mac, then turn on NDI® output in its window. NDI® is a registered trademark of Vizrt NDI AB (ndi.video).'],
+      ['improved', 'The Lyrics Bridge window now has a separate section for Overlay, the lyrics app, the ATEM and NDI® output, each with its own status and Save button.'],
     ],
   },
   {
