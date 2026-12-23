@@ -1905,12 +1905,14 @@ function substitutePreviewVars(str, s, data) {
     .replace(/\{\{logoUrl\}\}/g,     s.logoDataUrl  || '');
 }
 
+// The size the output page lays graphics out at: outputs wider than 1920 are laid out at 1920
+// and scaled up (fitStage in js/output.js), so PVW/PGM look the same at 1080p, 4K and 8K.
 function getOutputSize(settings) {
   const [w, h] = String(settings?.outputRes || '1920x1080').split('x').map(v => parseInt(v, 10));
-  return {
-    width: Number.isFinite(w) && w > 0 ? w : 1920,
-    height: Number.isFinite(h) && h > 0 ? h : 1080,
-  };
+  const width = Number.isFinite(w) && w > 0 ? w : 1920;
+  const height = Number.isFinite(h) && h > 0 ? h : 1080;
+  const scale = Math.max(1, width / 1920);
+  return { width: width / scale, height: height / scale };
 }
 
 function getMonitorScale(viewportEl, settings) {

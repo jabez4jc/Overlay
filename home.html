@@ -52,6 +52,8 @@
       "Scrolling tickers",
       "Preview and Program with Cut, Swipe, Fade and Slide Up transitions",
       "Chroma key output for vMix, Wirecast and OBS browser sources",
+      "Browser output in 720p, 1080p, 4K and 8K",
+      "NDI® output with a transparent background",
       "Graphics uploaded to a Blackmagic Design ATEM media pool",
       "Sessions locked with a PIN"
     ]
@@ -188,7 +190,7 @@
         <li>Enter the ATEM’s IP address and choose a still slot.</li>
         <li>Key that media player with <strong>Pre Multiplied Key</strong> on.</li>
       </ol>
-      <p class="panel-note">Matches the switcher’s video mode, from 720p to 8K; SD is not supported. Tickers and slides are not sent to the ATEM: use the browser output for those.</p>
+      <p class="panel-note">The still matches the switcher’s video mode, from 720p to 8K; SD is not supported. Tickers and slides are not sent to the ATEM: use the browser output for those.</p>
     </div>
     <div class="panel" role="tabpanel" id="panel-ndi" aria-labelledby="ndi">
       <p class="panel-lead">Send the whole output over your network with a transparent background.</p>
@@ -199,6 +201,7 @@
       </ol>
       <p class="panel-note">Up to 1080p at 30 fps. Picture only, no sound.</p>
     </div>
+    <p class="connect-foot">Set the output to 720p, 1080p, 4K or 8K to match your production. NDI® goes up to 1080p.</p>
     <p class="connect-foot">Another hardware switcher? Show the output full screen on a second monitor output and key it there.</p>
   </div>
 </section>
@@ -246,9 +249,10 @@
       <details><summary>Is Overlay really free?</summary><p>Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account.</p></details>
       <details><summary>Does Overlay work with Blackmagic Design ATEM switchers?</summary><p>Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher’s video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on.</p></details>
       <details><summary>Can I use it with OBS Studio, vMix or Wirecast?</summary><p>Yes. Copy the Output URL from the control page, add it as a browser source, and remove the background with a chroma key. The key colour can be blue, green, magenta or a custom colour. Browser sources that support transparency can use a transparent background instead.</p></details>
+      <details><summary>Which resolutions can it output?</summary><p>720p, 1080p, 4K (3840 × 2160) and 8K (7680 × 4320) from a browser source. ATEM stills match the switcher’s video mode, from 720p to 8K, and NDI® output goes up to 1080p.</p></details>
       <details><summary>Which lyrics and presentation apps does it follow?</summary><p>OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge.</p></details>
       <details><summary>Which Bible translations are included?</summary><p>About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada.</p></details>
-      <details><summary>Do I need to install anything?</summary><p>No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet.</p></details>
+      <details><summary>Do I need to install anything?</summary><p>No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM, to send NDI®, or to follow a lyrics app over the internet.</p></details>
       <details><summary>Can I host Overlay on my own server?</summary><p>Yes. It runs on Node.js 20 or newer, or with the included Dockerfile. The setup guide is in the README on GitHub.</p></details>
     </div>
   </div>
@@ -309,9 +313,10 @@
     { "@type": "Question", "name": "Is Overlay really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account." } },
     { "@type": "Question", "name": "Does Overlay work with Blackmagic Design ATEM switchers?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher's video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on." } },
     { "@type": "Question", "name": "Can I use it with OBS Studio, vMix or Wirecast?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Copy the Output URL from the control page, add it as a browser source, and remove the background with a chroma key. The key colour can be blue, green, magenta or a custom colour. Browser sources that support transparency can use a transparent background instead." } },
+    { "@type": "Question", "name": "Which resolutions can it output?", "acceptedAnswer": { "@type": "Answer", "text": "720p, 1080p, 4K (3840 × 2160) and 8K (7680 × 4320) from a browser source. ATEM stills match the switcher’s video mode, from 720p to 8K, and NDI® output goes up to 1080p." } },
     { "@type": "Question", "name": "Which lyrics and presentation apps does it follow?", "acceptedAnswer": { "@type": "Answer", "text": "OpenLP, FreeShow and VerseVIEW. Overlay shows whatever slide is live in the app, on the same network or over the internet through the Lyrics Bridge." } },
     { "@type": "Question", "name": "Which Bible translations are included?", "acceptedAnswer": { "@type": "Answer", "text": "About 50 English translations, including KJV, NIV, ESV, NKJV, NLT and NASB, plus Hindi, Tamil, Telugu, Malayalam and Kannada." } },
-    { "@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet." } },
+    { "@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": { "@type": "Answer", "text": "No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM, to send NDI®, or to follow a lyrics app over the internet." } },
     { "@type": "Question", "name": "Can I host Overlay on my own server?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs on Node.js 20 or newer, or with the included Dockerfile. The setup guide is in the README on GitHub." } }
   ]
 }

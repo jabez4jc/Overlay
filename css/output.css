@@ -14,9 +14,10 @@
   --accent-color: #C8A951;
   --lt-font:      system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Layout constants (relative to 1920×1080 reference frame) */
-  --stage-w:      1920px;
-  --stage-h:      1080px;
+  /* 1% of the stage. On outputs wider than 1920px, output.js lays the stage out at 1920 wide
+     and scales it up, so graphics keep the same proportions in 4K and 8K. Use these, not vw/vh. */
+  --vw:           1vw;
+  --vh:           1vh;
 }
 
 /* ── Body / Stage ─────────────────────────────────────────────────────────── */
@@ -56,18 +57,18 @@ body.chroma-transparent { background: transparent !important; }
   font-weight: 600;
   color: rgba(255, 255, 255, 0.55);
   letter-spacing: .06em;
+  transform: scale(var(--stage-scale, 1));
+  transform-origin: 100% 0;
   pointer-events: none;
   user-select: none;
 }
 
 .stage {
-  /* The stage is a 1920×1080 rectangle anchored at top-left.
-     For full-screen capture set your window to exactly 1920×1080.
-     The output window tries to honour this via JS, but the CSS scales it
-     down proportionally when the window is smaller. */
+  /* Fills the window. See fitStage() in output.js for outputs wider than 1920px. */
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--vh));
+  transform-origin: 0 0;
   overflow: hidden;
 }
 
@@ -249,7 +250,7 @@ body.chroma-transparent { background: transparent !important; }
 .lt-text.align-right  { text-align: right; }
 
 .lt-line1 {
-  font-size: clamp(28px, 4vw, 52px);
+  font-size: clamp(28px, calc(4 * var(--vw)), 52px);
   font-weight: 700;
   color: #ffffff;
   text-align: inherit;
@@ -260,12 +261,12 @@ body.chroma-transparent { background: transparent !important; }
 }
 
 .lower-third.type-custom .lt-line1 {
-  font-size: clamp(22px, 3.2vw, 46px);
+  font-size: clamp(22px, calc(3.2 * var(--vw)), 46px);
   line-height: 1.15;
 }
 
 .lt-line2 {
-  font-size: clamp(18px, 2.6vw, 34px);
+  font-size: clamp(18px, calc(2.6 * var(--vw)), 34px);
   font-weight: 400;
   color: rgba(255,255,255,.75);
   text-align: inherit;
@@ -344,11 +345,11 @@ body.chroma-transparent { background: transparent !important; }
   gap: 8px;
 }
 .style-scripture .lt-line1 {
-  font-size: clamp(20px, 2.15vw, 32px);
+  font-size: clamp(20px, calc(2.15 * var(--vw)), 32px);
   letter-spacing: .02em;
 }
 .style-scripture .lt-line2 {
-  font-size: clamp(18px, 1.7vw, 28px);
+  font-size: clamp(18px, calc(1.7 * var(--vw)), 28px);
   line-height: 1.3;
   white-space: normal;
   overflow: visible;
@@ -365,12 +366,12 @@ body.chroma-transparent { background: transparent !important; }
   gap: 10px;
 }
 .style-scripture-panel .lt-line1 {
-  font-size: clamp(18px, 1.95vw, 30px);
+  font-size: clamp(18px, calc(1.95 * var(--vw)), 30px);
   color: #f8e7b5;
   letter-spacing: .06em;
 }
 .style-scripture-panel .lt-line2 {
-  font-size: clamp(16px, 1.62vw, 26px);
+  font-size: clamp(16px, calc(1.62 * var(--vw)), 26px);
   line-height: 1.34;
   white-space: normal;
   overflow: visible;
@@ -471,7 +472,7 @@ body.chroma-transparent { background: transparent !important; }
   font-size: 28px;
   font-weight: 600;
   letter-spacing: .01em;
-  transform: translateX(100vw);  /* parked off-screen right until animation starts */
+  transform: translateX(calc(100 * var(--vw)));  /* parked off-screen right until animation starts */
 }
 .ticker-text.running {
   animation: ticker-scroll linear infinite;
@@ -479,7 +480,7 @@ body.chroma-transparent { background: transparent !important; }
 }
 
 @keyframes ticker-scroll {
-  from { transform: translateX(100vw); }   /* starts off-screen right */
+  from { transform: translateX(calc(100 * var(--vw))); }   /* starts off-screen right */
   to   { transform: translateX(-100%); }   /* ends off-screen left */
 }
 
@@ -529,7 +530,7 @@ body.chroma-transparent { background: transparent !important; }
 .style-inline-chip .lt-line2 {
   flex: 0 1 auto;
   white-space: nowrap;
-  font-size: calc(clamp(18px, 2.6vw, 34px) * .8);
+  font-size: calc(clamp(18px, calc(2.6 * var(--vw)), 34px) * .8);
   letter-spacing: .04em;
   text-transform: uppercase;
   background: rgba(255,255,255,.20);

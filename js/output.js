@@ -18,6 +18,35 @@ const SESSION_ID   = sanitizeSessionId(new URLSearchParams(location.search).get(
 const CHANNEL_NAME = 'reference-overlay-' + SESSION_ID;
 const LS_KEY       = 'referenceOverlayState-' + SESSION_ID;
 
+// ── Stage scaling ────────────────────────────────────────────────────────────
+// Graphics are sized in px for a 1920-wide frame. Wider outputs (1440p, 4K, 8K) lay out at
+// 1920 and scale up, so they match 1080p at full sharpness.
+const STAGE_WIDTH = 1920;
+const stage = document.getElementById('stage');
+
+function fitStage() {
+  const scale = Math.max(1, window.innerWidth / STAGE_WIDTH);
+  const root = document.documentElement.style;
+  if (scale === 1) {
+    root.removeProperty('--vw');
+    root.removeProperty('--vh');
+    root.removeProperty('--stage-scale');
+    stage.style.transform = '';
+    return;
+  }
+  root.setProperty('--vw', `${STAGE_WIDTH / 100}px`);
+  root.setProperty('--vh', `${window.innerHeight / scale / 100}px`);
+  root.setProperty('--stage-scale', scale);
+  stage.style.transform = `scale(${scale})`;
+}
+fitStage();
+window.addEventListener('resize', fitStage);
+
+// Custom templates may use vw and vh: point them at the stage, which is what gets scaled.
+function stageUnits(css) {
+  return css.replace(/(?<![\w.-])([+-]?\d*\.?\d+)v([wh])\b/g, 'calc($1 * var(--v$2))');
+}
+
 // DOM refs — standard lower-third structure
 const body     = document.getElementById('output-body');
 const ltWrap   = document.getElementById('lt-wrap');
@@ -463,10 +492,10 @@ function showTicker(data) {
   tickerText.textContent = data.message || '';
 
   // Compute scroll duration: pixels of travel / speed (px/s)
-  // Travel = viewport width (100vw, approx 1920) + text natural width
+  // Travel = stage width + text natural width
   void tickerText.offsetWidth; // force layout to get scrollWidth
   const textPx   = tickerText.scrollWidth;
-  const totalPx  = window.innerWidth + textPx;
+  const totalPx  = stage.clientWidth + textPx;
   const speed    = data.speed || 140; // px/s
   const duration = Math.max(4, totalPx / speed);
   tickerText.style.animationDuration = duration + 's';
@@ -584,8 +613,8 @@ function applyWrapPosition(wrapEl, s) {
   if (!wrapEl || !s) return;
   const x = clampNumber(s.ltOffsetX, -40, 40, 0);
   const y = clampNumber(s.ltOffsetY, -30, 30, 0);
-  wrapEl.style.setProperty('--lt-offset-x', `${x}vw`);
-  wrapEl.style.setProperty('--lt-offset-y', `${y}vh`);
+  wrapEl.style.setProperty('--lt-offset-x', `calc(${x} * var(--vw))`);
+  wrapEl.style.setProperty('--lt-offset-y', `calc(${y} * var(--vh))`);
 }
 
 // ── Apply Settings ────────────────────────────────────────────────────────────
@@ -720,7 +749,7 @@ function applySettings(s) {
       styleEl.id = 'custom-template-style';
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = substituteVars(tmpl.css || '', s, null);
+    styleEl.textContent = substituteVars(stageUnits(tmpl.css || ''), s, null);
   } else {
     ltWrap.style.display       = '';
     ltCustomWrap.style.display = 'none';
@@ -794,7 +823,8 @@ function escapeHtml(str) {
 
 function renderCustomTemplate(s, data) {
   if (!ltCustom || !s.customTemplate) return;
-  const html = substituteVars(s.customTemplate.html || '', s, data);
+  const template = (s.customTemplate.html || '').replace(/style\s*=\s*("[^"]*"|'[^']*')/gi, stageUnits);
+  const html = substituteVars(template, s, data);
   ltCustom.innerHTML = html;
 }
 

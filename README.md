@@ -1,6 +1,6 @@
 # Overlay
 
-Overlay is a browser-based lower-third control system for live production with synchronized **Control / PVW / PGM / Output** pipelines, multi-session operation, and ATEM-ready PNG export.
+Overlay puts live graphics on screen for churches and events: Bible verses, lyrics, speaker names, slides, tickers and custom text. It runs in a browser, with synchronized **Control / PVW / PGM / Output**, several sessions on one server, and output up to 8K for OBS, vMix, Wirecast, NDI® and Blackmagic Design ATEM switchers.
 
 Live demo: `https://overlay.simplifyed.in`
 
@@ -29,7 +29,7 @@ Use the **same session ID** in both windows.
 
 1. Select mode: `Bible Reference`, `Speaker`, `Custom`, `Ticker`, `Media`, or `Lyrics`.
 2. Build and validate content in `PVW`.
-3. Choose `Cut`, `Swipe`, or `Fade`, then take PVW to `PGM` and Output.
+3. Choose `Cut`, `Swipe`, `Fade` or `Slide Up`, then take PVW to `PGM` and Output.
 4. Click `CLEAR` to remove active lower-third/ticker output.
 
 Keyboard shortcuts:
@@ -246,6 +246,19 @@ An export cannot be imported back into the same session ID because that session 
 
 `Settings -> Output Setup`
 
+### Resolution
+
+| Output | Sizes |
+|---|---|
+| Browser source or output window | 1280×720, 1920×1080, 3840×2160 (4K), 7680×4320 (8K) |
+| ATEM still | Matches the switcher's video mode: 720p, 1080, Ultra HD or 8K |
+| NDI® | 1280×720 or 1920×1080 |
+
+Choose the browser size under **Output → Resolution** in Settings, and give the browser source in your video software the same width and height.
+
+- Graphics keep the same proportions in 1080p, 4K and 8K: outputs wider than 1920 pixels are laid out at 1920 and scaled up at full sharpness. `vw` and `vh` in custom templates follow the same scaling.
+- Use 4K or 8K only if your production runs at that size. 8K has 16 times the pixels of 1080p and needs a powerful computer.
+
 ### NDI® Output
 
 The [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) 1.5.0 or later sends lower thirds, lyrics, Bible verses, the ticker, slides and their animations as one [NDI®](https://ndi.video) source with real transparency.
@@ -270,7 +283,7 @@ NDI® is a registered trademark of Vizrt NDI AB. <https://ndi.video>
 Use this when integrating with OBS/vMix/Wirecast:
 1. Copy Output URL.
 2. Add as Browser Source.
-3. Match source resolution with selected output resolution.
+3. Match the source size to the selected [resolution](#resolution).
 4. Choose keying method:
    - `Transparent` mode for alpha-capable browser pipelines.
    - Blue/Green/Magenta/Custom for chroma-key pipelines.

@@ -141,6 +141,7 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 650; letter-spacing: -.01
 .panel li::before { content: counter(step); position: absolute; left: 0; color: var(--key); font-weight: 700; }
 .panel-note, .connect-foot { color: var(--night-text); font-size: .9375rem; }
 .connect-foot { margin-top: 32px; }
+.connect-foot + .connect-foot { margin-top: 4px; }
 
 /* Lyrics Bridge ---------------------------------------------------------------- */
 .bridge { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px clamp(32px, 6vw, 96px); align-items: start; }

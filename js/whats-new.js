@@ -7,8 +7,10 @@
 const WHATS_NEW = [
   {
     date: '2026-12-23',
-    title: 'NDI® output, and a new home page',
+    title: 'NDI® output, 8K, and a new home page',
     items: [
+      ['new', 'Choose 8K (7680 × 4320) under Settings, Output, Resolution, and use the same size for the browser source in your video software.'],
+      ['fixed', 'Graphics now keep their size in 4K. They used to come out at half the size they are in 1080p. If you enlarged the text to make up for that, set it back to normal.'],
       ['improved', 'The home page has a new design. Start a session or open yours from one box at the top, and find the setup steps for OBS, vMix, Wirecast, ATEM and NDI® in one place. The feedback form is under Help.'],
       ['new', 'Send your graphics to the video network as an NDI® source with a transparent background, so no chroma key is needed. Lower thirds, lyrics, Bible verses, ticker, slides and animations are all included. Install Lyrics Bridge 1.5.0 on Windows or Mac, then turn on NDI® output in its window. NDI® is a registered trademark of Vizrt NDI AB (ndi.video).'],
       ['improved', 'The Lyrics Bridge window now has a separate section for Overlay, the lyrics app, the ATEM and NDI® output, each with its own status and Save button.'],
