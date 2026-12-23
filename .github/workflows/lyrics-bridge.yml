@@ -183,6 +183,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: overlay-lyrics-bridge-*   # not ndi-*: those loose files are already inside the Mac installer
           path: assets
           merge-multiple: true
       - env:
