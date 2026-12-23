@@ -1,0 +1,77 @@
+/* The colours and sizes of the control page, in its dark and its light theme. */
+
+:root {
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --topbar-h: 52px;
+  --control-h: 36px;
+  --settings-w: 420px;
+  --vph: 100vh;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+
+  /* What the graphics sit on in the monitors: a stand-in for video, the same in both themes. */
+  --screen: #2a302e;
+  --screen-line: rgba(255, 255, 255, .16);
+  --screen-text: #c3ccc7;
+  --screen-hatch: #39413e;
+  --handle: #ffffff;
+  --handle-edge: rgba(0, 0, 0, .6);
+
+  --key: #00b140;
+  --key-hover: #12c152;
+  --key-ink: #04140a;
+  --control: #00b140;
+}
+@supports (height: 100dvh) { :root { --vph: 100dvh; } }
+
+:root,
+:root[data-control-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101413;
+  --deck: #0a0d0c;
+  --surface: #151a18;
+  --raised: #1f2523;
+  --raised-hover: #29312e;
+  --field: #0c100f;
+  --line: #28302d;
+  --edge: #5f6c66;
+  --text: #eef2ef;
+  --muted: #9daaa4;
+  --key-text: #35d46f;
+  --air: #d92b26;
+  --air-ink: #ffffff;
+  --air-text: #ff8078;
+  --warn-text: #f5b83d;
+  --warn-bg: #2a2112;
+  --focus: #eef2ef;
+  --shadow: 0 16px 48px rgba(0, 0, 0, .5);
+  --backdrop: rgba(3, 6, 5, .7);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239daaa4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root[data-control-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f8f4;
+  --deck: #e4e8e1;
+  --surface: #ffffff;
+  --raised: #ecefe9;
+  --raised-hover: #dfe4dc;
+  --field: #ffffff;
+  --line: #d5dbd4;
+  --edge: #75807a;
+  --text: #0c1712;
+  --muted: #4c5953;
+  --key-text: #00702b;
+  --control: #008a35;
+  --air: #cf2620;
+  --air-ink: #ffffff;
+  --air-text: #b3201a;
+  --warn-text: #7d5000;
+  --warn-bg: #fdf3dc;
+  --focus: #0c1712;
+  --shadow: 0 16px 48px rgba(12, 23, 18, .2);
+  --backdrop: rgba(12, 23, 18, .45);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c5953' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

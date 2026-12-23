@@ -67,7 +67,11 @@ function createAssetVersion(files) {
   return hash.digest('hex').slice(0, 12);
 }
 
-const CONTROL_ASSET_VERSION = createAssetVersion(['css/control.css', 'js/data.js', 'js/whats-new.js', 'js/session-pin.js', 'js/control.js']);
+const CONTROL_ASSET_VERSION = createAssetVersion([
+  'css/output.css', 'css/control-theme.css', 'css/control.css', 'css/control-panels.css',
+  'js/data.js', 'js/whats-new.js', 'js/session-pin.js', 'js/monitor-stage.js', 'js/control-bible.js', 'js/control-verse-text.js',
+  'js/control-settings.js', 'js/control-styles.js', 'js/control-content.js', 'js/control-presets.js', 'js/control-live.js', 'js/control.js',
+]);
 const OUTPUT_ASSET_VERSION = createAssetVersion(['css/output.css', 'js/output.js']);
 
 const ATEM_PNG_EXPORT_ENABLED = process.env.ATEM_PNG_EXPORT !== '0';
@@ -688,6 +692,8 @@ setInterval(() => {
 //   so late-joining output clients (OBS Browser Source) always receive the last
 //   live overlay state, not an empty clear.
 const rooms        = new Map();
+const EMPTY_ROOM_GRACE_MS = 60 * 1000;
+const emptyRoomTimers = new Map(); // sessionId -> timer
 
 function getState(sessionId) {
   if (!sessionState.has(sessionId)) {
@@ -698,6 +704,8 @@ function getState(sessionId) {
 
 function joinRoom(sessionId, ws) {
   retention.touch(sessionId);
+  clearTimeout(emptyRoomTimers.get(sessionId));
+  emptyRoomTimers.delete(sessionId);
   if (!rooms.has(sessionId)) rooms.set(sessionId, new Set());
   rooms.get(sessionId).add(ws);
 }
@@ -707,9 +715,13 @@ function leaveRoom(ws) {
     if (clients.delete(ws)) retention.touch(id); // inactivity counts from the last disconnect
     if (clients.size === 0) {
       rooms.delete(id);
-      sessionState.delete(id);   // clean up state when room is empty
-      stopOpenLp(id, false);
-      clearExportSession(id);
+      // Reloading the only page empties the room for a moment: what is on air must survive that.
+      emptyRoomTimers.set(id, setTimeout(() => {
+        emptyRoomTimers.delete(id);
+        sessionState.delete(id);
+        stopOpenLp(id, false);
+        clearExportSession(id);
+      }, EMPTY_ROOM_GRACE_MS).unref());
     }
   }
 }
@@ -718,9 +730,24 @@ function broadcastToRoom(sessionId, payload, sender) {
   const clients = rooms.get(sessionId);
   if (!clients) return;
   for (const client of clients) {
+    // A control page that has not entered the PIN gets nothing from its session.
+    if (client.overlayRole === 'control' && !client.overlayAuthed) continue;
     if (client !== sender && client.readyState === 1 /* OPEN */) {
       try { client.send(payload); } catch (_) {}
     }
+  }
+}
+
+// Tells a page that just connected what is on air, so it also clears what is not.
+function sendLiveState(ws, state) {
+  const messages = [
+    state.overlayVisible && state.show ? state.show : JSON.stringify({ action: 'clear' }),
+    state.tickerVisible && state.showTicker ? state.showTicker : JSON.stringify({ action: 'clear-ticker' }),
+    state.mediaVisible && state.showMedia ? state.showMedia : JSON.stringify({ action: 'clear-media' }),
+    state.mediaVisible && state.showMedia ? state.mediaWindow : null,
+  ];
+  for (const message of messages) {
+    if (message) try { ws.send(message); } catch (_) {}
   }
 }
 
@@ -976,6 +1003,7 @@ function sendControlWelcome(ws, sessionId) {
     } else {
       ws.send(JSON.stringify({ action: 'settings-required' }));
     }
+    sendLiveState(ws, state);
     ws.send(getOpenLpStatusMessage(sessionId));
   } catch (_) {}
 }
@@ -1125,32 +1153,15 @@ wss.on('connection', (ws, req) => {
   const room = rooms.get(sessionId);
   console.log(`  [WS+] ${role.padEnd(8)} session=${sessionId}  (room: ${room ? room.size : 0} clients)`);
 
-  const connectedState = getState(sessionId);
   if (role === 'control') {
     // A control page in a PIN-locked session gets nothing else until it unlocks.
     ws.overlayAuthed = !sessionLocks.isLocked(sessionId);
     sendLockState(ws, sessionId);
     if (ws.overlayAuthed) sendControlWelcome(ws, sessionId);
-  } else if (connectedState.settings) {
-    try { ws.send(connectedState.settings); } catch (_) {}
-  }
-
-  if (role === 'output') {
-    const state = connectedState;
-    if (state.overlayVisible && state.show) {
-      try { ws.send(state.show); } catch (_) {}
-    } else {
-      try { ws.send(JSON.stringify({ action: 'clear' })); } catch (_) {}
-    }
-    if (state.tickerVisible && state.showTicker) {
-      try { ws.send(state.showTicker); } catch (_) {}
-    } else {
-      try { ws.send(JSON.stringify({ action: 'clear-ticker' })); } catch (_) {}
-    }
-    if (state.mediaVisible && state.showMedia) {
-      try { ws.send(state.showMedia); } catch (_) {}
-      if (state.mediaWindow) try { ws.send(state.mediaWindow); } catch (_) {}
-    }
+  } else {
+    const state = getState(sessionId);
+    if (state.settings) try { ws.send(state.settings); } catch (_) {}
+    sendLiveState(ws, state);
   }
 
   ws.on('message', raw => {
@@ -1221,10 +1232,11 @@ wss.on('connection', (ws, req) => {
         if (!storeSessionSettings(state, sessionId, msg.settings, msg.sessionSettings)) return;
       } else if (msg.action === 'show') {
         if (!msg.data || typeof msg.data !== 'object' || Array.isArray(msg.data)) return;
-        state.show = raw.toString();
-        if (msg.settings && typeof msg.settings === 'object' && !Array.isArray(msg.settings)) {
-          storeSessionSettings(state, sessionId, msg.settings, msg.sessionSettings);
-        }
+        const { settings, sessionSettings, ...live } = msg;
+        const stored = settings && typeof settings === 'object' && !Array.isArray(settings)
+          && storeSessionSettings(state, sessionId, settings, sessionSettings);
+        // Once stored, the session settings are the newest: a copy kept with the graphic would go stale.
+        state.show = stored ? JSON.stringify(live) : raw.toString();
         state.overlayVisible = true;
         state.updatedAt = Date.now();
       } else if (msg.action === 'clear') {
@@ -1291,6 +1303,8 @@ wss.on('connection', (ws, req) => {
         }
         const current = openLpFollowers.get(sessionId);
         if (current && JSON.stringify(current.config) === JSON.stringify(config)) {
+          // Pressed again after something else took the lyrics off air: bring the current slide back.
+          if (current.status.text) pushLyrics(sessionId, current.status.text, sourceId);
           try { ws.send(getOpenLpStatusMessage(sessionId)); } catch (_) {}
         } else {
           startOpenLp(sessionId, config);
@@ -1411,8 +1425,7 @@ async function applyStateToExportPage(page, state) {
     }
   }
 
-  // When an overlay is live, prefer the exact settings bundled with that live show payload.
-  // This keeps ATEM export frame-perfect with what the output window rendered on CUT.
+  // Settings that came with the graphic and could not be stored for the session still apply to it.
   const effectiveSettings =
     showPayload && showPayload.settings && typeof showPayload.settings === 'object'
       ? showPayload.settings

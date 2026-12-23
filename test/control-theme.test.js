@@ -1,5 +1,7 @@
 'use strict';
 
+// The control page's files: what they must contain and what must stay out of them.
+// How the page looks and behaves is tested in a browser, in control-layout.test.js and control-page.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,72 +9,81 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const html = read('index.html');
+const scripts = [...html.matchAll(/<script src="([^"?]+)\?v=__CONTROL_ASSET_VERSION__"/g)].map(([, src]) => src);
+const js = scripts.map(read).join('\n');
+const sheets = [...html.matchAll(/href="(css\/[^"?]+)\?v=__CONTROL_ASSET_VERSION__"/g)].map(([, href]) => href);
+const css = sheets.filter((file) => file !== 'css/output.css').map(read).join('\n');
+
+test('every file of the control page renews the asset version, and scripts are syntax-checked', () => {
+  assert.equal(scripts.length, html.match(/<script src=/g).length, 'every script has a version');
+  assert.equal(sheets.length, html.match(/href="css\//g).length, 'every stylesheet has a version');
+  const { check } = JSON.parse(read('package.json')).scripts;
+  const versioned = read('server.js').match(/CONTROL_ASSET_VERSION = createAssetVersion\(\[([^\]]+)\]/)[1];
+  for (const file of [...scripts, ...sheets]) {
+    assert.ok(versioned.includes(`'${file}'`), `server.js: CONTROL_ASSET_VERSION leaves out ${file}`);
+    assert.ok(file.endsWith('.css') || check.includes(`node --check ${file} `), `package.json: "check" leaves out ${file}`);
+  }
+});
 
 test('ships a persistent, accessible control theme switch', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
-  const css = read('css/control.css');
-
   assert.match(html, /id="btn-theme-toggle"/);
-  assert.match(html, /aria-label="Switch to Modernist theme"/);
-  assert.match(html, /class="theme-icon theme-icon-sun"/);
-  assert.match(html, /class="theme-icon theme-icon-moon"/);
-  assert.doesNotMatch(html, /id="theme-toggle-label"/);
+  assert.match(html, /aria-label="Switch to the Light Theme"/);
   assert.ok(
-    html.indexOf("localStorage.getItem('overlayControlTheme')") < html.indexOf('css/control.css'),
-    'theme bootstrap should run before the control stylesheet loads'
+    html.indexOf("localStorage.getItem('overlayControlTheme')") < html.indexOf('css/control-theme.css'),
+    'theme bootstrap should run before the control stylesheets load'
   );
   assert.match(js, /function toggleControlTheme\(\)/);
-  assert.match(js, /window\.addEventListener\('storage'/);
-  assert.match(css, /html\[data-control-theme="modernist"\]/);
-  assert.match(css, /#btn-theme-toggle \{ display: inline-flex; \}/);
+  assert.match(js, /addEventListener\('storage'/);
+});
+
+test('the dark and the light theme define the same colours', () => {
+  const names = (theme) => css.match(new RegExp(`:root\\[data-control-theme="${theme}"\\] \\{([\\s\\S]*?)\\n\\}`))[1].match(/--[\w-]+(?=:)/g).sort();
+  const base = css.match(/:root \{([\s\S]*?)\n\}/)[1];
+  const themeOnly = (theme) => names(theme).filter((name) => !base.includes(`${name}:`));
+  assert.ok(names('dark').length > 15);
+  assert.deepEqual(themeOnly('light'), themeOnly('dark'));
+  const used = new Set(css.match(/var\(--[\w-]+/g).map((use) => use.slice(4)));
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name));
+  const setByScript = new Set([...js.matchAll(/setProperty\('(--[\w-]+)'/g)].map(([, name]) => name));
+  assert.deepEqual([...used].filter((name) => !defined.has(name) && !setByScript.has(name)), [], 'colours without a value');
 });
 
 test('keeps the control theme out of broadcast output assets', () => {
-  assert.doesNotMatch(read('output.html'), /overlayControlTheme|data-control-theme/);
-  assert.doesNotMatch(read('js/output.js'), /overlayControlTheme|data-control-theme/);
-  assert.doesNotMatch(read('css/output.css'), /overlayControlTheme|data-control-theme/);
+  for (const file of ['output.html', 'js/output.js', 'css/output.css']) {
+    assert.doesNotMatch(read(file), /overlayControlTheme|data-control-theme|controlTheme/, file);
+  }
 });
 
-test('provides the design-system overlay style gallery without changing style values', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
-  const css = read('css/control.css');
-
+test('the style gallery offers exactly the output styles', () => {
   assert.match(html, /id="overlay-style-picker" role="radiogroup"/);
-  assert.match(html, /id="style-select" hidden aria-hidden="true"/);
-  assert.match(js, /const OVERLAY_STYLE_OPTIONS = \[/);
+  const [, options] = html.match(/id="style-select" hidden aria-hidden="true"[^>]*>([\s\S]*?)<\/select>/);
+  const [, gallery] = js.match(/const OVERLAY_STYLE_OPTIONS = \[([\s\S]*?)\n\];/);
+  const values = [...options.matchAll(/value="([^"]+)"/g)].map(([, value]) => value);
+  assert.ok(values.length > 5);
+  assert.deepEqual([...gallery.matchAll(/^\s*\['([^']+)'/gm)].map(([, value]) => value), values);
   assert.match(js, /function selectOverlayStyle\(style/);
   assert.match(js, /button\.setAttribute\('role', 'radio'\)/);
-  assert.match(js, /overlay-style-render lower-third style-/);
-  assert.match(js, /applyStyleAwareLowerThirdBackground\(text/);
-  assert.match(css, /\.overlay-style-grid \{/);
-  assert.match(css, /\.overlay-style-card\.selected \{/);
-  assert.match(css, /\.overlay-style-render\.style-scripture-panel/);
-  assert.doesNotMatch(css, /\.style-(?:minimal|outline|gradient|scripture|scripture-panel|split|inline-duo|inline-chip|inline-glass) \.lower-third/);
-  assert.doesNotMatch(read('css/output.css'), /\.style-(?:minimal|outline|gradient|scripture|scripture-panel|split|inline-duo|inline-chip|inline-glass) \.lower-third/);
+  for (const sheet of [css, read('css/output.css')]) {
+    assert.doesNotMatch(sheet, /\.style-(?:minimal|outline|gradient|scripture|scripture-panel|split|inline-duo|inline-chip|inline-glass) \.lower-third/);
+  }
 });
 
 test('does not expose the retired custom HTML editor', () => {
-  const html = read('index.html');
-  assert.doesNotMatch(html, /id="use-custom-template"/);
-  assert.doesNotMatch(html, /id="template-html"/);
-  assert.doesNotMatch(html, /id="template-css"/);
-  assert.doesNotMatch(html, />\s*Custom HTML Template\s*</);
+  assert.doesNotMatch(html, /id="(?:use-custom-template|template-html|template-css)"|>\s*Custom HTML Template\s*</);
 });
 
 test('synchronizes complete session settings through the server protocol', () => {
-  const js = read('js/control.js');
   assert.match(js, /action: 'session-settings-save'/);
   assert.match(js, /function buildSessionSettingsSnapshot\(/);
-  assert.match(js, /msg\.action === 'settings-required'/);
-  assert.match(js, /msg\.action === 'session-settings'/);
-  assert.match(js, /sessionSettings\?\.overlayModeSettings/);
+  assert.match(js, /case 'settings-required'/);
+  assert.match(js, /case 'session-settings'/);
+  assert.match(js, /presets: \{\s*overlay: cloneJson\(overlayPresets\)/);
+  assert.match(js, /function sendAcknowledgedSessionSave\(/);
+  assert.match(js, /verifyPresetsOnServer\(/);
 });
 
 test('uses session IDs as profiles and only offers cross-session transfer', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
   assert.match(html, />Session &amp; Sync</);
   assert.match(html, /You do not need to click Save/);
   assert.match(html, /Download Session Setup/);
@@ -80,72 +91,19 @@ test('uses session IDs as profiles and only offers cross-session transfer', () =
   assert.match(html, /Save Preset/);
   assert.match(html, /Export Presets/);
   assert.match(html, /Presets are saved on the server with this session/);
-  assert.doesNotMatch(html, /Save as Profile|Apply Selected|Reusable Profiles/);
-  assert.match(js, /function exportSessionProfile\(\)/);
-  assert.match(js, /function importSessionProfile\(\)/);
-  assert.match(js, /profile\.sourceSessionId === SESSION_ID/);
-  assert.doesNotMatch(js, /settingsProfiles|SETTINGS_PROFILE_KEY/);
-});
-
-test('uses a themed accessible modal when saving content presets', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
-  assert.match(html, /id="preset-modal" class="session-modal"/);
-  assert.match(html, /aria-labelledby="preset-modal-title"/);
-  assert.match(js, /function showPresetNameModal\(/);
-  assert.match(js, /async function saveCurrentPreset\(\)/);
-  assert.match(js, /await showPresetNameModal\(defaultLabel, modeLabel\)/);
-  assert.match(js, /presets: \{\s*overlay: cloneJson\(overlayPresets\)/);
-  assert.match(js, /await savePresetsOnServer\(\)/);
-  assert.match(js, /action: 'session-settings-save'/);
-  assert.match(js, /function sendAcknowledgedSessionSave\(/);
-  assert.match(js, /async function verifyPresetsOnServer\(/);
-  assert.doesNotMatch(js, /fetch\('\/api\/session-presets\?session='/);
   assert.match(html, /id="preset-save-status" role="status" aria-live="polite"/);
+  assert.doesNotMatch(html, /Save as Profile|Apply Selected|Reusable Profiles/);
+  assert.match(js, /profile\.sourceSessionId === SESSION_ID/);
 });
 
-test('ports every nested settings control to the Modernist light theme', () => {
-  const css = read('css/control.css');
-  assert.match(css, /input\[type="checkbox"\]::before/);
-  assert.match(css, /input\[type="radio"\]::before/);
-  assert.match(css, /modernist"\] :is\(input\[type="checkbox"\], input\[type="radio"\]\):checked/);
-  assert.match(css, /\.browser-source-info, \.textfx-tabs, \.text-effects-card, \.textfx-section/);
-  assert.match(css, /\.chroma-opt, \.align-opt, \.file-btn, \.bsi-copy/);
-  assert.match(css, /modernist"\] input\[type="range"\]::-webkit-slider-thumb/);
-  assert.match(css, /modernist"\] input\[type="range"\]::-moz-range-thumb/);
-  assert.match(css, /modernist"\] \.session-save-note/);
-  assert.doesNotMatch(css, /modernist"\] :is\(input, select, textarea\)/);
-});
-
-test('provides a responsive, task-based and accessible operator guide', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
-  const css = read('css/control.css');
-
-  assert.match(html, /aria-describedby="guide-summary"/);
-  assert.match(html, /class="guide-layout"/);
+test('the operator guide covers every topic', () => {
   assert.match(html, /class="guide-nav" aria-label="User guide topics"/);
-  assert.match(html, /id="guide-start"/);
-  assert.match(html, /id="guide-air"/);
-  assert.match(html, /id="guide-sync"/);
-  assert.match(html, /id="guide-output"/);
+  const topics = [...html.matchAll(/navigateUserGuide\('([^']+)'/g)].map(([, id]) => id);
+  assert.deepEqual(topics, ['guide-start', 'guide-content', 'guide-lyrics', 'guide-air', 'guide-style', 'guide-sync', 'guide-output', 'guide-help']);
+  for (const id of topics) assert.match(html, new RegExp(`<section[^>]* id="${id}"`));
   assert.match(html, /saved automatically on the server and synchronized across controls/);
-  assert.match(html, /PVW[\s\S]*PGM[\s\S]*Output/);
   assert.match(html, /Ticker and media are not sent to the ATEM/);
-  assert.doesNotMatch(html, /<h3>\d+\./);
-  assert.match(js, /function navigateUserGuide\(sectionId, trigger\)/);
-  assert.match(js, /prefers-reduced-motion: reduce/);
-  assert.match(css, /grid-template-columns: 210px minmax\(0, 1fr\)/);
-  assert.match(css, /@media \(max-width: 560px\)/);
-  assert.match(css, /modernist"\] \.guide-nav-item\.active/);
-});
-
-test('provides a keyboard shortcut for toggling settings', () => {
-  const html = read('index.html');
-  const js = read('js/control.js');
-
-  assert.match(html, /<kbd>,<\/kbd> settings/);
   assert.match(html, /<kbd>,<\/kbd> Settings/);
-  assert.match(html, /Toggle settings panel \(,\)/);
-  assert.match(js, /case ',':\s+toggleSettingsPanel\(\);/);
+  assert.doesNotMatch(html, /<h3>\d+\./);
+  assert.match(js, /prefers-reduced-motion: reduce/);
 });

@@ -18,7 +18,7 @@ Free, open-source live graphics for churches and events. Put Bible verses, lyric
   <sub>Downloads are for the optional <a href="#lyrics-bridge-app-over-the-internet">Lyrics Bridge app</a>. Overlay itself runs in your browser.</sub>
 </p>
 
-![The Overlay control page: a speaker's name waits in Preview, John 3:16 is on air in Program, and the Fade to Air and Clear buttons sit below them](assets/screens/control-bible.jpg)
+![The Overlay control page: a speaker's name waits in Preview, John 3:16 is on air in Program, and the Fade to Air and Clear buttons sit between them](assets/screens/control-bible.jpg)
 
 *Build the next graphic in Preview while the current one stays on air in Program.*
 
@@ -58,19 +58,19 @@ Choose from 12 lower-third styles, set the fonts and colours, add your logo, and
 
 ![Media mode: a slide fills the right half of Program, and the left half is cut out for the camera](docs/images/media-video-window.png)
 
-*Media mode with the **Split ◧ video left** layout. The camera shows in the empty half.*
+*Media mode with the **Left half** layout. The camera shows in the empty half.*
 
 ## Connect Your Video Software
 
 | Send to | How | Sizes |
 |---|---|---|
-| **OBS, vMix, Wirecast** | Add the Output URL as a browser source, at the size set under **Resolution**. Set **Chroma Key Background** to **Transparent**, or pick a colour and key it out. | 720p, 1080p, 4K, 8K |
+| **OBS, vMix, Wirecast** | Add the Output URL as a browser source, at the size set under **Resolution**. Set **Background** to **Transparent**, or pick a key colour and key it out. | 720p, 1080p, 4K, 8K |
 | **NDI®** | Use the [Lyrics Bridge app](docs/lyrics-bridge.md#ndi-output) for Windows or Mac. The background is transparent and no sound is sent. | 720p, 1080p |
 | **ATEM switcher** | The [Lyrics Bridge app](docs/lyrics-bridge.md#atem-media-pool) puts the lower third in the media pool as a still. Tickers and media are not included. | 720p, 1080, Ultra HD, 8K |
 
 Use 4K or 8K only if your production runs at that size: 8K has 16 times the pixels of 1080p and needs a powerful computer.
 
-<img src="docs/images/settings-output.png" width="420" alt="Settings: the chroma key choices Blue, Green, Magenta, Custom and Transparent, then Output Setup with the Output URL and the first of 12 overlay styles">
+<img src="docs/images/settings-output.png" width="420" alt="Settings: Output Setup with the Output URL, the background choices Blue, Green, Magenta, Transparent and Custom, and the resolution, then the first of 12 overlay styles">
 
 ### Lyrics Bridge app (over the internet)
 
@@ -123,7 +123,7 @@ npm ci
 npm run check && npm test
 ```
 
-`server.js` serves the pages and keeps sessions in sync over WebSocket. `index.html` and `js/control.js` are the control page, `output.html` and `js/output.js` are the output, and `companion/` is the Lyrics Bridge app. There is no build step for the website.
+`server.js` serves the pages and keeps sessions in sync over WebSocket. `index.html`, `js/monitor-stage.js` and the `js/control*.js` files are the control page, `output.html` and `js/output.js` are the output, and `companion/` is the Lyrics Bridge app. There is no build step for the website.
 
 - Pull requests run the checks and tests. Pushes to `main` also deploy the live site.
 - Add an entry at the top of `js/whats-new.js` for changes that operators will notice.

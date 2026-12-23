@@ -1,0 +1,117 @@
+/* The Settings panel and the dialogs of the control page. */
+
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+.settings { width: min(100%, 720px); margin-inline: auto; padding-bottom: 24px; }
+.settings-open .bench-wrap, .settings-open .credit { display: none; } /* below 1280px Settings takes their place */
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+.settings-head h2 { font-size: 18px; }
+.settings-scope { padding: 14px 16px; color: var(--muted); font-size: 13px; }
+.settings-scope strong { color: var(--text); }
+.settings-subsection { border-top: 1px solid var(--line); }
+.settings-subsection:last-child { border-bottom: 1px solid var(--line); }
+.settings-subsection > summary { min-height: 46px; padding: 0 16px; font-size: 15px; font-weight: 650; }
+.settings-subsection > summary:focus-visible { outline-offset: -2px; }
+.settings-body { padding: 4px 16px 20px; }
+.settings-body:not(.form) { display: grid; gap: 12px; }
+.settings-body h3 { margin-top: 8px; }
+.settings-status:empty { display: none; }
+.settings-status[data-state="error"] { color: var(--air-text); }
+.settings-status[data-state="saved"] { color: var(--key-text); }
+.bsi-url { min-width: 0; min-height: var(--control-h); padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; }
+.chroma-options, .align-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.chroma-options legend, .align-options legend { margin-bottom: 5px; }
+.choice { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-h); padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); cursor: pointer; white-space: nowrap; }
+.choice:has(input:checked) { border-color: var(--key); }
+.swatch { width: 18px; height: 18px; border: 1px solid var(--edge); border-radius: 3px; }
+.swatch-blue { background: #0000ff; }
+.swatch-green { background: #00b140; }
+.swatch-magenta { background: #ff00ff; }
+.swatch-alpha { background: repeating-conic-gradient(#b9c1bd 0 25%, #ffffff 0 50%) 0 0 / 8px 8px; }
+
+.overlay-style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.overlay-style-card { display: grid; gap: 5px; padding: 0; text-align: left; font-size: 13px; }
+.style-thumb { position: relative; display: block; aspect-ratio: 480 / 132; overflow: hidden; border-radius: 4px; background: var(--screen); outline: 1px solid var(--line); outline-offset: 0; }
+.style-thumb .lower-third-wrap { bottom: auto; top: 50%; transform: translateY(-50%); }
+.overlay-style-name { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 550; }
+.overlay-style-name .icon { visibility: hidden; width: 14px; height: 14px; stroke-width: 3; }
+.overlay-style-card.selected .style-thumb { outline: 2px solid var(--key); }
+.overlay-style-card.selected .overlay-style-name { color: var(--text); font-weight: 650; }
+.overlay-style-card.selected .icon { visibility: visible; color: var(--key-text); }
+@media (hover: hover) { .overlay-style-card:hover .overlay-style-name { color: var(--text); } }
+
+.segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 8px; background: var(--raised); }
+.textfx-tab { min-height: 32px; border-radius: 5px; color: var(--muted); font-weight: 550; }
+.textfx-tab.active { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: 0 0 0 1px var(--line); }
+.effect { padding-top: 10px; border-top: 1px solid var(--line); }
+.effect-body { padding-top: 10px; }
+.logo-preview { display: grid; place-items: center; min-height: 72px; padding: 10px; border-radius: var(--radius); background: var(--screen); }
+.logo-preview img { max-width: 100%; max-height: 96px; }
+
+/* ── Dialogs ──────────────────────────────────────────────────────────────── */
+.dialog {
+  width: min(440px, calc(100% - 32px)); max-height: calc(var(--vph) - 32px); margin: auto; padding: 24px;
+  overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+}
+.dialog::backdrop { background: var(--backdrop); }
+.dialog h2 { font-size: 20px; letter-spacing: -.01em; }
+.dialog > p { margin-top: 8px; color: var(--muted); }
+.dialog > .field { margin-top: 16px; }
+.field-error { min-height: 1.5em; color: var(--air-text); font-size: 13px; }
+.dialog > .field-error { margin-top: 4px; color: var(--air-text); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+.guide-modal[open] { display: flex; flex-direction: column; width: min(960px, calc(100% - 32px)); height: min(820px, calc(var(--vph) - 32px)); padding: 0; overflow: hidden; }
+.guide-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 24px; border-bottom: 1px solid var(--line); }
+.guide-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.guide-nav { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.guide-nav-item { min-height: 36px; padding: 0 10px; border-radius: var(--radius); color: var(--muted); font-weight: 550; text-align: left; white-space: nowrap; }
+.guide-nav-item.active { background: var(--raised); color: var(--text); font-weight: 650; }
+@media (hover: hover) { .guide-nav-item:hover { color: var(--text); background: var(--raised); } }
+.guide-body, .whats-new-body { flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 32px; font-size: 15px; line-height: 1.6; }
+.guide-body:focus-visible, .whats-new-body:focus-visible { outline-offset: -3px; }
+.guide-section { display: grid; gap: 12px; max-width: 68ch; }
+.guide-section + .guide-section { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
+.guide-section h3 { font-size: 20px; letter-spacing: -.01em; }
+.guide-section h4 { margin-top: 8px; font-size: 16px; }
+.guide-section .notice { font-size: 15px; }
+.guide-list { display: grid; gap: 4px 20px; }
+.guide-list dt { font-weight: 650; }
+.guide-list dd { margin-bottom: 10px; }
+.guide-section code { overflow-wrap: anywhere; }
+.guide-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 16px; }
+.guide-fixes { display: grid; gap: 4px; }
+.guide-fixes .more > summary { color: var(--text); }
+.guide-fixes p { padding: 0 0 8px 22px; }
+.whats-new-modal[open] { width: min(620px, calc(100% - 32px)); height: auto; }
+.whats-new-modal .dialog-actions { flex: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--line); }
+.whats-new-release + .whats-new-release { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.whats-new-release h3 { margin: 2px 0 10px; font-size: 17px; }
+.whats-new-date { color: var(--muted); font-size: 13px; }
+.whats-new-release ul { display: grid; gap: 10px; }
+.whats-new-release li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; }
+.whats-new-kind { color: var(--muted); font-size: 13px; font-weight: 650; line-height: 1.85; }
+.whats-new-kind.kind-new { color: var(--key-text); }
+.whats-new-kind.kind-removed { color: var(--air-text); }
+
+/* ── Room and fingers ─────────────────────────────────────────────────────── */
+@media (min-width: 640px) {
+  .guide-layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); }
+  .guide-nav { flex-direction: column; flex-wrap: nowrap; padding: 16px 12px; border: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+  .guide-body { padding: 24px 32px 48px; }
+  .guide-list { grid-template-columns: 148px minmax(0, 1fr); }
+}
+/* Settings beside the page instead of in place of the fields. */
+@media (min-width: 1280px) {
+  .settings-open .bench-wrap { display: grid; }
+  .settings-open .credit { display: flex; }
+  .app-main.settings-open { padding-right: var(--settings-w); }
+  .settings { position: fixed; inset: var(--topbar-h) 0 0 auto; z-index: 26; width: var(--settings-w); overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 64px; border-left: 1px solid var(--line); background: var(--surface); }
+  .settings-head { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .settings-head + .settings-subsection { border-top: 0; }
+}
+@media (min-width: 1280px) and (max-height: 599.98px) { .settings-open .take { right: var(--settings-w); } }
+@media (pointer: coarse) { .textfx-tab, .guide-nav-item { min-height: 44px; } }
+@media (forced-colors: active) {
+  .textfx-tab.active, .guide-nav-item.active, .overlay-style-card.selected { outline: 2px solid SelectedItem; }
+}

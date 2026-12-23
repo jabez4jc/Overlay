@@ -230,7 +230,6 @@ textarea.input { resize: vertical; }
   .kinds dl > div { grid-template-columns: minmax(0, 1fr); }
   .ticker-form { grid-template-columns: minmax(0, 1fr) auto; }
   .ticker-form label { grid-column: 1 / -1; }
-  .shot { aspect-ratio: 5 / 4; object-fit: cover; } /* close in on Preview and Program */
   .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: start; gap: 0 36px; border-bottom: 0; }
   .tabs button { min-height: 60px; margin: 0; }
 }

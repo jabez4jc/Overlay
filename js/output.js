@@ -54,7 +54,7 @@ const ltRoot   = document.getElementById('lt-root');
 const ltAccent = document.getElementById('lt-accent');
 const ltLogo   = document.getElementById('lt-logo');
 let ltLogoSize = 110;    // lower-third logo Size setting (fitLtLogoSpace)
-let ltFixedHeight = 0;  // BG Height setting, 0 = automatic
+let ltFixedHeight = 0;  // Bar height setting, 0 = automatic
 const ltText   = document.getElementById('lt-text');
 const ltLine1  = document.getElementById('lt-line1');
 const ltLine2  = document.getElementById('lt-line2');
@@ -225,12 +225,15 @@ function applyLine2Layout(line2El, settings, data) {
   line2El.style.fontSize = `${Math.floor(low * 10) / 10}px`; // round down: rounding up can overflow again
 }
 
-// Web fonts load on first use and swap in, so a fit made with the fallback font is refit.
-document.fonts?.addEventListener?.('loadingdone', () => {
-  if (!currentSettings || !currentOverlayData || usingCustomTemplate) return;
+// The text is fitted by measuring it, so this comes after the bar height and the room for the logo.
+function fitOverlayText() {
+  if (!currentOverlayData || usingCustomTemplate) return;
   applyLine2Layout(ltLine2, currentSettings, currentOverlayData);
-  if (currentOverlayData.type === 'custom') fitCustomTextToBox(currentOverlayData);
-});
+  fitCustomTextToBox(currentOverlayData);
+}
+
+// Web fonts load on first use and swap in, so a fit made with the fallback font is refit.
+document.fonts?.addEventListener?.('loadingdone', fitOverlayText);
 
 function getLineTextEffect(s, key) {
   return { ...DEFAULT_TEXT_EFFECTS[key], ...(s?.textEffects?.[key] || {}) };
@@ -320,14 +323,23 @@ window.addEventListener('DOMContentLoaded', () => {
   if (titleEl) titleEl.textContent = 'Output — #' + SESSION_ID;
 
   applyInitialSettings();
-  restoreLastState();
+  if (location.protocol === 'file:') restoreLastState(); // otherwise the server says what is on air
   initWebSocket();
   startStatePolling();
 });
 
 // ── Message Handler ───────────────────────────────────────────────────────────
+// An output in the same browser as the control page gets every message several ways
+// (window, BroadcastChannel, localStorage and server): acting on each would restart the transition.
+const handledIds = new Set();
+
 function handleMessage(msg) {
   if (!msg || !msg.action) return;
+  if (msg._id) {
+    if (handledIds.has(msg._id)) return;
+    handledIds.add(msg._id);
+    if (handledIds.size > 50) handledIds.delete(handledIds.values().next().value);
+  }
   switch (msg.action) {
     case 'show':
       if (msg.settings) applySettings(msg.settings);
@@ -697,12 +709,6 @@ function applySettings(s) {
     const textPad = Math.max(0, Math.min(240, parseInt(s.ltTextLeftPadding ?? 28, 10)));
     ltRoot.style.setProperty('--lt-text-pad-left', `${textPad}px`);
   }
-  applyLine2Layout(ltLine2, s, currentOverlayData);
-
-  if (currentOverlayData?.type === 'custom') {
-    applyCustomTextLayout(currentOverlayData);
-    fitCustomTextToBox(currentOverlayData);
-  }
 
   // ── Session watermark (operator reference — toggled via Settings) ─────────
   const watermark = document.getElementById('session-watermark');
@@ -757,12 +763,13 @@ function applySettings(s) {
     const styleEl = document.getElementById('custom-template-style');
     if (styleEl) styleEl.textContent = '';
   }
+  fitOverlayText();
 }
 
 function hydrateMediaSettings(settings) {
   const hydrated = { ...settings };
   try {
-    if (!hydrated.logoDataUrl) {
+    if (hydrated.logoDataUrl === undefined) { // left out of the localStorage copy; null means no logo
       const logo = localStorage.getItem('overlayLogo-' + SESSION_ID);
       if (logo) hydrated.logoDataUrl = logo;
     }
@@ -772,7 +779,7 @@ function hydrateMediaSettings(settings) {
 
 // Size the lower-third logo and the room around it from the logo's real size: the text
 // leaves room for its actual width (a wide logo would otherwise cover the text), and the
-// bar grows to fit a tall logo. With a fixed BG Height the logo shrinks to fit the bar instead.
+// bar grows to fit a tall logo. With a fixed bar height the logo shrinks to fit the bar instead.
 function fitLtLogoSpace() {
   const root = document.documentElement.style;
   const maxH = ltFixedHeight ? Math.max(20, Math.min(ltLogoSize, ltFixedHeight - 12)) : ltLogoSize;
@@ -781,8 +788,12 @@ function fitLtLogoSpace() {
   root.setProperty('--lt-logo-space', Math.max(maxH + 48, ltLogo.offsetWidth + 44) + 'px');
   root.setProperty('--lt-logo-min-h', shown && !ltFixedHeight ? (ltLogo.offsetHeight + 24) + 'px' : '0px');
 }
-ltLogo.addEventListener('load', fitLtLogoSpace);
-window.addEventListener('resize', fitLtLogoSpace);
+function refitLowerThird() {
+  fitLtLogoSpace();
+  fitOverlayText();
+}
+ltLogo.addEventListener('load', refitLowerThird);
+window.addEventListener('resize', refitLowerThird);
 
 function applyOutputLogo(s) {
   if (!outputLogo) return;
@@ -863,7 +874,8 @@ function restoreLastState() {
 
 // ── WebSocket Client (server.js mode) ─────────────────────────────────────────
 let ws = null;
-let wsRetryDelay = 5000;   // starts at 5 s; doubles on each failure, caps at 60 s
+const WS_RETRY_MS = [1000, 15000]; // first and longest wait before connecting again
+let wsRetryDelay = WS_RETRY_MS[0];
 
 function initWebSocket() {
   if (location.protocol === 'file:') return;
@@ -874,13 +886,13 @@ function initWebSocket() {
   const url = wsUrl.toString();
   try {
     ws = new WebSocket(url);
-    ws.onopen    = () => { wsRetryDelay = 5000; stopStatePolling(); }; // the server sends the current state on connect
+    ws.onopen    = () => { wsRetryDelay = WS_RETRY_MS[0]; stopStatePolling(); }; // the server sends the current state on connect
     ws.onmessage = e => { try { handleMessage(JSON.parse(e.data)); } catch (_) {} };
     ws.onclose   = () => {
       ws = null;
       startStatePolling();
       setTimeout(initWebSocket, wsRetryDelay);
-      wsRetryDelay = Math.min(wsRetryDelay * 2, 60000);
+      wsRetryDelay = Math.min(wsRetryDelay * 2, WS_RETRY_MS[1]);
     };
   } catch (_) {}
 }

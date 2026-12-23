@@ -113,8 +113,12 @@ test('a PIN locks out other control pages, including one already connected; outp
   const late = await connect('pin-church');
   t.after(() => late.socket.close());
   assert.deepEqual(await late.lock(), { action: 'session-lock', locked: true, authed: false });
+  // Nor what goes on air while the page waits for the PIN.
+  owner.send(take('Second verse'));
+  await waitFor(() => output.messages.find((m) => m.data?.line1 === 'Second verse'));
   await settle();
   assert.deepEqual(late.messages.map((m) => m.action), ['session-lock']);
+  assert.equal(intruder.messages.some((m) => m.action === 'show'), false);
 
   late.send({ action: 'session-unlock', pin: '1111' });
   assert.equal((await waitFor(() => late.messages.find((m) => m.error))).error, 'Wrong PIN.');

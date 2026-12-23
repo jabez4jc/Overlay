@@ -138,8 +138,8 @@ test('drops a connection that stops answering pings and keeps one that answers',
 test('isolates WebSocket roles and does not replay cleared graphics', async () => {
   const control = await connectWebSocket(`${wsUrl}/?session=protocol-test&role=control`);
   const output = await connectWebSocket(`${wsUrl}/?session=protocol-test&role=output`);
-  await waitFor(() => output.messages.length >= 2);
-  assert.deepEqual(output.messages.map((message) => message.action), ['clear', 'clear-ticker']);
+  await waitFor(() => output.messages.length >= 3);
+  assert.deepEqual(output.messages.map((message) => message.action), ['clear', 'clear-ticker', 'clear-media']);
 
   control.socket.send(JSON.stringify({
     action: 'show',
@@ -164,6 +164,25 @@ test('isolates WebSocket roles and does not replay cleared graphics', async () =
 
   lateOutput.socket.close();
   control.socket.close();
+});
+
+test('what is on air survives a reload of the only open page, with the newest settings', async () => {
+  const before = await connectWebSocket(`${wsUrl}/?session=reload-test&role=control`);
+  before.socket.send(JSON.stringify({ action: 'show', data: { line1: 'Live' }, settings: { style: 'classic' } }));
+  before.socket.send(JSON.stringify({ action: 'show-ticker', data: { message: 'News' } }));
+  before.socket.send(JSON.stringify({ action: 'settings', settings: { style: 'outline' } }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  before.socket.close();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  const after = await connectWebSocket(`${wsUrl}/?session=reload-test&role=control`);
+  await waitFor(() => after.messages.some((message) => message.action === 'clear-media'));
+  const show = after.messages.find((message) => message.action === 'show');
+  assert.equal(show.data.line1, 'Live');
+  assert.equal(show.settings, undefined, 'the settings from the time of the Take must not come back');
+  assert.equal(after.messages.find((message) => message.action === 'show-ticker').data.message, 'News');
+  assert.equal(after.messages.find((message) => message.settings).settings.style, 'outline');
+  after.socket.close();
 });
 
 test('relays media to outputs, replays it to late outputs, and rejects non-image sources', async () => {

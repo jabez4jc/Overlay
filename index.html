@@ -2,17 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Overlay — Control</title>
+  <meta name="theme-color" id="theme-color" content="#151a18" />
   <script>
     // Apply the saved control theme before CSS loads to avoid a light/dark flash.
+    // Older versions saved the names 'modernist' (light) and 'nocturne' (dark).
     (() => {
-      try {
-        const savedTheme = localStorage.getItem('overlayControlTheme');
-        document.documentElement.dataset.controlTheme = savedTheme === 'modernist' ? 'modernist' : 'nocturne';
-      } catch (_) {
-        document.documentElement.dataset.controlTheme = 'nocturne';
-      }
+      let theme = 'dark';
+      try { if (/^(light|modernist)$/.test(localStorage.getItem('overlayControlTheme'))) theme = 'light'; } catch (_) {}
+      document.documentElement.dataset.controlTheme = theme;
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -22,1504 +21,973 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700;800;900&family=Anton&family=Archivo:wght@400;500;600;700;800&family=Bebas+Neue&family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@400;700&family=Concert+One&family=Cormorant+Garamond:wght@400;700&family=Crimson+Pro:wght@400;700&family=EB+Garamond:wght@400;700&family=Geist:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&family=Josefin+Sans:wght@400;700&family=Lexend:wght@300;400;500;600;700;800&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Nunito:wght@300;400;500;600;700;800;900&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;500;600;700;800;900&family=Quicksand:wght@300;400;500;600;700&family=Raleway:wght@400;700&family=Rethink+Sans:wght@400;500;600;700;800&family=Rubik:wght@300;400;500;600;700;800;900&family=Unbounded:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- The monitors and the style gallery draw real output graphics, so they use the output's own stylesheet. -->
+  <link rel="stylesheet" href="css/output.css?v=__CONTROL_ASSET_VERSION__" />
+  <link rel="stylesheet" href="css/control-theme.css?v=__CONTROL_ASSET_VERSION__" />
   <link rel="stylesheet" href="css/control.css?v=__CONTROL_ASSET_VERSION__" />
+  <link rel="stylesheet" href="css/control-panels.css?v=__CONTROL_ASSET_VERSION__" />
 </head>
 <body>
-<a class="skip-link" href="#main-content">Skip to controls</a>
+<a class="skip-link" href="#content-tabs">Skip to controls</a>
 
-<div id="session-modal" class="session-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
-  <div class="session-modal-backdrop"></div>
-  <div class="session-modal-dialog" role="document">
-    <h2 id="session-modal-title">Choose Session ID</h2>
-    <p class="session-modal-help">Type the ID you want to use, or one you already use: at least 6 letters, numbers, - or _. Settings and presets are deleted after 2 weeks without use, or 2 months if the session is locked with a PIN.</p>
-    <label class="visually-hidden" for="session-modal-input">Session ID</label>
-    <input id="session-modal-input" type="text" autocomplete="off" spellcheck="false" maxlength="40" />
-    <div id="session-modal-error" class="session-modal-error" aria-live="polite"></div>
-    <div class="session-modal-actions">
-      <button type="button" class="btn-settings-toggle" id="session-modal-ok">Continue</button>
+<!-- ── Icons ──────────────────────────────────────────────────────────── -->
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.2 2.5 5.4 5.8.7-4.3 4 1.2 5.8-5.2-2.9-5.2 2.9L8 13.3l-4.3-4 5.8-.7z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M12 16.9v.1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zm0 0A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1.5A4.5 4.5 0 0 1 8.5 15h7a4.5 4.5 0 0 1 4.5 4.5V21"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h16"/></symbol>
+  <symbol id="i-ticker" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5.5 18h13"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M7 18h13"/></symbol>
+</svg>
+
+<!-- The graphics exactly as output.html draws them. Preview, Program and the style gallery are copies of this. -->
+<template id="stage-template">
+  <div class="monitor-stage" aria-hidden="true">
+    <div class="media-layer visible" hidden><img alt="" /></div>
+    <img class="output-logo" alt="" hidden />
+    <div class="lower-third-wrap" hidden>
+      <div class="lower-third visible">
+        <div class="lt-accent"></div>
+        <img class="lt-logo" alt="" hidden />
+        <div class="lt-text"><div class="lt-line1"></div><div class="lt-line2"></div></div>
+      </div>
+    </div>
+    <div class="ticker-wrap visible" hidden>
+      <div class="ticker-bar"><div class="ticker-badge"></div><div class="ticker-viewport"><span class="ticker-text"></span></div></div>
     </div>
   </div>
-</div>
+</template>
 
-<div id="preset-modal" class="session-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
-  <div class="session-modal-backdrop" id="preset-modal-backdrop"></div>
-  <div class="session-modal-dialog preset-modal-dialog" role="document">
-    <span class="modal-kicker">Content preset</span>
-    <h2 id="preset-modal-title">Save Preset</h2>
-    <p class="session-modal-help" id="preset-modal-help">Give this preset a recognizable name for quick recall.</p>
-    <label class="modal-field-label" for="preset-modal-input">Preset name</label>
-    <input id="preset-modal-input" class="modal-text-input" type="text" autocomplete="off" maxlength="80" />
-    <div id="preset-modal-error" class="session-modal-error" aria-live="polite"></div>
-    <div class="session-modal-actions">
-      <button type="button" class="btn-session" id="preset-modal-cancel">Cancel</button>
-      <button type="button" class="btn-settings-toggle" id="preset-modal-save">Save Preset</button>
-    </div>
+<!-- ── Top bar ────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="brand">
+    <img src="assets/brand/reference-overlay-mark.svg" alt="" width="28" height="28" />
+    <h1>Overlay<span class="visually-hidden"> control</span></h1>
   </div>
-</div>
-
-<div id="pin-modal" class="session-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title" aria-describedby="pin-modal-help">
-  <div class="session-modal-backdrop"></div>
-  <div class="session-modal-dialog preset-modal-dialog" role="document">
-    <span class="modal-kicker">Session PIN</span>
-    <h2 id="pin-modal-title">This session is locked</h2>
-    <p class="session-modal-help" id="pin-modal-help"></p>
-    <label class="modal-field-label" for="pin-modal-input">PIN (4 to 8 digits)</label>
-    <input id="pin-modal-input" class="modal-text-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" />
-    <div id="pin-modal-confirm-wrap">
-      <label class="modal-field-label" for="pin-modal-confirm">Enter the PIN again</label>
-      <input id="pin-modal-confirm" class="modal-text-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" />
-    </div>
-    <div id="pin-modal-error" class="session-modal-error" aria-live="polite"></div>
-    <div class="session-modal-actions">
-      <button type="button" class="btn-session" id="pin-modal-secondary">Use another session</button>
-      <button type="button" class="btn-settings-toggle" id="pin-modal-primary">Unlock</button>
-    </div>
-  </div>
-</div>
-
-<div class="app">
-
-  <!-- ── Header ──────────────────────────────────────────────────────────── -->
-  <header class="app-header">
-    <div class="header-left">
-      <img class="logo-icon" src="assets/brand/reference-overlay-mark.svg" alt="Overlay logo" />
-      <h1>Overlay</h1>
-      <span class="header-product-label">Control</span>
-    </div>
-    <div class="header-shortcuts" aria-label="Keyboard shortcuts">
-      <span><kbd>Enter</kbd> take</span>
-      <span><kbd>Esc</kbd> clear</span>
-      <span><kbd>B S C T M L</kbd> modes</span>
-      <span><kbd>O</kbd> output</span>
-      <span><kbd>,</kbd> settings</span>
-    </div>
-    <div class="header-right">
-      <span id="status-pill" class="status-pill status-off" role="status" aria-live="polite">OFF AIR</span>
-      <span id="ws-indicator" class="ws-indicator" data-state="offline" role="status" aria-label="WebSocket server not running" title="WebSocket server not running"></span>
-      <button class="btn-session-id" id="btn-session-id" onclick="copyOutputLink()" title="Click to copy output window URL to clipboard">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <span id="session-id-text">#…</span>
-      </button>
-      <button class="btn-session" id="btn-new-session" onclick="openNewSession()" title="Open a fresh independent session in a new tab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        New Session
-      </button>
-      <button class="btn-output-link" id="btn-open-output" onclick="openOutputWindow()" title="Open output window (click again for additional outputs)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-        Output Window
-      </button>
-      <button class="btn-session" id="btn-whats-new" onclick="openWhatsNew()" title="See what is new and what changed">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z"/></svg>
-        What&rsquo;s New
-      </button>
-      <button class="btn-session" id="btn-user-guide" onclick="openUserGuide()" title="Open user guide">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        User Guide
-      </button>
-      <button class="btn-session btn-theme-toggle" id="btn-theme-toggle" type="button" onclick="toggleControlTheme()" aria-label="Switch to Modernist theme" title="Switch to Modernist theme">
-        <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>
-        </svg>
-        <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-      </button>
-      <button class="btn-settings-toggle" id="btn-settings-toggle" onclick="toggleSettingsPanel()" title="Toggle settings panel (,)" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-        <span class="btn-settings-label">Settings</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- ── Mode Toggle ──────────────────────────────────────────────────────── -->
-  <div class="mode-toggle" role="tablist" aria-label="Overlay content mode">
-    <button id="tab-bible" class="mode-tab active" onclick="setMode('bible')" role="tab" aria-selected="true" aria-controls="panel-bible">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      Bible Reference
-    </button>
-    <button id="tab-speaker" class="mode-tab" onclick="setMode('speaker')" role="tab" aria-selected="false" aria-controls="panel-speaker" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      Speaker
-    </button>
-    <button id="tab-custom" class="mode-tab" onclick="setMode('custom')" role="tab" aria-selected="false" aria-controls="panel-custom" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16"/><path d="M4 12h12"/><path d="M4 18h16"/></svg>
-      Custom
-    </button>
-    <button id="tab-ticker" class="mode-tab" onclick="setMode('ticker')" role="tab" aria-selected="false" aria-controls="panel-ticker" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><polyline points="15 6 21 12 15 18"/></svg>
-      Ticker
-    </button>
-    <button id="tab-media" class="mode-tab" onclick="setMode('media')" role="tab" aria-selected="false" aria-controls="panel-media" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="6" height="6"/></svg>
-      Media
-    </button>
-    <button id="tab-lyrics" class="mode-tab" onclick="setMode('lyrics')" role="tab" aria-selected="false" aria-controls="panel-lyrics" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      Lyrics
+  <span id="status-pill" class="status-pill" role="status" aria-live="polite">Off air</span>
+  <div class="session-chip">
+    <span id="ws-indicator" class="ws-indicator" data-state="connecting" role="status">Connecting…</span>
+    <button type="button" class="session-copy" id="btn-session-id" onclick="copyOutputLink(this)" title="Copy the output URL for this session">
+      <span id="session-id-text">#…</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+      <span class="visually-hidden">Copy the output URL</span>
     </button>
   </div>
+  <div class="topbar-menu" id="topbar-menu" popover>
+    <button type="button" class="btn btn-quiet" id="btn-new-session" onclick="openNewSession()" title="Open a separate session in a new tab">
+      <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New Session
+    </button>
+    <button type="button" class="btn btn-quiet phone-only" onclick="openOutputWindow()">
+      <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>Output Window
+    </button>
+    <button type="button" class="btn btn-quiet" id="btn-whats-new" onclick="openWhatsNew()" title="See what is new and what changed">
+      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>What&rsquo;s New
+    </button>
+    <button type="button" class="btn btn-quiet" id="btn-user-guide" aria-keyshortcuts="H" onclick="openUserGuide()" title="Open the user guide">
+      <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>User Guide <kbd class="key" aria-hidden="true">H</kbd>
+    </button>
+    <button type="button" class="btn btn-quiet btn-theme-toggle" id="btn-theme-toggle" onclick="toggleControlTheme()" aria-label="Switch to the Light Theme">
+      <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg><span class="btn-theme-label">Light Theme</span>
+    </button>
+  </div>
+  <button type="button" class="btn" id="btn-open-output" aria-keyshortcuts="O" onclick="openOutputWindow()" title="Open the output in a new window. Click again for another one.">
+    <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>Output Window <kbd class="key" aria-hidden="true">O</kbd>
+  </button>
+  <button type="button" class="btn" id="btn-settings-toggle" aria-keyshortcuts="," aria-expanded="false" aria-controls="settings-panel" onclick="toggleSettingsPanel()" title="Open or close settings">
+    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span class="btn-settings-label">Settings</span> <kbd class="key key-comma" aria-hidden="true">,</kbd>
+  </button>
+  <button type="button" class="btn btn-more" id="btn-more" popovertarget="topbar-menu" aria-label="More">
+    <svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg>
+  </button>
+</header>
 
-  <!-- ── Main Content ─────────────────────────────────────────────────────── -->
-  <main class="app-main" id="main-content">
-    <div class="control-column">
+<main class="app-main" id="main-content">
 
-    <!-- ── Bible Reference Panel ──────────────────────────────────────────── -->
-    <section id="panel-bible" class="panel" role="tabpanel" aria-labelledby="tab-bible">
-      <div class="panel-kicker"><span>Content</span><strong>Bible reference</strong></div>
-      <div class="field-grid bible-grid">
+  <!-- ── Preview, Take, Program ───────────────────────────────────────── -->
+  <div class="deck-wrap">
+    <section class="deck" aria-label="Preview and Program">
+      <section class="monitor is-preview" id="monitor-preview-block" aria-labelledby="preview-title">
+        <header class="monitor-head">
+          <h2 id="preview-title">Preview</h2>
+          <span class="monitor-what" id="preview-what"></span>
+        </header>
+        <div class="monitor-viewport preview-viewport" id="preview-viewport">
+          <div class="safe-guides" aria-hidden="true"></div>
+          <div class="monitor-media-window" id="preview-window" aria-hidden="true" hidden></div>
+          <p class="monitor-empty" id="preview-empty" hidden>Nothing to preview yet</p>
+        </div>
+      </section>
 
-        <div class="field-group bible-book">
-          <label for="book">Book</label>
-          <select id="book" onchange="onBookChange()">
-            <optgroup label="Old Testament" id="optgroup-ot"></optgroup>
-            <optgroup label="New Testament" id="optgroup-nt"></optgroup>
+      <div class="take" role="group" aria-label="Take to air">
+        <div class="take-transition">
+          <label for="transition-select">Transition</label>
+          <select id="transition-select" onchange="onTransitionChange()">
+            <option value="none">Cut</option>
+            <option value="swipe">Swipe</option>
+            <option value="fade" selected>Fade</option>
+            <option value="slide">Slide</option>
           </select>
         </div>
-
-        <div class="field-group bible-chapter">
-          <label for="chapter">Chapter</label>
-          <select id="chapter" onchange="onBibleChange()"></select>
-        </div>
-
-        <div class="field-group bible-verse">
-          <label for="verse-ref">
-            Verse(s)
-            <span class="label-hint">e.g. 19 &nbsp;·&nbsp; 19-21 &nbsp;·&nbsp; 19, 22 &nbsp;·&nbsp; 19-21, 25</span>
-          </label>
-          <input type="text" id="verse-ref" placeholder="e.g. 19 or 19-21 or 19-21, 25"
-                 onchange="onBibleChange()" oninput="onBibleChange()" />
-          <div id="verse-validation" class="verse-validation"></div>
-        </div>
-
-        <div class="field-group bible-translation">
-          <label for="translation">Translation</label>
-          <select id="translation" onchange="onBibleChange()"></select>
-        </div>
-        <div class="field-group bible-ref-lang">
-          <label for="reference-language">Reference Language</label>
-          <select id="reference-language" onchange="onReferenceLanguageChange()"></select>
-        </div>
-
-        <div id="bible-guardrail" class="verse-validation warning" style="display:none"></div>
-
-        <!-- ── Verse Text Lookup ─────────────────────────────────────────── -->
-        <div class="field-group bible-lookup">
-          <div class="lookup-bar">
-            <button class="btn-lookup" onclick="lookupVerse()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              Look Up Text
-            </button>
-            <span id="lookup-status" class="lookup-status"></span>
-          </div>
-          <div id="verse-text-box" class="verse-text-box" style="display:none">
-            <p id="verse-text-content" class="verse-text-content"></p>
-            <span id="verse-ref-note" class="verse-ref-note" style="display:none">Verification only — ASV (not sent to output)</span>
-            <label class="verse-text-include">
-              <input type="checkbox" id="include-verse-text" onchange="onBibleLineOptionsChange()" />
-              Use verse text as line 2 in output
-            </label>
-          </div>
-        </div>
-
-        <details class="more-options span-full">
-          <summary>Reference options <span class="label-hint">translation line, book names, verse order, format</span></summary>
-        <div class="field-group span-full bible-line-options">
-          <label class="verse-text-include">
-            <input type="checkbox" id="hide-translation-line2" checked onchange="onBibleLineOptionsChange()" />
-            Hide Translation (Line 2)
-          </label>
-          <label class="verse-text-include">
-            <input type="checkbox" id="append-translation-abbr-line1" onchange="onBibleLineOptionsChange()" />
-            Translation Abbreviation on Line 1
-          </label>
-          <label class="verse-text-include">
-            <input type="checkbox" id="hide-english-book-name" onchange="onBibleLineOptionsChange()" />
-            Hide English Book Name for Indic Reference
-          </label>
-          <label class="verse-text-include">
-            <input type="checkbox" id="reorder-verses" onchange="onBibleLineOptionsChange()" />
-            Reorder Verses Ascending
-          </label>
-          <div class="verse-format-inline">
-            <label for="verse-format-style">Reference Format</label>
-            <select id="verse-format-style" onchange="onBibleLineOptionsChange()">
-              <option value="compact" selected>Compact (3:12, 16–18)</option>
-              <option value="spaced">Spaced (3 : 12, 16 - 18)</option>
-            </select>
-          </div>
-        </div>
-        </details>
-
+        <button type="button" class="btn-take" id="btn-show" aria-keyshortcuts="Enter" aria-describedby="take-note" onclick="sendShow()">
+          <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+          <span id="btn-show-label">Fade to Air</span>
+          <kbd class="key" aria-hidden="true">Enter</kbd>
+        </button>
+        <button type="button" class="btn-clear" id="btn-clear" aria-keyshortcuts="Escape" onclick="sendClear()">
+          <span id="btn-clear-label">Clear</span> <kbd class="key" aria-hidden="true">Esc</kbd>
+        </button>
+        <p class="take-note" id="take-note" role="status" aria-live="polite"></p>
       </div>
+
+      <section class="monitor is-program" id="monitor-program-block" aria-labelledby="program-title">
+        <header class="monitor-head">
+          <h2 id="program-title">Program</h2>
+          <span class="monitor-what" id="program-what">Off air</span>
+        </header>
+        <div class="monitor-viewport" id="program-viewport">
+          <p class="monitor-empty" id="program-off-air">Off air</p>
+        </div>
+      </section>
     </section>
+  </div>
 
-    <!-- ── Speaker Panel ──────────────────────────────────────────────────── -->
-    <section id="panel-speaker" class="panel hidden" role="tabpanel" aria-labelledby="tab-speaker" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>Speaker identification</strong></div>
-      <div class="field-grid speaker-grid">
+  <div class="bench-wrap">
+    <div class="bench" id="bench" data-mode="bible">
 
-        <div class="field-group speaker-name">
-          <label for="speaker-name">Speaker Name</label>
-          <input type="text" id="speaker-name"
-                 placeholder="e.g. Suresh Abraham"
-                 onchange="onSpeakerChange()" oninput="onSpeakerChange()" />
-        </div>
-
-        <div class="field-group speaker-title">
-          <label for="speaker-title">
-            Title / Role
-            <span class="label-hint">optional</span>
-          </label>
-          <input type="text" id="speaker-title"
-                 placeholder="e.g. Senior Pastor"
-                 onchange="onSpeakerChange()" oninput="onSpeakerChange()" />
-        </div>
-
+      <!-- ── Tabs ─────────────────────────────────────────────────────── -->
+      <div class="tabs" id="content-tabs" role="tablist" aria-label="Overlay content" tabindex="-1">
+        <button type="button" id="tab-bible" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-bible" aria-keyshortcuts="B" onclick="setMode('bible')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Bible<span class="tab-long"> Reference</span></span><kbd class="key" aria-hidden="true">B</kbd>
+        </button>
+        <button type="button" id="tab-speaker" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-speaker" aria-keyshortcuts="S" tabindex="-1" onclick="setMode('speaker')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Speaker</span><kbd class="key" aria-hidden="true">S</kbd>
+        </button>
+        <button type="button" id="tab-custom" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-custom" aria-keyshortcuts="C" tabindex="-1" onclick="setMode('custom')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Custom</span><kbd class="key" aria-hidden="true">C</kbd>
+        </button>
+        <button type="button" id="tab-ticker" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-ticker" aria-keyshortcuts="T" tabindex="-1" onclick="setMode('ticker')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-ticker"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Ticker</span><kbd class="key" aria-hidden="true">T</kbd>
+        </button>
+        <button type="button" id="tab-media" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-media" aria-keyshortcuts="M" tabindex="-1" onclick="setMode('media')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Media</span><kbd class="key" aria-hidden="true">M</kbd>
+        </button>
+        <button type="button" id="tab-lyrics" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-lyrics" aria-keyshortcuts="L" tabindex="-1" onclick="setMode('lyrics')">
+          <span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg><span class="tab-live" hidden><span class="visually-hidden">On air: </span></span></span><span class="tab-name">Lyrics</span><kbd class="key" aria-hidden="true">L</kbd>
+        </button>
       </div>
-    </section>
 
-    <!-- ── Custom Panel ───────────────────────────────────────────────────── -->
-    <section id="panel-custom" class="panel hidden" role="tabpanel" aria-labelledby="tab-custom" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>Custom lower third</strong></div>
-      <div class="field-grid custom-grid">
+      <!-- ── Fields of the open tab ───────────────────────────────────── -->
+      <div class="fields"><div class="fields-grid">
 
-        <div class="field-group span-full">
-          <label for="custom-text">
-            Custom Text
-            <span class="label-hint">shown as a lower-third overlay</span>
-          </label>
-          <textarea id="custom-text" rows="4"
-            placeholder="Enter any text to show on air"
-            oninput="onCustomChange()" onchange="onCustomChange()"></textarea>
-        </div>
-
-        <div class="field-group">
-          <label for="custom-lines">Display Lines</label>
-          <select id="custom-lines" onchange="onCustomChange()">
-            <option value="1">1 line</option>
-            <option value="2" selected>2 lines</option>
-            <option value="3">3 lines</option>
-            <option value="4">4 lines</option>
-            <option value="5">5 lines</option>
-            <option value="6">6 lines</option>
-          </select>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ── Ticker Panel ───────────────────────────────────────────────────── -->
-    <section id="panel-ticker" class="panel hidden" role="tabpanel" aria-labelledby="tab-ticker" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>Ticker message</strong></div>
-      <div class="ticker-panel-grid ticker-grid">
-
-        <div class="field-group span-full">
-          <label for="ticker-message">
-            Ticker Message
-            <span class="label-hint">scrolls right → left on the output</span>
-          </label>
-          <textarea id="ticker-message" rows="3"
-            placeholder="e.g. ⚠ Emergency service cancelled — please check the foyer for updates"
-            oninput="onTickerChange()">The Live Stream has been restored. Thank you for your patience, and our sincere apologies for the interruption.</textarea>
-          <span class="label-hint">The ticker is not sent to the ATEM.</span>
-        </div>
-
-        <div class="field-group ticker-badge">
-          <label for="ticker-label">Badge Label</label>
-          <input type="text" id="ticker-label" value="INFO"
-                 placeholder="INFO"
-                 oninput="onTickerChange()" onchange="onTickerChange()" />
-        </div>
-
-        <div class="field-group ticker-speed">
-          <label for="ticker-speed">Scroll Speed</label>
-          <select id="ticker-speed" onchange="onTickerChange()">
-            <option value="80">Slow</option>
-            <option value="140" selected>Normal</option>
-            <option value="220">Fast</option>
-            <option value="320">Very Fast</option>
-          </select>
-        </div>
-
-        <div class="field-group ticker-style">
-          <label for="ticker-style">Style</label>
-          <select id="ticker-style" onchange="onTickerStyleChange()">
-            <option value="alert">Alert (red)</option>
-            <option value="info">Info (blue)</option>
-            <option value="warning">Warning (amber)</option>
-            <option value="dark" selected>Dark</option>
-            <option value="custom">Custom colors…</option>
-          </select>
-        </div>
-
-        <div class="field-group ticker-position">
-          <label for="ticker-position">Position</label>
-          <select id="ticker-position" onchange="onTickerChange()">
-            <option value="bottom" selected>Bottom</option>
-            <option value="top">Top</option>
-          </select>
-        </div>
-
-        <!-- Custom colors — hidden unless style=custom -->
-        <div id="ticker-custom-colors">
-          <div class="field-group">
-            <label class="setting-label" for="ticker-bg-color">Background</label>
-            <input type="color" id="ticker-bg-color" value="#cc0000" onchange="onTickerChange()" />
-          </div>
-          <div class="field-group">
-            <label class="setting-label" for="ticker-text-color">Text</label>
-            <input type="color" id="ticker-text-color" value="#ffffff" onchange="onTickerChange()" />
-          </div>
-        </div>
-
-        <details class="more-options span-full">
-          <summary>Size and text colour</summary>
-          <div class="ticker-panel-grid ticker-grid">
-        <div class="field-group ticker-size">
-          <label for="ticker-bar-height">
-            Ticker Height
-            <span class="label-hint" id="ticker-bar-height-val">68px</span>
-          </label>
-          <input type="range" id="ticker-bar-height" min="36" max="120" step="2" value="68" oninput="onTickerSizeInput()" onchange="onTickerChange()" />
-        </div>
-
-        <div class="field-group ticker-text-size">
-          <label for="ticker-font-size">
-            Text Size
-            <span class="label-hint" id="ticker-font-size-val">28px</span>
-          </label>
-          <input type="range" id="ticker-font-size" min="16" max="56" step="1" value="28" oninput="onTickerSizeInput()" onchange="onTickerChange()" />
-        </div>
-
-        <div class="field-group ticker-badge-size">
-          <label for="ticker-badge-size">
-            Badge Size
-            <span class="label-hint" id="ticker-badge-size-val">22px</span>
-          </label>
-          <input type="range" id="ticker-badge-size" min="14" max="44" step="1" value="22" oninput="onTickerSizeInput()" onchange="onTickerChange()" />
-        </div>
-
-        <div class="field-group ticker-force-text">
-          <label class="template-toggle-label">
-            <input type="checkbox" id="ticker-force-text-color" onchange="onTickerChange()" />
-            Force Text Color
-          </label>
-          <input type="color" id="ticker-text-color-override" value="#ffffff" aria-label="Ticker text color" onchange="onTickerChange()" />
-        </div>
-          </div>
-        </details>
-
-      </div>
-    </section>
-
-    <!-- ── Media Panel (images / slides with a keyable video window) ─────── -->
-    <section id="panel-media" class="panel hidden" role="tabpanel" aria-labelledby="tab-media" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>Images &amp; slides</strong></div>
-      <div class="ticker-panel-grid">
-        <div class="field-group span-full">
-          <label for="media-files">Images or slides</label>
-          <input type="file" id="media-files" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple onchange="onMediaFilesChange(this.files)" />
-          <span class="label-hint">For PowerPoint, Keynote or Google Slides, export PNGs and select them all.</span>
-        </div>
-        <div class="field-group span-full media-nav">
-          <button type="button" class="btn-preset-io" onclick="stepMedia(-1)" aria-label="Previous slide">◀ Prev</button>
-          <span id="media-counter" role="status" aria-live="polite">No images loaded</span>
-          <button type="button" class="btn-preset-io" onclick="stepMedia(1)" aria-label="Next slide">Next ▶</button>
-        </div>
-        <span class="label-hint span-full">PageDown / PageUp or a clicker changes slides, straight to air while media is live. Media is not sent to the ATEM.</span>
-      </div>
-    </section>
-
-    <!-- ── Lyrics Panel (follows OpenLP's, FreeShow's or VerseVIEW's live slide) ── -->
-    <section id="panel-lyrics" class="panel hidden" role="tabpanel" aria-labelledby="tab-lyrics" hidden>
-      <div class="panel-kicker"><span>Content</span><strong>Live lyrics</strong></div>
-      <div class="ticker-panel-grid">
-        <div class="field-group">
-          <label for="lyrics-source">Lyrics app</label>
-          <select id="lyrics-source" onchange="onOpenLpConfigChange()">
-            <option value="openlp">OpenLP</option>
-            <option value="freeshow">FreeShow</option>
-            <option value="verseview">VerseVIEW</option>
-            <option value="bridge">Lyrics Bridge app (OpenLP, FreeShow or VerseVIEW over the internet)</option>
-          </select>
-        </div>
-        <div class="field-group span-full">
-          <span id="openlp-status" role="status" aria-live="polite">Not following.</span>
-        </div>
-        <details class="more-options span-full" id="lyrics-setup">
-          <summary>Connection setup <span class="label-hint">address, ports, password or bridge key</span></summary>
-          <div class="ticker-panel-grid">
-        <div class="field-group" data-lyrics-source="openlp freeshow verseview">
-          <label for="openlp-host">Computer running it (host name or IP)</label>
-          <input type="text" id="openlp-host" value="127.0.0.1" autocomplete="off" spellcheck="false" onchange="onOpenLpConfigChange()" />
-        </div>
-        <div class="field-group" data-lyrics-source="openlp"><label for="openlp-http-port">Remote port</label><input type="number" id="openlp-http-port" min="1" max="65535" value="4316" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group" data-lyrics-source="openlp"><label for="openlp-ws-port">WebSocket port</label><input type="number" id="openlp-ws-port" min="1" max="65535" value="4317" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-port">REST API port</label><input type="number" id="freeshow-port" min="1" max="65535" value="5506" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group" data-lyrics-source="verseview" hidden><label for="verseview-port">Remote VerseVIEW port</label><input type="number" id="verseview-port" min="1" max="65535" value="50000" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group" data-lyrics-source="freeshow" hidden><label for="freeshow-password">API password (if set)</label><input type="password" id="freeshow-password" autocomplete="off" onchange="onOpenLpConfigChange()" /></div>
-        <div class="field-group span-full" data-lyrics-source="bridge" hidden>
-          <label for="bridge-key-value">Bridge key</label>
-          <div class="bridge-key-row">
-            <input type="text" id="bridge-key-value" readonly autocomplete="off" spellcheck="false" placeholder="Shown once, when you create it" />
-            <button type="button" class="btn-preset-io" onclick="copyBridgeKey()">Copy</button>
-            <button type="button" class="btn-preset-io" id="btn-bridge-generate" onclick="requestBridgeKey('generate')">Create bridge key</button>
-            <button type="button" class="btn-preset-io" id="btn-bridge-revoke" onclick="requestBridgeKey('revoke')" disabled>Revoke</button>
-          </div>
-          <span id="bridge-app-status" role="status" aria-live="polite">No bridge key yet.</span>
-        </div>
-        <p class="ticker-export-note span-full" data-lyrics-source="openlp">Take to Air starts following: every song, custom, or Bible slide that OpenLP shows live appears as the lower third, using the current lower-third style. Blanking OpenLP, or showing an image or presentation, clears it. CLEAR stops following. The Overlay server connects to OpenLP, so it must be able to reach this address (enable OpenLP's Remote plugin).</p>
-        <p class="ticker-export-note span-full" data-lyrics-source="freeshow" hidden>Take to Air starts following: the text of the slide FreeShow shows live appears as the lower third, using the current lower-third style. Clearing the slide in FreeShow clears it. CLEAR stops following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; re-enter it after reloading.</p>
-        <p class="ticker-export-note span-full" data-lyrics-source="verseview" hidden>Take to Air starts following: the slide VerseVIEW presents (what its Stage View shows) appears as the lower third, using the current lower-third style. If VerseVIEW shows a second language, it appears on the lines below the first. Closing or blanking the presentation clears it. CLEAR stops following. In VerseVIEW, open Remote VerseVIEW, pick an IP address and port, and press Enable. Enter that same IP address here (127.0.0.1 works only if you picked 127.0.0.1 there).</p>
-        <p class="ticker-export-note span-full" data-lyrics-source="bridge" hidden>For an Overlay server outside your network. Install the Overlay Lyrics Bridge on the computer running OpenLP, FreeShow or VerseVIEW (<a href="./#bridge" target="_blank" rel="noopener">download</a>), create a bridge key here, and paste it into the bridge's window (it opens in the web browser on that computer). Take to Air (Follow Lyrics Bridge) puts its live slide on air as the lower third; CLEAR stops. The key only lets the bridge send lyrics (and, if you turn on ATEM upload in the bridge, receive the ATEM PNG for your switcher's media pool): it cannot change graphics or settings, and it does not reveal the Session ID. The key is shown once; creating a new one disconnects the old bridge.</p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- ── Video window (keyed area) — shared by Media and Lyrics ──────── -->
-    <section id="panel-key-window" class="panel hidden" aria-labelledby="key-window-title" hidden>
-      <div class="panel-kicker"><span>Key</span><strong id="key-window-title">Video window</strong></div>
-      <div class="ticker-panel-grid">
-        <div class="field-group span-full">
-          <label class="verse-text-include">
-            <input type="checkbox" id="media-window-enabled" onchange="onMediaWindowChange()" />
-            Cut a video window (keyed area) out of the image
-          </label>
-        </div>
-        <div class="field-group span-full">
-          <span class="setting-label">Layouts (one click; also turns the window on)</span>
-          <div class="key-window-layouts" role="group" aria-label="Video window layouts">
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-left')" title="Camera on the left half, image on the right">Split ◧ video left</button>
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-right')" title="Image on the left half, camera on the right">Split ◨ video right</button>
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('split-top')" title="Camera on the top half, image below">Split ⬒ video top</button>
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('pip-tr')" title="Small camera inset, top right">Inset ↗</button>
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('pip-br')" title="Small camera inset, bottom right">Inset ↘</button>
-            <button type="button" class="btn-preset-io" onclick="applyMediaWindowLayout('large')" title="Large centred camera window with an image frame around it">Large centre</button>
-          </div>
-        </div>
-        <div class="field-group">
-          <label for="media-window-fit">Image on a split layout</label>
-          <select id="media-window-fit" onchange="onMediaWindowChange()">
-            <option value="frame">Full frame</option>
-            <option value="fit">Fit (black bars)</option>
-            <option value="fill">Fill (crop edges)</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="media-window-crop">When filling, keep</label>
-          <select id="media-window-crop" onchange="onMediaWindowChange()">
-            <option value="center">Centre</option>
-            <option value="left">Left side</option>
-            <option value="right">Right side</option>
-            <option value="top">Top</option>
-            <option value="bottom">Bottom</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <span class="setting-label">Drag on PVW moves</span>
-          <select id="media-drag-target" aria-label="Drag on PVW moves" onchange="updatePreview()">
-            <option value="window">Window</option>
-            <option value="image">Image</option>
-          </select>
-        </div>
-        <div class="field-group"><button type="button" class="btn-preset-io reset-image" onclick="resetMediaImage()">Reset image size</button></div>
-        <details class="more-options span-full">
-          <summary>Fine-tune position and size <span class="label-hint">exact numbers and help</span></summary>
-          <div class="ticker-panel-grid numbers-grid">
-          <label class="verse-text-include span-full">
-            <input type="checkbox" id="media-window-live" checked />
-            While media is on air, window changes go straight to air
-          </label>
-        <div class="field-group"><label for="media-image-zoom">Image zoom (%)</label><input type="number" id="media-image-zoom" min="10" max="500" step="1" value="100" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-image-x">Image X offset (%)</label><input type="number" id="media-image-x" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-image-y">Image Y offset (%)</label><input type="number" id="media-image-y" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
-        <div class="field-group"><label for="media-window-h">Window height (%)</label><input type="number" id="media-window-h" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
-        <p class="ticker-export-note span-full">On the PVW monitor: drag inside the window to move it, drag its corner handle to resize it, or drag on the image to draw a new window. Keyboard: arrow keys move it (Shift for bigger steps); Alt/Option + arrows resize it. Set "Drag on PVW moves" to the image to move and zoom the image instead: drag to move it, use the mouse wheel or a trackpad pinch to zoom, or arrow keys and Alt/Option + Up/Down. The window shows the output's key colour (or transparency), so your switcher's chroma key reveals the camera there. In Lyrics mode it cuts the window out of the media on air behind the lyrics, and on a split layout the lyrics move into the image side.</p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- ── Program + Preview Monitors ─────────────────────────────────────── -->
-    <section class="monitors-section">
-
-      <!-- ── PGM (Program) — frozen snapshot of what is currently live ─── -->
-      <div class="monitor-block" id="monitor-program-block">
-        <div class="monitor-label monitor-label-pgm" id="monitor-pgm-label">
-          <span class="monitor-label-title"><span class="monitor-dot"></span> Program</span>
-          <span class="monitor-label-meta" id="monitor-pgm-state">PGM · OFF AIR</span>
-        </div>
-        <div class="monitor-viewport">
-          <div class="preview-bg"></div>
-          <div class="monitor-media" id="program-media" style="display:none"><img alt="" /></div>
-          <img class="output-logo-preview hidden" id="program-output-logo" alt="Output logo" />
-          <!-- Lower-third content when overlay is live -->
-          <div class="lower-third-wrap" id="program-wrap" style="display:none">
-            <div class="lower-third" id="program-lower-third">
-              <div class="lt-accent" id="program-accent"></div>
-              <img class="lt-logo hidden" id="program-logo" alt="Logo" />
-              <div class="lt-text" id="program-lt-text">
-                <div class="lt-line1" id="program-line1"></div>
-                <div class="lt-line2" id="program-line2"></div>
+        <!-- Bible Reference -->
+        <section id="panel-bible" class="panel" role="tabpanel" aria-labelledby="tab-bible">
+          <div class="form bible-form">
+            <div class="field f-book">
+              <label for="book">Book</label>
+              <select id="book" onchange="onBookChange()">
+                <optgroup label="Old Testament" id="optgroup-ot"></optgroup>
+                <optgroup label="New Testament" id="optgroup-nt"></optgroup>
+              </select>
+            </div>
+            <div class="field f-chapter">
+              <label for="chapter">Chapter</label>
+              <select id="chapter" onchange="onBibleChange()"></select>
+            </div>
+            <div class="field f-verse">
+              <label for="verse-ref">Verse or verses</label>
+              <input type="text" id="verse-ref" autocomplete="off" aria-describedby="verse-help verse-validation" oninput="onBibleChange()" />
+            </div>
+            <p class="help span-all verse-help"><span id="verse-help">Examples: 19 · 19-21 · 19, 22 · 19-21, 25</span> <span id="verse-validation" class="verse-validation" role="status" aria-live="polite"></span></p>
+            <div class="field f-translation">
+              <label for="translation">Translation</label>
+              <select id="translation" onchange="onBibleChange()"></select>
+            </div>
+            <div class="field f-language">
+              <label for="reference-language">Reference language</label>
+              <select id="reference-language" onchange="onReferenceLanguageChange()"></select>
+            </div>
+            <p id="bible-guardrail" class="notice span-all" role="status" aria-live="polite" hidden></p>
+            <details class="more span-all">
+              <summary>Reference options</summary>
+              <div class="form">
+                <label class="check span-all"><input type="checkbox" id="hide-translation-line2" checked onchange="onBibleLineOptionsChange()" /> Hide the translation name (line 2)</label>
+                <label class="check span-all"><input type="checkbox" id="append-translation-abbr-line1" onchange="onBibleLineOptionsChange()" /> Add the translation abbreviation to line 1</label>
+                <label class="check span-all"><input type="checkbox" id="hide-english-book-name" onchange="onBibleLineOptionsChange()" /> Hide the English book name in Indian-language references</label>
+                <label class="check span-all"><input type="checkbox" id="reorder-verses" onchange="onBibleLineOptionsChange()" /> Sort verses in ascending order</label>
+                <div class="field span-all">
+                  <label for="verse-format-style">Reference format</label>
+                  <select id="verse-format-style" onchange="onBibleLineOptionsChange()">
+                    <option value="compact" selected>Compact (3:12, 16–18)</option>
+                    <option value="spaced">Spaced (3 : 12, 16 - 18)</option>
+                  </select>
+                </div>
               </div>
-            </div>
+            </details>
           </div>
-          <!-- Custom template PGM snapshot (mirrors output positioning/scaling) -->
-          <div class="preview-custom-wrap" id="program-custom-wrap" style="display:none">
-            <div class="monitor-custom-stage" id="program-custom-stage">
-              <div id="program-custom"></div>
+          <section class="verse-text" aria-labelledby="verse-text-title">
+            <div class="section-head">
+              <h3 id="verse-text-title">Verse text</h3>
+              <button type="button" class="btn" id="btn-lookup" onclick="lookupVerse()"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Look Up Text</button>
             </div>
-          </div>
-          <!-- Ticker content when ticker is live -->
-          <div class="preview-ticker-wrap" id="program-ticker-wrap" style="display:none">
-            <div class="preview-ticker-bar" id="program-ticker-bar">
-              <div class="preview-ticker-badge" id="program-ticker-badge">INFO</div>
-              <div class="preview-ticker-text" id="program-ticker-text"></div>
+            <p id="lookup-status" class="lookup-status" role="status" aria-live="polite"></p>
+            <p class="help" id="verse-text-empty">Look up the passage to check the reference before you take it to air. You can also show the text as line 2.</p>
+            <div id="verse-text-box" class="verse-text-box" hidden>
+              <p id="verse-text-content" class="verse-text-content"></p>
+              <p id="verse-ref-note" class="help" hidden></p>
+              <label class="check"><input type="checkbox" id="include-verse-text" onchange="onBibleLineOptionsChange()" /> Use verse text as line 2 in output</label>
             </div>
-          </div>
-          <!-- Off-air overlay (shown when nothing is live) -->
-          <div class="monitor-off-air" id="program-off-air">OFF AIR</div>
-        </div>
-      </div>
+          </section>
+        </section>
 
-      <!-- ── PVW (Preview) — live-updating, what will go next ─────────── -->
-      <div class="monitor-block">
-        <div class="monitor-label monitor-label-pvw">
-          <span class="monitor-label-title">Preview</span>
-          <span class="monitor-label-meta">PVW · STAGED</span>
-        </div>
-        <div class="monitor-viewport preview-viewport">
-          <div class="preview-bg"></div>
-          <div class="monitor-media" id="preview-media" style="display:none"><img alt="" /><div class="monitor-media-window"></div></div>
-          <img class="output-logo-preview hidden" id="preview-output-logo" alt="Output logo" />
-          <!-- Standard lower-third preview (hidden when custom template is active) -->
-          <div class="lower-third-wrap" id="preview-wrap">
-            <div class="lower-third" id="preview-lower-third">
-              <div class="lt-accent"></div>
-              <img class="lt-logo hidden" id="preview-logo" alt="Logo" />
-              <div class="lt-text">
-                <div class="lt-line1" id="preview-line1">John 3:16-18</div>
-                <div class="lt-line2" id="preview-line2">King James Version</div>
-              </div>
+        <!-- Speaker -->
+        <section id="panel-speaker" class="panel" role="tabpanel" aria-labelledby="tab-speaker" hidden>
+          <div class="form form-stack">
+            <div class="field">
+              <label for="speaker-name">Speaker name</label>
+              <input type="text" id="speaker-name" autocomplete="off" placeholder="Suresh Abraham" oninput="onSpeakerChange()" />
             </div>
-          </div>
-          <!-- Custom template preview (shown when custom template is enabled) -->
-          <div class="preview-custom-wrap" id="preview-custom-wrap" style="display:none">
-            <div class="monitor-custom-stage" id="preview-custom-stage">
-              <div id="preview-custom"></div>
-            </div>
-          </div>
-          <!-- Ticker preview (shown when ticker mode is active) -->
-          <div class="preview-ticker-wrap" id="preview-ticker-wrap" style="display:none">
-            <div class="preview-ticker-bar" id="preview-ticker-bar">
-              <div class="preview-ticker-badge" id="preview-ticker-badge">INFO</div>
-              <div class="preview-ticker-text" id="preview-ticker-text"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ── Presets ────────────────────────────────────────────────────────── -->
-    <section class="presets-section">
-      <div class="presets-header">
-        <span class="presets-label" id="presets-label">Reference Presets</span>
-        <div class="presets-actions">
-          <button class="btn-save-preset" onclick="saveCurrentPreset()" title="Presets are saved on the server with this session. Loading one changes content, not appearance.">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            Save Preset
-          </button>
-          <button class="btn-preset-io" onclick="exportPresets()" title="Export all presets as a JSON file — open on another device to import">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Export Presets
-          </button>
-          <button class="btn-preset-io" onclick="importPresets()" title="Import presets from a JSON file — merges with existing presets">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3" transform="rotate(180 12 9)"/></svg>
-            Import Presets
-          </button>
-        </div>
-      </div>
-      <p class="presets-help"><span id="preset-save-status" role="status" aria-live="polite"></span></p>
-      <!-- Overlay presets (Bible + Speaker) -->
-      <div class="presets-list" id="presets-list-overlay">
-        <span class="presets-empty" id="presets-empty-overlay">No reference presets yet. Save the current reference for quick recall.</span>
-      </div>
-      <!-- Ticker presets (hidden when not in ticker mode) -->
-      <div class="presets-list" id="presets-list-ticker" style="display:none">
-        <span class="presets-empty" id="presets-empty-ticker">No ticker presets yet. Save the current ticker for quick recall.</span>
-      </div>
-    </section>
-
-    <!-- ── Action Buttons ─────────────────────────────────────────────────── -->
-    <section class="actions">
-      <button class="btn-show" id="btn-show" onclick="sendShow()">
-        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span id="btn-show-label">FADE TO AIR</span>
-      </button>
-      <div class="transition-control">
-        <label for="transition-select">Transition</label>
-        <select id="transition-select" onchange="onTransitionChange()">
-          <option value="none">Cut</option>
-          <option value="swipe">Swipe</option>
-          <option value="fade" selected>Fade</option>
-          <option value="slide">Slide Up</option>
-        </select>
-      </div>
-      <button class="btn-clear" id="btn-clear" onclick="sendClear()">
-        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-        CLEAR
-      </button>
-    </section>
-
-    <!-- ── Keyboard Shortcut Hint ─────────────────────────────────────────── -->
-    <div class="kbd-hint">
-      <kbd>Enter</kbd> Take to Air &nbsp;·&nbsp; <kbd>Esc</kbd> Clear &nbsp;·&nbsp; <kbd>B</kbd> Bible &nbsp;·&nbsp; <kbd>S</kbd> Speaker &nbsp;·&nbsp; <kbd>C</kbd> Custom &nbsp;·&nbsp; <kbd>T</kbd> Ticker &nbsp;·&nbsp; <kbd>M</kbd> Media &nbsp;·&nbsp; <kbd>L</kbd> Lyrics &nbsp;·&nbsp; <kbd>,</kbd> Settings
-    </div>
-    <div class="app-attribution">
-      Copyright © 2026
-      <a id="contact-whatsapp" href="https://wa.me/919731742722" target="_blank" rel="noopener noreferrer" title="Message Jabez on WhatsApp">Jabez Vettriselvan</a>
-      <span class="app-attribution-verse">“Freely you have received; freely give.” — Matthew 10:8</span>
-    </div>
-    </div>
-
-    <!-- ── Settings ───────────────────────────────────────────────────────── -->
-    <details class="settings-panel" id="settings-panel">
-      <summary>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-        <span class="settings-summary-label">Settings</span>
-      </summary>
-      <div class="settings-body">
-
-        <!-- Session persistence and cross-session transfer -->
-        <section class="session-settings-transfer" aria-labelledby="session-settings-title">
-          <div class="session-settings-heading">
-            <div>
-              <div class="session-settings-label" id="session-settings-title">Session &amp; Sync</div>
-              <p class="session-settings-help">You do not need to click Save. Settings and presets for session <strong id="settings-session-id">#…</strong> are saved on the server automatically and shared with every connected control.</p>
-            </div>
-            <span class="session-save-note" title="This session is stored on the server and synchronized with connected controls">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-              Automatic server save
-            </span>
-          </div>
-          <div class="session-transfer-guide">
-            <strong>Copy this setup to another session</strong>
-            <ol>
-              <li>Download this session’s setup.</li>
-              <li>Open the destination session ID.</li>
-              <li>Import the downloaded setup there.</li>
-            </ol>
-          </div>
-          <div class="session-transfer-row">
-            <button class="btn-preset-io" onclick="exportSessionProfile()" title="Download this session's complete configuration">
-              Download Session Setup
-            </button>
-            <button class="btn-preset-io" onclick="importSessionProfile()" title="Apply a setup downloaded from a different session">
-              Import Setup Here
-            </button>
-          </div>
-          <div class="session-pin-row">
-            <div>
-              <strong>Session PIN</strong>
-              <p class="session-settings-help" id="session-pin-status" aria-live="polite">Not locked: anyone who opens this session ID can control it.</p>
-            </div>
-            <div class="session-transfer-row">
-              <button class="btn-preset-io" id="session-pin-set" onclick="openSessionPinSetup()">Lock with PIN</button>
-              <button class="btn-preset-io" id="session-pin-remove" onclick="removeSessionPin()" hidden>Remove PIN</button>
+            <div class="field">
+              <label for="speaker-title">Title or role <span class="optional">optional</span></label>
+              <input type="text" id="speaker-title" autocomplete="off" placeholder="Senior Pastor" oninput="onSpeakerChange()" />
             </div>
           </div>
         </section>
 
-        <!-- Chroma Key -->
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <label class="setting-label">Chroma Key Background</label>
-            <div class="chroma-options">
-              <label class="chroma-opt">
-                <input type="radio" name="chroma" value="#0000FF" checked onchange="onSettingsChange()" />
-                <span class="chroma-swatch" style="background:#0000FF;"></span>
-                Blue
-              </label>
-              <label class="chroma-opt">
-                <input type="radio" name="chroma" value="#00B140" onchange="onSettingsChange()" />
-                <span class="chroma-swatch" style="background:#00B140;"></span>
-                Green
-              </label>
-              <label class="chroma-opt">
-                <input type="radio" name="chroma" value="#FF00FF" onchange="onSettingsChange()" />
-                <span class="chroma-swatch" style="background:#FF00FF;"></span>
-                Magenta
-              </label>
-              <label class="chroma-opt custom-chroma-opt">
-                <input type="radio" name="chroma" value="custom" onchange="onSettingsChange()" />
-                <input type="color" id="custom-chroma-color" value="#0047AB"
-                       oninput="onCustomChromaChange()" onchange="onCustomChromaChange()" />
-                Custom
-              </label>
-              <label class="chroma-opt">
-                <input type="radio" name="chroma" value="transparent" onchange="onSettingsChange()" />
-                <span class="chroma-swatch chroma-swatch-alpha"></span>
-                Transparent
-              </label>
+        <!-- Custom -->
+        <section id="panel-custom" class="panel" role="tabpanel" aria-labelledby="tab-custom" hidden>
+          <div class="form">
+            <div class="field span-all">
+              <label for="custom-text">Custom text</label>
+              <textarea id="custom-text" rows="5" aria-describedby="custom-help" oninput="onCustomChange()" onchange="onCustomChange()"></textarea>
+              <p class="help" id="custom-help">Shown in the lower third. The text sizes itself to fill the bar.</p>
             </div>
-            <!-- Transparent mode note -->
-            <div class="chroma-transparent-note" id="chroma-transparent-note" style="display:none">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <span><strong>Transparent mode</strong> — for OBS/vMix/Wirecast Browser Source. In OBS: right-click the source → Properties → check <em>Allow transparency</em>. No chroma key filter needed.</span>
+            <div class="field">
+              <label for="custom-lines">Display lines</label>
+              <select id="custom-lines" onchange="onCustomChange()">
+                <option value="1">1 line</option>
+                <option value="2" selected>2 lines</option>
+                <option value="3">3 lines</option>
+                <option value="4">4 lines</option>
+                <option value="5">5 lines</option>
+                <option value="6">6 lines</option>
+              </select>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <details class="settings-subsection">
-              <summary>
-                <span>Output Setup</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </summary>
-              <div class="settings-subsection-body">
-
-                <!-- Browser Source -->
-                <div class="setting-group">
-                  <div class="browser-source-info">
-                    <section id="output-panel-browser" class="bsi-panel is-active" aria-label="Browser Source">
-                      <div class="bsi-row">
-                        <span class="bsi-label">Output URL</span>
-                        <code class="bsi-url" id="bsi-url">—</code>
-                        <button class="bsi-copy" onclick="copyOutputLink()" title="Copy URL">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                        <details class="bsi-help">
-                          <summary class="bsi-help-btn" title="Setup guidance">i</summary>
-                          <div class="bsi-notes">
-                            <p><strong>1. Add Browser Source:</strong> In OBS/vMix, add a Browser Source and paste the Output URL above.</p>
-                            <p><strong>2. Match output size:</strong> Set width and height to your selected output resolution (for example 1920 × 1080). Graphics keep the same proportions in 1080p, 4K and 8K.</p>
-                            <p><strong>3. Choose keying mode:</strong> Use <em>Allow transparency</em> with Transparent mode, or use Chroma Key when a color background is selected.</p>
-                          </div>
-                        </details>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-
-                <!-- Style & Appearance -->
-                <div class="sg-section">
-                  <div class="sg-divider">Style &amp; Appearance</div>
-                  <div class="overlay-style-section">
-                    <div class="overlay-style-heading">
-                      <span class="setting-label" id="overlay-style-label">Overlay Styles · 12</span>
-                      <span class="overlay-style-scope">PVW → PGM → Output</span>
-                    </div>
-                    <div class="overlay-style-grid" id="overlay-style-picker" role="radiogroup" aria-labelledby="overlay-style-label"></div>
-                    <select id="style-select" hidden aria-hidden="true" tabindex="-1">
-                      <option value="classic">Classic — Dark bar</option>
-                      <option value="accent">Accent line</option>
-                      <option value="minimal">Minimal — text only</option>
-                      <option value="outline">Outlined text</option>
-                      <option value="gradient" selected>Gradient fade</option>
-                      <option value="scripture">Scripture Wrap — full passage</option>
-                      <option value="scripture-panel">Scripture Panel — high-capacity</option>
-                      <option value="solid">Solid — Accent fill</option>
-                      <option value="split">Split lines</option>
-                      <option value="frosted">Frosted glass</option>
-                      <option value="inline-duo">Inline Duo — one-line modern</option>
-                      <option value="inline-chip">Inline Chip — highlighted line 2</option>
-                    </select>
-                  </div>
-                  <div class="sg-3col">
-                    <div class="setting-group">
-                      <label class="setting-label" for="accent-color">Accent Color</label>
-                      <input type="color" id="accent-color" value="#C8A951" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="position-select">Position</label>
-                      <select id="position-select" onchange="onSettingsChange()">
-                        <option value="lower">Lower Third</option>
-                        <option value="upper">Upper Third</option>
-                        <option value="center">Centered</option>
-                      </select>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-bg-direction">Direction</label>
-                      <select id="lt-bg-direction" onchange="onSettingsChange()">
-                        <option value="ltr">Left to right</option>
-                        <option value="rtl">Right to left</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Background -->
-                <div class="sg-section">
-                  <div class="sg-divider">Background</div>
-                  <div class="sg-2col sg-align-end">
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-bg-color">Color</label>
-                      <input type="color" id="lt-bg-color" value="#000000" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-bg-opacity">Opacity <span class="label-hint" id="lt-bg-opacity-val">0.88</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="lt-bg-opacity" min="0" max="1" step="0.01" value="0.88"
-                               oninput="onLtBgOpacityInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="lt-bg-opacity-display">0.88</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Layout -->
-                <div class="sg-section">
-                  <div class="sg-divider">Layout</div>
-                  <div class="sg-2col">
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-width">Width <span class="label-hint" id="lt-width-val">100%</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="lt-width" min="40" max="100" step="1" value="100"
-                               oninput="onLtWidthInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="lt-width-display">100%</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-min-height">BG Height <span class="label-hint" id="lt-min-height-val">auto</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="lt-min-height" min="0" max="320" step="4" value="0"
-                               oninput="onLtMinHeightInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="lt-min-height-display">auto</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-offset-x">H. Offset <span class="label-hint" id="lt-offset-x-val">0%</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="lt-offset-x" min="-40" max="40" step="0.5" value="0"
-                               oninput="onLtOffsetInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="lt-offset-x-display">0%</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="lt-offset-y">V. Offset <span class="label-hint" id="lt-offset-y-val">0%</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="lt-offset-y" min="-30" max="30" step="0.5" value="0"
-                               oninput="onLtOffsetInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="lt-offset-y-display">0%</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label" for="lt-text-left-padding">Text Left Padding <span class="label-hint" id="lt-text-left-padding-val">28px</span></label>
-                    <div class="slider-row">
-                      <input type="range" id="lt-text-left-padding" min="0" max="240" step="4" value="28"
-                             oninput="onLtTextLeftPaddingInput()" onchange="onSettingsChange()" />
-                      <span class="slider-value" id="lt-text-left-padding-display">28px</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Text -->
-                <div class="sg-section">
-                  <div class="sg-divider">Text</div>
-                  <div class="setting-group">
-                    <label class="template-toggle-label">
-                      <input type="checkbox" id="line2-auto-lines" onchange="onSettingsChange()" />
-                      Line 2 Auto lines
-                    </label>
-                    <span class="label-hint">Wraps to as many lines as the text needs (up to 6) and shrinks a long passage to fit. On by default for Bible verses.</span>
-                  </div>
-                  <div class="sg-2col sg-align-end">
-                    <div class="setting-group">
-                      <label class="template-toggle-label">
-                        <input type="checkbox" id="line2-multiline" onchange="onSettingsChange()" />
-                        Line 2 Multiline
-                      </label>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-max-lines">Max Lines <span class="label-hint" id="line2-max-lines-val">2</span></label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-max-lines" min="1" max="6" step="1" value="2"
-                               oninput="onLine2MaxLinesInput()" onchange="onSettingsChange()" />
-                        <span class="slider-value" id="line2-max-lines-display">2</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label">Alignment</label>
-                    <div class="align-options">
-                      <label class="align-opt">
-                        <input type="radio" name="textAlign" value="left" checked onchange="onSettingsChange()" />
-                        <svg viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="1" y1="2" x2="19" y2="2"/><line x1="1" y1="7" x2="13" y2="7"/><line x1="1" y1="12" x2="16" y2="12"/></svg>
-                        Left
-                      </label>
-                      <label class="align-opt">
-                        <input type="radio" name="textAlign" value="center" onchange="onSettingsChange()" />
-                        <svg viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="1" y1="2" x2="19" y2="2"/><line x1="4" y1="7" x2="16" y2="7"/><line x1="2" y1="12" x2="18" y2="12"/></svg>
-                        Center
-                      </label>
-                      <label class="align-opt">
-                        <input type="radio" name="textAlign" value="right" onchange="onSettingsChange()" />
-                        <svg viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="1" y1="2" x2="19" y2="2"/><line x1="7" y1="7" x2="19" y2="7"/><line x1="4" y1="12" x2="19" y2="12"/></svg>
-                        Right
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Output -->
-                <div class="sg-section">
-                  <div class="sg-divider">Output</div>
-                  <div class="setting-group">
-                    <label class="setting-label" for="output-res">Resolution</label>
-                    <select id="output-res" onchange="onSettingsChange()">
-                      <option value="1920x1080">1920 × 1080 (Full HD)</option>
-                      <option value="1280x720">1280 × 720 (HD)</option>
-                      <option value="3840x2160">3840 × 2160 (4K UHD)</option>
-                      <option value="7680x4320">7680 × 4320 (8K UHD)</option>
-                    </select>
-                  </div>
-                </div>
-
-              </div>
-            </details>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <details class="settings-subsection">
-              <summary>
-                <span>Text Effects (Per Line)</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </summary>
-              <div class="settings-subsection-body">
-        <!-- Text Effects -->
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <div class="textfx-tabs" role="tablist" aria-label="Text effects line selector">
-              <button type="button" id="textfx-tab-line1" class="textfx-tab active" onclick="switchTextEffectsLine('line1')" role="tab" aria-selected="true" aria-controls="textfx-card-line1">Line 1</button>
-              <button type="button" id="textfx-tab-line2" class="textfx-tab" onclick="switchTextEffectsLine('line2')" role="tab" aria-selected="false" aria-controls="textfx-card-line2" tabindex="-1">Line 2</button>
+        <!-- Ticker -->
+        <section id="panel-ticker" class="panel" role="tabpanel" aria-labelledby="tab-ticker" hidden>
+          <div class="form">
+            <div class="field span-all">
+              <label for="ticker-message">Ticker message</label>
+              <textarea id="ticker-message" rows="4" aria-describedby="ticker-help" oninput="onTickerChange()">The Live Stream has been restored. Thank you for your patience, and our sincere apologies for the interruption.</textarea>
+              <p class="help" id="ticker-help">Scrolls from right to left on the output. The ticker is not sent to the ATEM.</p>
             </div>
-
-            <div class="text-effects-grid">
-              <div class="text-effects-card" id="textfx-card-line1" role="tabpanel" aria-labelledby="textfx-tab-line1">
-                <div class="text-effects-title">Line 1</div>
-
-                <div class="setting-group">
-                  <label class="setting-label" for="line1-font-select">Font</label>
-                  <select id="line1-font-select" onchange="onLineFontChange('line1')"></select>
-                </div>
-
-                <div class="textfx-2col">
-                  <div class="setting-group">
-                    <label class="setting-label" for="line1-font-weight">Weight</label>
-                    <select id="line1-font-weight" onchange="onSettingsChange()"></select>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label">Custom Color</label>
-                    <div class="textfx-inline-check textfx-color-inline">
-                      <input type="checkbox" id="line1-custom-color" onchange="onSettingsChange()" />
-                      <label for="line1-custom-color">Custom Color</label>
-                      <input type="color" id="line1-font-color" class="textfx-inline-color" value="#ffffff" aria-label="Line 1 font color" onchange="onSettingsChange()" />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-2col textfx-2col-compact">
-                  <div class="setting-group">
-                    <label class="setting-label" for="line1-font-scale">Font Size</label>
-                    <div class="slider-row">
-                      <input type="range" id="line1-font-scale" min="0.6" max="1.8" step="0.05" value="1"
-                             oninput="onTextFxRangeInput('line1-font-scale','line1-font-scale-val','×')" />
-                      <span class="slider-value" id="line1-font-scale-val">1×</span>
-                    </div>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label">Style</label>
-                    <div class="textfx-inline-check">
-                      <input type="checkbox" id="line1-italic" onchange="onSettingsChange()" />
-                      <label for="line1-italic">Italic</label>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-section collapsed">
-                  <div class="textfx-section-head">
-                    <label class="textfx-toggle-pill">
-                      <input type="checkbox" id="line1-stroke-enabled" onchange="onTextFxSectionToggle('line1','stroke')" />
-                      <span>Stroke</span>
-                    </label>
-                    <button type="button" class="textfx-collapse-btn" id="line1-stroke-collapse" onclick="toggleTextFxSection('line1','stroke')" aria-label="Toggle line 1 stroke settings" aria-expanded="false" aria-controls="line1-stroke-section">▾</button>
-                  </div>
-                  <div class="textfx-section-body" id="line1-stroke-section">
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-stroke-color">Stroke Color</label>
-                      <input type="color" id="line1-stroke-color" value="#000000" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-stroke-width">Stroke Width</label>
-                      <div class="slider-row">
-                        <input type="range" id="line1-stroke-width" min="0" max="4" step="0.1" value="0"
-                               oninput="onTextFxRangeInput('line1-stroke-width','line1-stroke-width-val','px')" />
-                        <span class="slider-value" id="line1-stroke-width-val">0px</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-section collapsed">
-                  <div class="textfx-section-head">
-                    <label class="textfx-toggle-pill">
-                      <input type="checkbox" id="line1-shadow-enabled" onchange="onTextFxSectionToggle('line1','shadow')" />
-                      <span>Drop Shadow</span>
-                    </label>
-                    <button type="button" class="textfx-collapse-btn" id="line1-shadow-collapse" onclick="toggleTextFxSection('line1','shadow')" aria-label="Toggle line 1 shadow settings" aria-expanded="false" aria-controls="line1-shadow-section">▾</button>
-                  </div>
-                  <div class="textfx-section-body" id="line1-shadow-section">
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-shadow-color">Shadow Color</label>
-                      <input type="color" id="line1-shadow-color" value="#000000" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-shadow-angle">Direction</label>
-                      <div class="slider-row">
-                        <input type="range" id="line1-shadow-angle" min="0" max="360" step="1" value="120"
-                               oninput="onTextFxRangeInput('line1-shadow-angle','line1-shadow-angle-val','°')" />
-                        <span class="slider-value" id="line1-shadow-angle-val">120°</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-shadow-depth">Depth</label>
-                      <div class="slider-row">
-                        <input type="range" id="line1-shadow-depth" min="0" max="40" step="0.5" value="6"
-                               oninput="onTextFxRangeInput('line1-shadow-depth','line1-shadow-depth-val','px')" />
-                        <span class="slider-value" id="line1-shadow-depth-val">6px</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-shadow-blur">Blur</label>
-                      <div class="slider-row">
-                        <input type="range" id="line1-shadow-blur" min="0" max="40" step="0.5" value="8"
-                               oninput="onTextFxRangeInput('line1-shadow-blur','line1-shadow-blur-val','px')" />
-                        <span class="slider-value" id="line1-shadow-blur-val">8px</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line1-shadow-opacity">Opacity</label>
-                      <div class="slider-row">
-                        <input type="range" id="line1-shadow-opacity" min="0" max="1" step="0.05" value="0.85"
-                               oninput="onTextFxRangeInput('line1-shadow-opacity','line1-shadow-opacity-val')" />
-                        <span class="slider-value" id="line1-shadow-opacity-val">0.85</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="text-effects-card" id="textfx-card-line2" role="tabpanel" aria-labelledby="textfx-tab-line2" style="display:none" hidden>
-                <div class="text-effects-title">Line 2</div>
-
-                <div class="setting-group">
-                  <label class="setting-label" for="line2-font-select">Font</label>
-                  <select id="line2-font-select" onchange="onLineFontChange('line2')"></select>
-                </div>
-
-                <div class="textfx-2col">
-                  <div class="setting-group">
-                    <label class="setting-label" for="line2-font-weight">Weight</label>
-                    <select id="line2-font-weight" onchange="onSettingsChange()"></select>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label">Custom Color</label>
-                    <div class="textfx-inline-check textfx-color-inline">
-                      <input type="checkbox" id="line2-custom-color" onchange="onSettingsChange()" />
-                      <label for="line2-custom-color">Custom Color</label>
-                      <input type="color" id="line2-font-color" class="textfx-inline-color" value="#ffffff" aria-label="Line 2 font color" onchange="onSettingsChange()" />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-2col textfx-2col-compact">
-                  <div class="setting-group">
-                    <label class="setting-label" for="line2-font-scale">Font Size</label>
-                    <div class="slider-row">
-                      <input type="range" id="line2-font-scale" min="0.6" max="1.8" step="0.05" value="1"
-                             oninput="onTextFxRangeInput('line2-font-scale','line2-font-scale-val','×')" />
-                      <span class="slider-value" id="line2-font-scale-val">1×</span>
-                    </div>
-                  </div>
-                  <div class="setting-group">
-                    <label class="setting-label">Style</label>
-                    <div class="textfx-inline-check">
-                      <input type="checkbox" id="line2-italic" onchange="onSettingsChange()" />
-                      <label for="line2-italic">Italic</label>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-section collapsed">
-                  <div class="textfx-section-head">
-                    <label class="textfx-toggle-pill">
-                      <input type="checkbox" id="line2-stroke-enabled" onchange="onTextFxSectionToggle('line2','stroke')" />
-                      <span>Stroke</span>
-                    </label>
-                    <button type="button" class="textfx-collapse-btn" id="line2-stroke-collapse" onclick="toggleTextFxSection('line2','stroke')" aria-label="Toggle line 2 stroke settings" aria-expanded="false" aria-controls="line2-stroke-section">▾</button>
-                  </div>
-                  <div class="textfx-section-body" id="line2-stroke-section">
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-stroke-color">Stroke Color</label>
-                      <input type="color" id="line2-stroke-color" value="#000000" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-stroke-width">Stroke Width</label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-stroke-width" min="0" max="4" step="0.1" value="0"
-                               oninput="onTextFxRangeInput('line2-stroke-width','line2-stroke-width-val','px')" />
-                        <span class="slider-value" id="line2-stroke-width-val">0px</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="textfx-section collapsed">
-                  <div class="textfx-section-head">
-                    <label class="textfx-toggle-pill">
-                      <input type="checkbox" id="line2-shadow-enabled" onchange="onTextFxSectionToggle('line2','shadow')" />
-                      <span>Drop Shadow</span>
-                    </label>
-                    <button type="button" class="textfx-collapse-btn" id="line2-shadow-collapse" onclick="toggleTextFxSection('line2','shadow')" aria-label="Toggle line 2 shadow settings" aria-expanded="false" aria-controls="line2-shadow-section">▾</button>
-                  </div>
-                  <div class="textfx-section-body" id="line2-shadow-section">
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-shadow-color">Shadow Color</label>
-                      <input type="color" id="line2-shadow-color" value="#000000" onchange="onSettingsChange()" />
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-shadow-angle">Direction</label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-shadow-angle" min="0" max="360" step="1" value="120"
-                               oninput="onTextFxRangeInput('line2-shadow-angle','line2-shadow-angle-val','°')" />
-                        <span class="slider-value" id="line2-shadow-angle-val">120°</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-shadow-depth">Depth</label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-shadow-depth" min="0" max="40" step="0.5" value="4"
-                               oninput="onTextFxRangeInput('line2-shadow-depth','line2-shadow-depth-val','px')" />
-                        <span class="slider-value" id="line2-shadow-depth-val">4px</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-shadow-blur">Blur</label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-shadow-blur" min="0" max="40" step="0.5" value="6"
-                               oninput="onTextFxRangeInput('line2-shadow-blur','line2-shadow-blur-val','px')" />
-                        <span class="slider-value" id="line2-shadow-blur-val">6px</span>
-                      </div>
-                    </div>
-                    <div class="setting-group">
-                      <label class="setting-label" for="line2-shadow-opacity">Opacity</label>
-                      <div class="slider-row">
-                        <input type="range" id="line2-shadow-opacity" min="0" max="1" step="0.05" value="0.75"
-                               oninput="onTextFxRangeInput('line2-shadow-opacity','line2-shadow-opacity-val')" />
-                        <span class="slider-value" id="line2-shadow-opacity-val">0.75</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div class="field">
+              <label for="ticker-label">Badge label</label>
+              <input type="text" id="ticker-label" value="INFO" autocomplete="off" oninput="onTickerChange()" />
+            </div>
+            <div class="field">
+              <label for="ticker-speed">Scroll speed</label>
+              <select id="ticker-speed" onchange="onTickerChange()">
+                <option value="80">Slow</option>
+                <option value="140" selected>Normal</option>
+                <option value="220">Fast</option>
+                <option value="320">Very fast</option>
+              </select>
             </div>
           </div>
-        </div>
-
-              </div>
-            </details>
+          <div class="form">
+            <div class="field">
+              <label for="ticker-style">Style</label>
+              <select id="ticker-style" onchange="onTickerStyleChange()">
+                <option value="alert">Alert (red)</option>
+                <option value="info">Info (blue)</option>
+                <option value="warning">Warning (amber)</option>
+                <option value="dark" selected>Dark</option>
+                <option value="custom">Custom colours</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ticker-position">Position</label>
+              <select id="ticker-position" onchange="onTickerChange()">
+                <option value="bottom" selected>Bottom</option>
+                <option value="top">Top</option>
+              </select>
+            </div>
+            <div class="form span-all" id="ticker-custom-colors" hidden>
+              <label class="field color-field" for="ticker-bg-color">Background <input type="color" id="ticker-bg-color" value="#cc0000" oninput="onTickerChange()" /></label>
+              <label class="field color-field" for="ticker-text-color">Text <input type="color" id="ticker-text-color" value="#ffffff" oninput="onTickerChange()" /></label>
+            </div>
+            <div class="field range span-all">
+              <label for="ticker-bar-height">Ticker height</label><span class="range-val" id="ticker-bar-height-val">68px</span>
+              <input type="range" id="ticker-bar-height" min="36" max="120" step="2" value="68" oninput="onTickerChange()" />
+            </div>
+            <div class="field range span-all">
+              <label for="ticker-font-size">Text size</label><span class="range-val" id="ticker-font-size-val">28px</span>
+              <input type="range" id="ticker-font-size" min="16" max="56" step="1" value="28" oninput="onTickerChange()" />
+            </div>
+            <div class="field range span-all">
+              <label for="ticker-badge-size">Badge size</label><span class="range-val" id="ticker-badge-size-val">22px</span>
+              <input type="range" id="ticker-badge-size" min="14" max="44" step="1" value="22" oninput="onTickerChange()" />
+            </div>
+            <div class="check-color span-all">
+              <label class="check"><input type="checkbox" id="ticker-force-text-color" onchange="onTickerChange()" /> Use my own text colour</label>
+              <input type="color" id="ticker-text-color-override" value="#ffffff" aria-label="Ticker text colour" oninput="onTickerChange()" />
+            </div>
           </div>
-        </div>
-        <!-- Logo -->
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <details class="settings-subsection">
-              <summary>
-                <span>Logo</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </summary>
-              <div class="settings-subsection-body">
-                <div class="setting-row">
-                  <div class="setting-group span-full">
-                    <label class="setting-label">Logo (PNG with transparency)</label>
-                    <div class="file-row">
-                      <label class="file-btn" for="logo-file">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                        Choose Logo
-                        <input type="file" id="logo-file" accept="image/png,image/svg+xml,image/*" onchange="onLogoChange()" />
-                      </label>
-                      <button class="file-clear-btn" id="logo-clear" onclick="clearLogo()" style="display:none">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                        Clear
-                      </button>
-                      <span class="file-name" id="logo-name">No logo selected</span>
-                    </div>
-                    <div class="logo-controls" id="logo-controls" style="display:none">
-                      <div class="logo-preview-wrap">
-                        <img id="logo-preview" class="logo-preview-img" alt="Logo preview" />
-                      </div>
+        </section>
 
-                      <!-- Lower Third -->
-                      <div class="sg-section">
-                        <div class="sg-divider">Lower Third</div>
-                        <div class="sg-2col sg-align-end">
-                          <div class="setting-group">
-                            <label class="template-toggle-label">
-                              <input type="checkbox" id="lower-third-logo-enabled" checked onchange="onSettingsChange()" />
-                              Show in lower third
-                            </label>
-                          </div>
-                          <div class="setting-group">
-                            <label class="setting-label" for="logo-position">Position</label>
-                            <select id="logo-position" onchange="onSettingsChange()">
-                              <option value="left">Left side</option>
-                              <option value="right">Right side</option>
-                            </select>
-                          </div>
-                        </div>
-                        <div class="setting-group">
-                          <label class="setting-label" for="logo-size">Size <span class="label-hint">max height</span></label>
-                          <div class="slider-row">
-                            <input type="range" id="logo-size" min="40" max="240" step="10" value="110"
-                                   oninput="onLogoSizeInput()" onchange="onSettingsChange()" />
-                            <span class="slider-value" id="logo-size-val">110px</span>
-                          </div>
-                        </div>
-                      </div>
+        <!-- Media: images or slides, with an optional video window cut out of them -->
+        <section id="panel-media" class="panel" role="tabpanel" aria-labelledby="tab-media" hidden>
+          <div class="form">
+            <div class="span-all file-row">
+              <label class="btn file-btn"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>Choose Images or Slides
+                <input type="file" class="visually-hidden" id="media-files" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple aria-describedby="media-help" onchange="onMediaFilesChange(this.files)" />
+              </label>
+            </div>
+            <div class="span-all media-nav">
+              <button type="button" class="btn" onclick="stepMedia(-1)" aria-keyshortcuts="PageUp" aria-label="Previous slide"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Prev <kbd class="key" aria-hidden="true">PgUp</kbd></button>
+              <button type="button" class="btn" onclick="stepMedia(1)" aria-keyshortcuts="PageDown" aria-label="Next slide">Next<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg> <kbd class="key" aria-hidden="true">PgDn</kbd></button>
+              <span id="media-counter" role="status" aria-live="polite">No images loaded</span>
+            </div>
+            <p class="help span-all" id="media-help">For PowerPoint, Keynote or Google Slides, export the slides as PNG images and select them all. While media is on air, Page Up, Page Down or a clicker changes the slide straight on air. Media is not sent to the ATEM.</p>
+          </div>
+        </section>
 
-                      <!-- Output Watermark -->
-                      <div class="sg-section">
-                        <div class="sg-divider">Output Watermark</div>
-                        <div class="sg-2col sg-align-end">
-                          <div class="setting-group">
-                            <label class="template-toggle-label">
-                              <input type="checkbox" id="output-logo-enabled" onchange="onSettingsChange()" />
-                              Show on output
-                            </label>
-                          </div>
-                          <div class="setting-group">
-                            <label class="setting-label" for="output-logo-position">Position</label>
-                            <select id="output-logo-position" onchange="onSettingsChange()">
-                              <option value="top-left">Top left</option>
-                              <option value="top-right" selected>Top right</option>
-                              <option value="bottom-left">Bottom left</option>
-                              <option value="bottom-right">Bottom right</option>
-                              <option value="center">Center</option>
-                            </select>
-                          </div>
-                        </div>
-                        <div class="setting-group">
-                          <label class="setting-label" for="output-logo-size">Size <span class="label-hint" id="output-logo-size-val">140px</span></label>
-                          <div class="slider-row">
-                            <input type="range" id="output-logo-size" min="40" max="360" step="10" value="140"
-                                   oninput="onOutputLogoSizeInput()" onchange="onSettingsChange()" />
-                            <span class="slider-value" id="output-logo-size-display">140px</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+        <!-- Lyrics: follows OpenLP, FreeShow or VerseVIEW -->
+        <section id="panel-lyrics" class="panel" role="tabpanel" aria-labelledby="tab-lyrics" hidden>
+          <div class="form">
+            <div class="field span-all">
+              <label for="lyrics-source">Lyrics app</label>
+              <select id="lyrics-source" onchange="onOpenLpConfigChange()">
+                <option value="openlp">OpenLP</option>
+                <option value="freeshow">FreeShow</option>
+                <option value="verseview">VerseVIEW</option>
+                <option value="bridge">Lyrics Bridge app (over the internet)</option>
+              </select>
+            </div>
+            <p id="openlp-status" class="lyrics-status span-all" role="status" aria-live="polite">Not following.</p>
+            <details class="more span-all" id="lyrics-setup">
+              <summary>Connection setup</summary>
+              <div class="form">
+                <div class="field span-all" data-lyrics-source="openlp freeshow verseview">
+                  <label for="openlp-host">Computer running it (host name or IP address)</label>
+                  <input type="text" id="openlp-host" value="127.0.0.1" autocomplete="off" spellcheck="false" onchange="onOpenLpConfigChange()" />
+                </div>
+                <div class="field" data-lyrics-source="openlp"><label for="openlp-http-port">Remote port</label><input type="number" id="openlp-http-port" min="1" max="65535" value="4316" onchange="onOpenLpConfigChange()" /></div>
+                <div class="field" data-lyrics-source="openlp"><label for="openlp-ws-port">WebSocket port</label><input type="number" id="openlp-ws-port" min="1" max="65535" value="4317" onchange="onOpenLpConfigChange()" /></div>
+                <div class="field" data-lyrics-source="freeshow" hidden><label for="freeshow-port">REST API port</label><input type="number" id="freeshow-port" min="1" max="65535" value="5506" onchange="onOpenLpConfigChange()" /></div>
+                <div class="field" data-lyrics-source="verseview" hidden><label for="verseview-port">Remote VerseVIEW port</label><input type="number" id="verseview-port" min="1" max="65535" value="50000" onchange="onOpenLpConfigChange()" /></div>
+                <div class="field" data-lyrics-source="freeshow" hidden><label for="freeshow-password">API password <span class="optional">if set</span></label><input type="password" id="freeshow-password" autocomplete="off" onchange="onOpenLpConfigChange()" /></div>
+                <div class="field span-all" data-lyrics-source="bridge" hidden>
+                  <label for="bridge-key-value">Bridge key</label>
+                  <div class="input-action">
+                    <input type="text" id="bridge-key-value" readonly autocomplete="off" spellcheck="false" placeholder="Shown once, when you create it" />
+                    <button type="button" class="btn" id="btn-bridge-copy" onclick="copyBridgeKey(this)" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
                   </div>
+                  <div class="btn-row">
+                    <button type="button" class="btn" id="btn-bridge-generate" onclick="requestBridgeKey('generate')">Create Bridge Key</button>
+                    <button type="button" class="btn" id="btn-bridge-revoke" onclick="requestBridgeKey('revoke')" disabled>Revoke</button>
+                  </div>
+                  <p class="help" id="bridge-app-status" role="status" aria-live="polite">No bridge key yet.</p>
                 </div>
               </div>
             </details>
+            <p class="help span-all" data-lyrics-source="openlp">Follow OpenLP puts every song, custom or Bible slide that OpenLP shows live on air as the lower third, in the style that Preview shows. Blanking OpenLP, or showing an image or presentation, clears it. Stop ends following. The Overlay server connects to OpenLP, so it must be able to reach this address (turn on OpenLP&rsquo;s Remote plugin).</p>
+            <p class="help span-all" data-lyrics-source="freeshow" hidden>Follow FreeShow puts the text of the slide that FreeShow shows live on air as the lower third, in the style that Preview shows. Clearing the slide in FreeShow clears it. Stop ends following. In FreeShow, turn on Settings → Connection → API. The Overlay server connects to FreeShow, so it must be able to reach this address. The password is not saved; enter it again after reloading.</p>
+            <p class="help span-all" data-lyrics-source="verseview" hidden>Follow VerseVIEW puts the slide that VerseVIEW presents (what its Stage View shows) on air as the lower third, in the style that Preview shows. If VerseVIEW shows a second language, it appears on the lines below the first. Closing or blanking the presentation clears it. Stop ends following. In VerseVIEW, open Remote VerseVIEW, pick an IP address and port, and press Enable. Enter that same IP address here (127.0.0.1 works only if you picked 127.0.0.1 there).</p>
+            <p class="help span-all" data-lyrics-source="bridge" hidden>For an Overlay server outside your network. Install the Overlay Lyrics Bridge on the computer running OpenLP, FreeShow or VerseVIEW (<a href="./#bridge" target="_blank" rel="noopener">download</a>), create a bridge key here, and paste it into the bridge&rsquo;s window (it opens in the web browser on that computer). Follow Lyrics Bridge puts its live slide on air as the lower third; Stop ends it. The key only lets the bridge send lyrics (and, if you turn on ATEM upload in the bridge, receive the ATEM PNG for your switcher&rsquo;s media pool): it cannot change graphics or settings, and it does not reveal the session ID. The key is shown once; creating a new one disconnects the old bridge.</p>
+          </div>
+        </section>
+
+        <!-- Video window (keyed area), shared by Media and Lyrics -->
+        <section id="panel-key-window" class="key-window" aria-labelledby="key-window-title" hidden>
+          <h3 id="key-window-title">Video window</h3>
+          <p class="help">Cuts an area out of the image so that the camera shows through your key.</p>
+          <div class="layouts" role="group" aria-label="Video window layouts">
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('split-left')" title="Camera on the left half, image on the right"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M0 0h16v18H0z"/></svg>Left half</button>
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('split-right')" title="Image on the left half, camera on the right"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M16 0h16v18H16z"/></svg>Right half</button>
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('split-top')" title="Camera on the top half, image below"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M0 0h32v9H0z"/></svg>Top half</button>
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('pip-tr')" title="Small camera inset, top right"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M20 2h10v6H20z"/></svg>Inset top</button>
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('pip-br')" title="Small camera inset, bottom right"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M20 10h10v6H20z"/></svg>Inset bottom</button>
+            <button type="button" class="layout" onclick="applyMediaWindowLayout('large')" title="Large centred camera window with an image frame around it"><svg viewBox="0 0 32 18" aria-hidden="true"><rect width="32" height="18" rx="1.5"/><path d="M4 2h24v14H4z"/></svg>Large</button>
+          </div>
+          <div class="form">
+            <label class="check span-all"><input type="checkbox" id="media-window-enabled" onchange="onMediaWindowChange()" /> Cut the video window out of the image</label>
+            <div class="field">
+              <label for="media-window-fit">Image on a half layout</label>
+              <select id="media-window-fit" onchange="onMediaWindowChange()">
+                <option value="frame">Full frame</option>
+                <option value="fit">Fit (black bars)</option>
+                <option value="fill">Fill (crop edges)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="media-window-crop">When filling, keep</label>
+              <select id="media-window-crop" onchange="onMediaWindowChange()">
+                <option value="center">Centre</option>
+                <option value="left">Left side</option>
+                <option value="right">Right side</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="media-drag-target">Dragging in Preview moves</label>
+              <select id="media-drag-target" onchange="updatePreview()">
+                <option value="window">The window</option>
+                <option value="image">The image</option>
+              </select>
+            </div>
+            <div class="field field-end"><button type="button" class="btn" onclick="resetMediaImage()">Reset Image Size</button></div>
+            <details class="more span-all">
+              <summary>Exact position and size</summary>
+              <div class="form form-numbers">
+                <label class="check span-all"><input type="checkbox" id="media-window-live" checked /> While media is on air, window changes go straight to air</label>
+                <div class="field"><label for="media-window-x">Window X (%)</label><input type="number" id="media-window-x" min="0" max="100" step="0.5" value="5" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-window-y">Window Y (%)</label><input type="number" id="media-window-y" min="0" max="100" step="0.5" value="20" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-window-w">Window width (%)</label><input type="number" id="media-window-w" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-window-h">Window height (%)</label><input type="number" id="media-window-h" min="1" max="100" step="0.5" value="50" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-image-x">Image X offset (%)</label><input type="number" id="media-image-x" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-image-y">Image Y offset (%)</label><input type="number" id="media-image-y" min="-100" max="100" step="0.5" value="0" oninput="onMediaWindowChange()" /></div>
+                <div class="field"><label for="media-image-zoom">Image zoom (%)</label><input type="number" id="media-image-zoom" min="10" max="500" step="1" value="100" oninput="onMediaWindowChange()" /></div>
+              </div>
+            </details>
+            <p class="help span-all">In Preview, drag inside the window to move it, drag its corner to resize it, or drag on the image to draw a new one. The arrow keys move it (Shift for bigger steps); Alt or Option with the arrow keys resizes it. To move and zoom the image instead, set “Dragging in Preview moves” to the image: drag to move it, and use the mouse wheel, a trackpad pinch, or Alt or Option with the up and down arrow keys to zoom. In Lyrics, the window is cut out of the media on air behind the lyrics, and on a half layout the lyrics move into the image half.</p>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ── Presets ──────────────────────────────────────────────────── -->
+      <section class="presets presets-section" aria-labelledby="presets-label">
+        <div class="section-head">
+          <h2 class="presets-label" id="presets-label">Presets</h2>
+          <button type="button" class="btn btn-save-preset" onclick="saveCurrentPreset()" title="Presets are saved on the server with this session. Loading one changes content, not appearance."><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save Preset</button>
+        </div>
+        <p class="presets-status"><span id="preset-save-status" role="status" aria-live="polite"></span> <button type="button" class="link-btn" id="preset-undo" hidden>Undo</button></p>
+        <ul class="presets-list" id="presets-list-overlay"></ul>
+        <ul class="presets-list" id="presets-list-ticker" hidden></ul>
+        <p class="help" id="presets-empty-overlay">No presets yet. Save a reference, speaker or text here to load it again with one click.</p>
+        <p class="help" id="presets-empty-ticker" hidden>No ticker presets yet. Save the ticker here to load it again with one click.</p>
+        <div class="btn-row presets-io">
+          <button type="button" class="btn btn-quiet" onclick="exportPresets()" title="Download all presets as a JSON file, to import on another device"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Export Presets</button>
+          <button type="button" class="btn btn-quiet" onclick="importPresets()" title="Add the presets from a JSON file to the ones here"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>Import Presets</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="credit">
+    <p>Copyright © 2026 <a id="contact-whatsapp" href="https://wa.me/919731742722" target="_blank" rel="noopener noreferrer" title="Message Jabez on WhatsApp">Jabez Vettriselvan</a></p>
+    <p>“Freely you have received; freely give.” — Matthew 10:8</p>
+  </footer>
+
+  <!-- ── Settings ─────────────────────────────────────────────────────── -->
+  <aside class="settings" id="settings-panel" aria-labelledby="settings-title" hidden>
+    <div class="settings-head">
+      <h2 id="settings-title" tabindex="-1">Settings</h2>
+      <button type="button" class="icon-btn" onclick="toggleSettingsPanel(false)" aria-label="Close settings"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+
+    <details class="settings-subsection" id="settings-output">
+      <summary>Output Setup</summary>
+      <div class="settings-body form">
+        <div class="field span-all">
+          <span class="label" id="bsi-label">Output URL</span>
+          <div class="input-action">
+            <code class="bsi-url" id="bsi-url" aria-labelledby="bsi-label">—</code>
+            <button type="button" class="btn" onclick="copyOutputLink(this)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
           </div>
         </div>
+        <details class="more span-all">
+          <summary>How to add it to OBS, vMix or Wirecast</summary>
+          <ol class="steps">
+            <li>Add a Browser Source and paste the Output URL.</li>
+            <li>Set its width and height to the resolution below, for example 1920 × 1080. Graphics keep the same proportions in 1080p, 4K and 8K.</li>
+            <li>With the transparent background, turn on “Allow transparency”. With a colour, add a chroma key filter for it.</li>
+          </ol>
+        </details>
+        <fieldset class="span-all chroma-options">
+          <legend>Background (key colour)</legend>
+          <label class="choice"><input type="radio" name="chroma" value="#0000FF" checked /><span class="swatch swatch-blue"></span>Blue</label>
+          <label class="choice"><input type="radio" name="chroma" value="#00B140" /><span class="swatch swatch-green"></span>Green</label>
+          <label class="choice"><input type="radio" name="chroma" value="#FF00FF" /><span class="swatch swatch-magenta"></span>Magenta</label>
+          <label class="choice"><input type="radio" name="chroma" value="transparent" /><span class="swatch swatch-alpha"></span>Transparent</label>
+          <label class="choice"><input type="radio" name="chroma" value="custom" />Custom <input type="color" id="custom-chroma-color" value="#0047AB" aria-label="Custom key colour" /></label>
+        </fieldset>
+        <p class="notice span-all" id="chroma-transparent-note" hidden>For Browser Sources in OBS, vMix and Wirecast. In OBS, right-click the source, open Properties and turn on “Allow transparency”. No chroma key filter is needed.</p>
+        <div class="field span-all">
+          <label for="output-res">Resolution</label>
+          <select id="output-res">
+            <option value="1920x1080">1920 × 1080 (Full HD)</option>
+            <option value="1280x720">1280 × 720 (HD)</option>
+            <option value="3840x2160">3840 × 2160 (4K UHD)</option>
+            <option value="7680x4320">7680 × 4320 (8K UHD)</option>
+          </select>
+        </div>
+        <label class="check span-all"><input type="checkbox" id="show-session-watermark" /> Show the session ID on the output, to confirm that the right session is connected</label>
+      </div>
+    </details>
 
-        <!-- Output Window Watermark -->
-        <div class="setting-row">
-          <div class="setting-group span-full">
-            <label class="setting-label">Output Window</label>
-            <label class="template-toggle-label">
-              <input type="checkbox" id="show-session-watermark" onchange="onSettingsChange()" />
-              Show session ID watermark
-              <span class="inline-help-dot" title="Show session ID watermark on output window (for confirming correct session pairing)">i</span>
-            </label>
+    <p class="settings-scope" id="settings-scope">Overlay Style, Layout and Text Effects are saved separately for Bible, Speaker and Custom. You are changing <strong id="settings-scope-mode">Bible Reference</strong>.</p>
+
+    <details class="settings-subsection" id="settings-style" open>
+      <summary>Overlay Style</summary>
+      <div class="settings-body form">
+        <div class="overlay-style-grid span-all" id="overlay-style-picker" role="radiogroup" aria-label="Overlay style"></div>
+        <select id="style-select" hidden aria-hidden="true" tabindex="-1">
+          <option value="classic">Classic — Dark bar</option>
+          <option value="accent">Accent line</option>
+          <option value="minimal">Minimal — text only</option>
+          <option value="outline">Outlined text</option>
+          <option value="gradient" selected>Gradient fade</option>
+          <option value="scripture">Scripture Wrap — full passage</option>
+          <option value="scripture-panel">Scripture Panel — high-capacity</option>
+          <option value="solid">Solid — Accent fill</option>
+          <option value="split">Split lines</option>
+          <option value="frosted">Frosted glass</option>
+          <option value="inline-duo">Inline Duo — one-line modern</option>
+          <option value="inline-chip">Inline Chip — highlighted line 2</option>
+        </select>
+        <label class="field color-field span-all" for="accent-color">Accent colour <input type="color" id="accent-color" value="#C8A951" /></label>
+        <div class="field">
+          <label for="position-select">Position</label>
+          <select id="position-select">
+            <option value="lower">Lower third</option>
+            <option value="upper">Upper third</option>
+            <option value="center">Centre</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lt-bg-direction">Direction</label>
+          <select id="lt-bg-direction" aria-describedby="lt-bg-direction-help">
+            <option value="ltr">Left to right</option>
+            <option value="rtl">Right to left</option>
+          </select>
+        </div>
+        <p class="help span-all" id="lt-bg-direction-help"></p>
+      </div>
+    </details>
+
+    <details class="settings-subsection" id="settings-layout">
+      <summary>Layout</summary>
+      <div class="settings-body form">
+        <label class="field color-field span-all" for="lt-bg-color">Bar colour <input type="color" id="lt-bg-color" value="#000000" /></label>
+        <div class="field range span-all"><label for="lt-bg-opacity">Bar opacity</label><span class="range-val" id="lt-bg-opacity-val">0.88</span><input type="range" id="lt-bg-opacity" min="0" max="1" step="0.01" value="0.88" /></div>
+        <div class="field range span-all"><label for="lt-width">Bar width</label><span class="range-val" id="lt-width-val">100%</span><input type="range" id="lt-width" min="40" max="100" step="1" value="100" /></div>
+        <div class="field range span-all"><label for="lt-min-height">Bar height</label><span class="range-val" id="lt-min-height-val">Automatic</span><input type="range" id="lt-min-height" min="0" max="320" step="4" value="0" /></div>
+        <div class="field range"><label for="lt-offset-x">Move sideways</label><span class="range-val" id="lt-offset-x-val">0%</span><input type="range" id="lt-offset-x" min="-40" max="40" step="0.5" value="0" /></div>
+        <div class="field range"><label for="lt-offset-y">Move up or down</label><span class="range-val" id="lt-offset-y-val">0%</span><input type="range" id="lt-offset-y" min="-30" max="30" step="0.5" value="0" /></div>
+        <div class="field range span-all"><label for="lt-text-left-padding">Space left of the text</label><span class="range-val" id="lt-text-left-padding-val">28px</span><input type="range" id="lt-text-left-padding" min="0" max="240" step="4" value="28" /></div>
+        <fieldset class="span-all align-options">
+          <legend>Text alignment</legend>
+          <label class="choice"><input type="radio" name="textAlign" value="left" checked /><svg class="icon" aria-hidden="true"><use href="#i-align-left"/></svg>Left</label>
+          <label class="choice"><input type="radio" name="textAlign" value="center" /><svg class="icon" aria-hidden="true"><use href="#i-align-center"/></svg>Centre</label>
+          <label class="choice"><input type="radio" name="textAlign" value="right" /><svg class="icon" aria-hidden="true"><use href="#i-align-right"/></svg>Right</label>
+        </fieldset>
+        <label class="check span-all"><input type="checkbox" id="line2-auto-lines" aria-describedby="line2-auto-help" /> Line 2: automatic lines</label>
+        <p class="help span-all" id="line2-auto-help">Uses as many lines as the text needs (up to 6) and shrinks a long passage to fit. On by default for Bible verses.</p>
+        <label class="check span-all"><input type="checkbox" id="line2-multiline" /> Line 2: more than one line</label>
+        <div class="field range span-all"><label for="line2-max-lines">Most lines for line 2</label><span class="range-val" id="line2-max-lines-val">2</span><input type="range" id="line2-max-lines" min="1" max="6" step="1" value="2" /></div>
+      </div>
+    </details>
+
+    <details class="settings-subsection" id="settings-text">
+      <summary>Text Effects</summary>
+      <div class="settings-body">
+        <div class="segmented" role="tablist" aria-label="Text effects line">
+          <button type="button" id="textfx-tab-line1" class="textfx-tab active" onclick="switchTextEffectsLine('line1')" role="tab" aria-selected="true" aria-controls="textfx-card-line1">Line 1</button>
+          <button type="button" id="textfx-tab-line2" class="textfx-tab" onclick="switchTextEffectsLine('line2')" role="tab" aria-selected="false" aria-controls="textfx-card-line2" tabindex="-1">Line 2</button>
+        </div>
+        <div class="form" id="textfx-card-line1" role="tabpanel" aria-labelledby="textfx-tab-line1">
+          <div class="field span-all"><label for="line1-font-select">Font</label><select id="line1-font-select"></select></div>
+          <div class="field"><label for="line1-font-weight">Weight</label><select id="line1-font-weight"></select></div>
+          <div class="field range"><label for="line1-font-scale">Size</label><span class="range-val" id="line1-font-scale-val">1×</span><input type="range" id="line1-font-scale" min="0.6" max="1.8" step="0.05" value="1" /></div>
+          <label class="check"><input type="checkbox" id="line1-italic" /> Italic</label>
+          <div class="check-color">
+            <label class="check"><input type="checkbox" id="line1-custom-color" /> Own colour</label>
+            <input type="color" id="line1-font-color" value="#ffffff" aria-label="Line 1 text colour" />
           </div>
+          <fieldset class="span-all effect" id="line1-stroke-section">
+            <legend class="visually-hidden">Outline</legend>
+            <label class="check span-all"><input type="checkbox" id="line1-stroke-enabled" /> Outline</label>
+            <div class="form effect-body">
+              <label class="field color-field" for="line1-stroke-color">Colour <input type="color" id="line1-stroke-color" value="#000000" /></label>
+              <div class="field range"><label for="line1-stroke-width">Thickness</label><span class="range-val" id="line1-stroke-width-val">0px</span><input type="range" id="line1-stroke-width" min="0" max="4" step="0.1" value="0" /></div>
+            </div>
+          </fieldset>
+          <fieldset class="span-all effect" id="line1-shadow-section">
+            <legend class="visually-hidden">Drop shadow</legend>
+            <label class="check span-all"><input type="checkbox" id="line1-shadow-enabled" /> Drop shadow</label>
+            <div class="form effect-body">
+              <label class="field color-field" for="line1-shadow-color">Colour <input type="color" id="line1-shadow-color" value="#000000" /></label>
+              <div class="field range"><label for="line1-shadow-angle">Direction</label><span class="range-val" id="line1-shadow-angle-val">120°</span><input type="range" id="line1-shadow-angle" min="0" max="360" step="1" value="120" /></div>
+              <div class="field range"><label for="line1-shadow-depth">Distance</label><span class="range-val" id="line1-shadow-depth-val">6px</span><input type="range" id="line1-shadow-depth" min="0" max="40" step="0.5" value="6" /></div>
+              <div class="field range"><label for="line1-shadow-blur">Blur</label><span class="range-val" id="line1-shadow-blur-val">8px</span><input type="range" id="line1-shadow-blur" min="0" max="40" step="0.5" value="8" /></div>
+              <div class="field range"><label for="line1-shadow-opacity">Opacity</label><span class="range-val" id="line1-shadow-opacity-val">0.85</span><input type="range" id="line1-shadow-opacity" min="0" max="1" step="0.05" value="0.85" /></div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="form" id="textfx-card-line2" role="tabpanel" aria-labelledby="textfx-tab-line2" hidden>
+          <div class="field span-all"><label for="line2-font-select">Font</label><select id="line2-font-select"></select></div>
+          <div class="field"><label for="line2-font-weight">Weight</label><select id="line2-font-weight"></select></div>
+          <div class="field range"><label for="line2-font-scale">Size</label><span class="range-val" id="line2-font-scale-val">1×</span><input type="range" id="line2-font-scale" min="0.6" max="1.8" step="0.05" value="1" /></div>
+          <label class="check"><input type="checkbox" id="line2-italic" /> Italic</label>
+          <div class="check-color">
+            <label class="check"><input type="checkbox" id="line2-custom-color" /> Own colour</label>
+            <input type="color" id="line2-font-color" value="#ffffff" aria-label="Line 2 text colour" />
+          </div>
+          <fieldset class="span-all effect" id="line2-stroke-section">
+            <legend class="visually-hidden">Outline</legend>
+            <label class="check span-all"><input type="checkbox" id="line2-stroke-enabled" /> Outline</label>
+            <div class="form effect-body">
+              <label class="field color-field" for="line2-stroke-color">Colour <input type="color" id="line2-stroke-color" value="#000000" /></label>
+              <div class="field range"><label for="line2-stroke-width">Thickness</label><span class="range-val" id="line2-stroke-width-val">0px</span><input type="range" id="line2-stroke-width" min="0" max="4" step="0.1" value="0" /></div>
+            </div>
+          </fieldset>
+          <fieldset class="span-all effect" id="line2-shadow-section">
+            <legend class="visually-hidden">Drop shadow</legend>
+            <label class="check span-all"><input type="checkbox" id="line2-shadow-enabled" /> Drop shadow</label>
+            <div class="form effect-body">
+              <label class="field color-field" for="line2-shadow-color">Colour <input type="color" id="line2-shadow-color" value="#000000" /></label>
+              <div class="field range"><label for="line2-shadow-angle">Direction</label><span class="range-val" id="line2-shadow-angle-val">120°</span><input type="range" id="line2-shadow-angle" min="0" max="360" step="1" value="120" /></div>
+              <div class="field range"><label for="line2-shadow-depth">Distance</label><span class="range-val" id="line2-shadow-depth-val">4px</span><input type="range" id="line2-shadow-depth" min="0" max="40" step="0.5" value="4" /></div>
+              <div class="field range"><label for="line2-shadow-blur">Blur</label><span class="range-val" id="line2-shadow-blur-val">6px</span><input type="range" id="line2-shadow-blur" min="0" max="40" step="0.5" value="6" /></div>
+              <div class="field range"><label for="line2-shadow-opacity">Opacity</label><span class="range-val" id="line2-shadow-opacity-val">0.75</span><input type="range" id="line2-shadow-opacity" min="0" max="1" step="0.05" value="0.75" /></div>
+            </div>
+          </fieldset>
         </div>
       </div>
     </details>
 
-  </main>
-</div>
-
-<!-- ── In-App User Guide ─────────────────────────────────────────────── -->
-<div id="user-guide-modal" class="guide-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="guide-summary">
-  <div class="guide-backdrop" onclick="closeUserGuide()"></div>
-  <div class="guide-dialog" role="document">
-    <div class="guide-header">
-      <div class="guide-heading">
-        <span class="guide-eyebrow">Operator handbook</span>
-        <h2 id="guide-title">Run the show with confidence</h2>
-        <p id="guide-summary">A quick, task-based guide to preparing content and taking it to air.</p>
+    <details class="settings-subsection" id="settings-logo">
+      <summary>Logo</summary>
+      <div class="settings-body form">
+        <div class="span-all file-row">
+          <label class="btn file-btn"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>Choose Logo
+            <input type="file" class="visually-hidden" id="logo-file" accept="image/png,image/svg+xml,image/*" aria-describedby="logo-name logo-help" onchange="onLogoChange()" />
+          </label>
+          <span class="file-name" id="logo-name">No logo selected</span>
+          <button type="button" class="btn" id="logo-clear" onclick="clearLogo(event)" hidden>Clear</button>
+        </div>
+        <p class="help span-all" id="logo-help">Use a PNG with a transparent background. Empty space around the logo is trimmed.</p>
+        <div class="span-all form" id="logo-controls" hidden>
+          <div class="logo-preview span-all"><img id="logo-preview" alt="Your logo" /></div>
+          <label class="check span-all"><input type="checkbox" id="lower-third-logo-enabled" checked /> Show it in the lower third</label>
+          <div class="field">
+            <label for="logo-position">Side</label>
+            <select id="logo-position">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+          <div class="field range"><label for="logo-size">Height</label><span class="range-val" id="logo-size-val">110px</span><input type="range" id="logo-size" min="40" max="240" step="10" value="110" /></div>
+          <label class="check span-all"><input type="checkbox" id="output-logo-enabled" /> Show it on the whole output, as a watermark</label>
+          <div class="field">
+            <label for="output-logo-position">Watermark position</label>
+            <select id="output-logo-position">
+              <option value="top-left">Top left</option>
+              <option value="top-right" selected>Top right</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="center">Centre</option>
+            </select>
+          </div>
+          <div class="field range"><label for="output-logo-size">Watermark size</label><span class="range-val" id="output-logo-size-val">140px</span><input type="range" id="output-logo-size" min="40" max="360" step="10" value="140" /></div>
+        </div>
       </div>
-      <button type="button" class="guide-close" onclick="closeUserGuide()" aria-label="Close user guide">×</button>
-    </div>
-    <div class="guide-layout">
-      <nav class="guide-nav" aria-label="User guide topics">
-        <span class="guide-nav-label">Jump to</span>
-        <button type="button" class="guide-nav-item active" onclick="navigateUserGuide('guide-start', this)" aria-current="true"><span>01</span> Start here</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-content', this)"><span>02</span> Build content</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-air', this)"><span>03</span> Take to air</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-style', this)"><span>04</span> Style safely</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-sync', this)"><span>05</span> Presets &amp; sync</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-output', this)"><span>06</span> Output setup</button>
-        <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-help', this)"><span>07</span> Shortcuts &amp; fixes</button>
-      </nav>
+    </details>
 
-      <div class="guide-body">
-        <section class="guide-section guide-hero" id="guide-start">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Start here</span>
-            <h3>One session connects every screen</h3>
-            <p>On the home page, open your session or start a new one with a session ID of at least 6 characters. Use the same ID in Control, Output, and every operator browser, and a different one for each independent production. The server deletes a session’s settings and presets after 2 weeks without use, or after 2 months if it is locked with a PIN.</p>
-          </div>
-          <div class="guide-flow" aria-label="Live overlay workflow">
-            <div class="guide-flow-step"><span>1</span><strong>Choose</strong><small>content mode</small></div>
-            <i aria-hidden="true">→</i>
-            <div class="guide-flow-step"><span>2</span><strong>Check PVW</strong><small>proof before air</small></div>
-            <i aria-hidden="true">→</i>
-            <div class="guide-flow-step"><span>3</span><strong>Take to air</strong><small>send to PGM</small></div>
-            <i aria-hidden="true">→</i>
-            <div class="guide-flow-step"><span>4</span><strong>Output</strong><small>browser or ATEM</small></div>
-          </div>
-          <div class="guide-callout guide-callout-success">
-            <strong>Ready check</strong>
-            <span>Confirm the connection indicator is online and the session IDs match before the event starts.</span>
-          </div>
-          <p class="guide-note"><strong>What&rsquo;s New:</strong> after an update, a What&rsquo;s New window lists what changed. It opens by itself for two weeks after each update, once per browser; the <strong>What&rsquo;s New</strong> button at the top opens it any time.</p>
-        </section>
-
-        <section class="guide-section" id="guide-content">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Prepare</span>
-            <h3>Build the right content</h3>
-            <p>Select a mode, enter the content, then use the preview as your final proofing screen.</p>
-          </div>
-          <div class="guide-card-grid">
-            <article class="guide-card"><span class="guide-card-icon">¶</span><h4>Bible Reference</h4><p>Choose the book, chapter, verses, translation, and reference language. Look Up Text is for verification; enable <strong>Use verse text as line 2</strong> only when needed on air.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">Aa</span><h4>Speaker</h4><p>Use the speaker’s name as the primary line and their title or role as the optional second line.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">✦</span><h4>Custom</h4><p>Enter free-form text and choose 1 to 6 display lines. The text sizes itself to fill the lower third, so keep each line short enough to read at a glance.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">→</span><h4>Ticker</h4><p>Set the message, badge, speed, position, and colors. The ticker can run independently of the lower third.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">▣</span><h4>Media</h4><p>Load images or slides exported from PowerPoint as PNG. Optionally cut a video window out of them so the chroma key shows the camera there: pick a split-screen or inset layout, drag the window on PVW, or nudge it with the arrow keys (Alt/Option + arrows resize). PageDown / PageUp change slides. On a split layout, choose whether the image keeps the full frame, fits into the image half, or fills it with the edges cropped (keeping the image's centre, left, right, top or bottom). To resize the image yourself, set "Drag on PVW moves" to the image, then drag it and zoom with the mouse wheel. In Lyrics mode, a split layout moves the lyrics into the image half.</p></article>
-            <article class="guide-card"><span class="guide-card-icon">♪</span><h4>Lyrics</h4><p>Choose OpenLP, FreeShow or VerseVIEW, enter that computer's address and take to air. The live slide follows automatically as the lower third, at one text size from slide to slide, until you press CLEAR. If Overlay runs on the internet, use the Lyrics Bridge app (below).</p></article>
-          </div>
-          <div class="guide-output-grid">
-            <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>FreeShow</h4><ol><li>In FreeShow, open <strong>Settings → Connection</strong> and turn on <strong>API</strong> (it is off by default). Optionally set an API password.</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to FreeShow.</li><li>Enter the FreeShow computer's IP address (<strong>127.0.0.1</strong> on the same computer). Keep REST API port <strong>5506</strong> unless you changed FreeShow's API port (REST is that port + 1).</li><li>Enter the API password if you set one. It is not saved, so re-enter it after reloading.</li><li>Press <strong>Follow FreeShow</strong>. The live slide's text appears as the lower third; clearing the slide in FreeShow clears it. CLEAR stops following.</li></ol></article>
-            <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>VerseVIEW</h4><ol><li>In VerseVIEW, open <strong>Remote VerseVIEW</strong>, choose the computer's <strong>IP address</strong>, keep port <strong>50000</strong> (or pick one from 49152 to 65535) and press <strong>Enable</strong>.</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to VerseVIEW.</li><li>Enter the same IP address and port you chose in VerseVIEW. VerseVIEW listens only on that address, so use <strong>127.0.0.1</strong> only if you chose 127.0.0.1 there.</li><li>Press <strong>Follow VerseVIEW</strong>. Each song or Bible slide VerseVIEW presents appears as the lower third; closing or blanking the presentation clears it. CLEAR stops following.</li><li>To show two languages, set a second language in VerseVIEW. Overlay shows VerseVIEW's first language with its second language on the lines below; if both languages have the same text, it appears once. Two languages make the lower third taller: to keep its size, set <strong>BG Height</strong> in Settings and the text shrinks to fit.</li></ol></article>
-            <article class="guide-output-card"><span class="guide-output-label">Lyrics setup</span><h4>OpenLP</h4><ol><li>In OpenLP, enable the <strong>Remote</strong> plugin (ports 4316 and 4317).</li><li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to OpenLP.</li><li>Enter the OpenLP computer's IP address (<strong>127.0.0.1</strong> on the same computer).</li><li>Press <strong>Follow OpenLP</strong>. Blanking OpenLP, or showing an image or presentation, clears the lower third. CLEAR stops following.</li></ol></article>
-          </div>
-          <p class="guide-note"><strong>Network:</strong> the Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as the lyrics app. If Overlay is on the internet, use the <strong>Lyrics Bridge app</strong> instead: set Lyrics app to Lyrics Bridge app, press <strong>Create bridge key</strong>, run the bridge (<a href="./#bridge" target="_blank" rel="noopener">download</a>) on the lyrics computer, paste the key into its window and press <strong>Save and connect</strong>, then press <strong>Follow Lyrics Bridge</strong>.</p>
-          <p class="guide-note"><strong>Bridge on another computer:</strong> the bridge can run on a different computer from the lyrics app, even on another subnet. In its window, enter the lyrics computer's IP address (a fixed IP works best; <code>.local</code> names usually fail across subnets). That computer must accept connections on TCP <code>4316</code> and <code>4317</code> (OpenLP), <code>5506</code> (FreeShow) or <code>50000</code> (VerseVIEW, or the port chosen in Remote VerseVIEW): allow the app through its firewall, and between subnets or VLANs make sure the router passes those ports (guest or client-isolated Wi-Fi usually blocks them). To test, open <code>http://&lt;ip&gt;:4316</code> in a browser on the bridge computer for OpenLP; the bridge window shows the lyrics app as connected when it works. This local link is not encrypted, so keep both computers on a trusted network. Running the bridge on the lyrics computer itself avoids all of this.</p>
-        </section>
-
-        <section class="guide-section" id="guide-air">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Live operation</span>
-            <h3>Preview first. Then take it to air.</h3>
-          </div>
-          <div class="guide-two-column">
-            <div class="guide-definition"><span class="guide-monitor-badge preview">PVW</span><div><strong>Preview</strong><p>Your next overlay. Proof spelling, line breaks, style, and position here.</p></div></div>
-            <div class="guide-definition"><span class="guide-monitor-badge program">PGM</span><div><strong>Program</strong><p>What the audience is currently seeing through the connected output.</p></div></div>
-          </div>
-          <ol class="guide-checklist">
-            <li><span>1</span><div><strong>Proof PVW</strong><p>Check names, references, wrapping, and safe placement.</p></div></li>
-            <li><span>2</span><div><strong>Choose the transition</strong><p>Cut is immediate; Fade, Swipe and Slide Up animate the change.</p></div></li>
-            <li><span>3</span><div><strong>Take it to air</strong><p>Press the Take button or <kbd>Enter</kbd>. Its label follows the transition: CUT, FADE, SWIPE or SLIDE TO AIR. The prepared overlay moves to PGM and the output.</p></div></li>
-            <li><span>4</span><div><strong>Press CLEAR when finished</strong><p>This removes the active lower third or ticker from the output.</p></div></li>
-          </ol>
-        </section>
-
-        <section class="guide-section" id="guide-style">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Appearance</span>
-            <h3>Style once, verify everywhere</h3>
-            <p>Open Settings to choose an Overlay Style, adjust position and colors, then fine-tune each text line.</p>
-          </div>
-          <div class="guide-two-column">
-            <div class="guide-feature"><strong>Overlay Styles</strong><p>The visual gallery changes the lower-third layout and background treatment. Select a card and confirm it in both PVW and PGM.</p></div>
-            <div class="guide-feature"><strong>Text Effects</strong><p>Line 1 and Line 2 have independent font, weight, size, color, stroke, and shadow controls. Bible verses use Line 2 Auto lines: as many lines as the passage needs (up to 6), shrinking a long passage to fit.</p></div>
-            <div class="guide-feature"><strong>Layout</strong><p>Width, BG Height, offsets, text padding and alignment place the lower third. BG Height is automatic by default; a fixed height keeps the bar one size and shrinks long text to fit.</p></div>
-            <div class="guide-feature"><strong>Logo</strong><p>Settings → Logo adds a logo to the left or right of the lower third, a watermark in a corner or the centre of the output, or both. Use a PNG with a transparent background: empty space around the logo is trimmed, so Size sets the height of the logo you see. A white logo nearly disappears on the light Frosted glass style.</p></div>
-          </div>
-          <div class="guide-callout"><strong>Theme vs. output</strong><span>The sun/moon button changes the Control interface only. It does not alter the broadcast design.</span></div>
-        </section>
-
-        <section class="guide-section" id="guide-sync">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Saved for the team</span>
-            <h3>Settings and presets follow the session</h3>
-          </div>
-          <div class="guide-callout guide-callout-success"><strong>Automatic server save</strong><span>Settings are saved automatically on the server and synchronized across controls connected to the same session.</span></div>
-          <div class="guide-two-column">
-            <div class="guide-feature"><strong>Save Preset</strong><p>Saves reusable content for the current mode to this session. Wait for the saved confirmation before closing the page.</p></div>
-            <div class="guide-feature"><strong>Move to another session</strong><p>Download Session Setup from the source session, open a different destination session ID, then choose Import Setup Here.</p></div>
-            <div class="guide-feature"><strong>Lock with a PIN</strong><p>So nobody else who opens your session ID can take over, set a PIN (4 to 8 digits) when the new session offers one, or in <strong>Settings → Session &amp; Sync → Session PIN</strong>. Other control pages, even ones already open, must enter it; outputs never need it. Each browser remembers the PIN until it is changed. A locked session is kept for 2 months without use; an unlocked one for 2 weeks.</p></div>
-          </div>
-          <p class="guide-note"><strong>Good to know:</strong> Importing into the same session is unnecessary. Connected controls receive server updates automatically.</p>
-        </section>
-
-        <section class="guide-section" id="guide-output">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Delivery</span>
-            <h3>Choose the output your production needs</h3>
-          </div>
-          <div class="guide-output-grid">
-            <article class="guide-output-card"><span class="guide-output-label">Browser source</span><h4>OBS, vMix, Wirecast</h4><ol><li>Open <strong>Settings → Output Setup</strong>.</li><li>Copy the Output URL into a browser source.</li><li>Match its resolution to the selected output size.</li><li>Use Transparent for alpha, or select a chroma color to key downstream.</li></ol></article>
-            <article class="guide-output-card"><span class="guide-output-label">NDI®</span><h4>Network video source</h4><ol><li>Install the Lyrics Bridge app (Windows or Mac) on the same network as your video software. It needs Google Chrome or Microsoft Edge.</li><li>In the bridge window, under NDI® output, paste the Output URL from Settings → Output Setup and name the source.</li><li>Tick Send NDI® output and press Save NDI® settings.</li><li>Add the source in your video software, with no chroma key.</li></ol><p><strong>Using OBS Studio?</strong> Try a Browser source with the Transparent background first: it needs no extra software. To receive NDI® in OBS, install the free <a href="https://distroav.org/download" target="_blank" rel="noopener">DistroAV plugin</a> and the NDI® Runtime it asks for, on the computer that runs OBS.</p><p>On a Mac, press <strong>Allow</strong> when macOS asks about your local network; until then the source stays hidden. You can change it in System Settings → Privacy &amp; Security → Local Network.</p><p>NDI® is a registered trademark of Vizrt NDI AB. <a href="https://ndi.video" target="_blank" rel="noopener">ndi.video</a></p></article>
-            <article class="guide-output-card"><span class="guide-output-label">ATEM</span><h4>Media pool still</h4><ol><li>Install the Lyrics Bridge app on a computer on the same network as the ATEM, and connect it with a bridge key.</li><li>In the bridge window, enter the ATEM's IP address and a still slot, then press Save ATEM settings.</li><li>Set a media player to that still and key it with a downstream or upstream keyer, with Pre Multiplied Key on.</li></ol><p class="guide-note">The bridge uploads the lower third to that still every time it changes, sized to the ATEM's video mode: 720p, 1080, Ultra HD or 8K.</p><p class="guide-warning">Ticker and media are not sent to the ATEM.</p></article>
-          </div>
-        </section>
-
-        <section class="guide-section" id="guide-help">
-          <div class="guide-section-heading">
-            <span class="guide-step-tag">Keep moving</span>
-            <h3>Shortcuts and quick fixes</h3>
-          </div>
-          <div class="guide-shortcuts" aria-label="Keyboard shortcuts">
-            <span><kbd>Enter</kbd> Take to air</span><span><kbd>Esc</kbd> Clear</span><span><kbd>B</kbd> Bible</span><span><kbd>S</kbd> Speaker</span><span><kbd>C</kbd> Custom</span><span><kbd>T</kbd> Ticker</span><span><kbd>M</kbd> Media</span><span><kbd>L</kbd> Lyrics</span><span><kbd>O</kbd> Output</span><span><kbd>,</kbd> Settings</span><span><kbd>H</kbd> Guide</span>
-          </div>
-          <div class="guide-troubleshooting">
-            <details><summary>Controls are not syncing</summary><p>Confirm every device uses the same session ID and shows an active WebSocket connection. Reload the page after restoring the network.</p></details>
-            <details><summary>Output does not match the preview</summary><p>Check PGM, not only PVW. Confirm the active mode and Overlay Style, then take the corrected preview to air.</p></details>
-            <details><summary>ATEM still does not update</summary><p>Check the bridge window: ATEM upload must show connected, and the ATEM must be in 720p, 1080, Ultra HD or 8K. Edges look wrong if Pre Multiplied Key is off in the keyer.</p></details>
-            <details><summary>Lyrics are not following</summary><p>Read the status line under the Lyrics fields. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow's API, OpenLP's Remote plugin or Remote VerseVIEW is on. For VerseVIEW, use the exact IP address chosen in Remote VerseVIEW. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; use the Lyrics Bridge app or run Overlay on the church network instead. “Lyrics Bridge app is offline” means the bridge is not running, cannot reach the internet, or was set up with an old key.</p></details>
-            <details><summary>The session asks for a PIN</summary><p>Someone locked this session with a PIN. Enter it to control the session; the output keeps working either way. If the PIN was just changed, every browser must enter the new one. Forgot it? Choose <strong>Use another session</strong>, or ask whoever runs your Overlay server to remove the PIN. After 5 wrong PINs, wait the time shown before trying again.</p></details>
-            <details><summary>A saved setting is missing</summary><p>Confirm the session ID, connection status, and automatic-save confirmation. Presets and settings belong to the session in which they were saved.</p></details>
-          </div>
-        </section>
+    <details class="settings-subsection" id="settings-session">
+      <summary>Session &amp; Sync</summary>
+      <div class="settings-body">
+        <p>You do not need to click Save. Settings and presets for session <strong id="settings-session-id">#…</strong> are saved on the server automatically and shared with every connected control.</p>
+        <h3>Session PIN</h3>
+        <p id="session-pin-status" aria-live="polite">Not locked: anyone who opens this session ID can control it.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="session-pin-set" onclick="openSessionPinSetup()">Lock with PIN</button>
+          <button type="button" class="btn" id="session-pin-remove" onclick="removeSessionPin()" hidden>Remove PIN</button>
+        </div>
+        <h3>Copy this setup to another session</h3>
+        <ol class="steps">
+          <li>Download this session&rsquo;s setup.</li>
+          <li>Open the other session ID.</li>
+          <li>Import the downloaded setup there.</li>
+        </ol>
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="exportSessionProfile()"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Download Session Setup</button>
+          <button type="button" class="btn" onclick="importSessionProfile()"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>Import Setup Here</button>
+        </div>
+        <p class="settings-status" id="session-profile-status" role="status" aria-live="polite"></p>
       </div>
+    </details>
+  </aside>
+</main>
+
+<!-- ── Dialogs ────────────────────────────────────────────────────────── -->
+<dialog id="session-modal" class="dialog" aria-labelledby="session-modal-title" aria-describedby="session-modal-help">
+  <h2 id="session-modal-title">Choose a session ID</h2>
+  <p id="session-modal-help">Type the ID you want to use, or one you already use: at least 6 letters, numbers, - or _. Settings and presets are deleted after 2 weeks without use, or 2 months if the session is locked with a PIN.</p>
+  <div class="field">
+    <label for="session-modal-input">Session ID</label>
+    <input id="session-modal-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="session-modal-error" />
+    <p id="session-modal-error" class="field-error" role="alert"></p>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn btn-primary" id="session-modal-ok">Continue</button>
+  </div>
+</dialog>
+
+<dialog id="preset-modal" class="dialog" aria-labelledby="preset-modal-title" aria-describedby="preset-modal-help">
+  <h2 id="preset-modal-title">Save Preset</h2>
+  <p id="preset-modal-help"></p>
+  <div class="field">
+    <label for="preset-modal-input">Preset name</label>
+    <input id="preset-modal-input" type="text" autocomplete="off" maxlength="80" aria-describedby="preset-modal-error" />
+    <p id="preset-modal-error" class="field-error" role="alert"></p>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="preset-modal-cancel">Cancel</button>
+    <button type="button" class="btn btn-primary" id="preset-modal-save">Save Preset</button>
+  </div>
+</dialog>
+
+<dialog id="pin-modal" class="dialog" aria-labelledby="pin-modal-title" aria-describedby="pin-modal-help">
+  <h2 id="pin-modal-title">This session is locked</h2>
+  <p id="pin-modal-help"></p>
+  <div class="field">
+    <label for="pin-modal-input">PIN (4 to 8 digits)</label>
+    <input id="pin-modal-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pin-modal-error" />
+  </div>
+  <div class="field" id="pin-modal-confirm-wrap">
+    <label for="pin-modal-confirm">Enter the PIN again</label>
+    <input id="pin-modal-confirm" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pin-modal-error" />
+  </div>
+  <p id="pin-modal-error" class="field-error" role="alert"></p>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="pin-modal-secondary">Use Another Session</button>
+    <button type="button" class="btn btn-primary" id="pin-modal-primary">Unlock</button>
+  </div>
+</dialog>
+
+<!-- ── User guide ─────────────────────────────────────────────────────── -->
+<dialog id="user-guide-modal" class="dialog guide-modal" aria-labelledby="guide-title">
+  <div class="guide-header">
+    <h2 id="guide-title">User Guide</h2>
+    <button type="button" class="icon-btn guide-close" onclick="closeGuideModal()" aria-label="Close the user guide"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="guide-layout">
+    <nav class="guide-nav" aria-label="User guide topics">
+      <button type="button" class="guide-nav-item active" onclick="navigateUserGuide('guide-start', this)" aria-current="true">Start here</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-content', this)">Build content</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-lyrics', this)">Lyrics setup</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-air', this)">Take to air</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-style', this)">Style</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-sync', this)">Presets &amp; sync</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-output', this)">Output setup</button>
+      <button type="button" class="guide-nav-item" onclick="navigateUserGuide('guide-help', this)">Shortcuts &amp; fixes</button>
+    </nav>
+
+    <div class="guide-body" tabindex="0" role="region" aria-label="User guide">
+      <section class="guide-section" id="guide-start">
+        <h3>One session connects every screen</h3>
+        <p>On the home page, open your session or start a new one with a session ID of at least 6 characters. Use the same ID in Control, Output, and every operator browser, and a different one for each independent production. The server deletes a session&rsquo;s settings and presets after 2 weeks without use, or after 2 months if it is locked with a PIN.</p>
+        <ol class="steps">
+          <li>Pick a tab, such as Bible Reference, and enter the content.</li>
+          <li>Check <strong>Preview</strong>. It shows the graphic as the output will draw it.</li>
+          <li>Press the big Take button. The graphic moves to <strong>Program</strong>, which shows what your audience sees.</li>
+          <li>Show the output in OBS, vMix or Wirecast, over NDI®, or through an ATEM (see Output setup).</li>
+        </ol>
+        <p class="notice"><strong>Before the event starts:</strong> check that the top bar does not say Offline, and that every device uses the same session ID.</p>
+        <p><strong>What&rsquo;s New:</strong> after an update, a What&rsquo;s New window lists what changed. It opens by itself for two weeks after each update, once per browser; the <strong>What&rsquo;s New</strong> button at the top opens it any time. On a small screen it is in the menu with three dots.</p>
+      </section>
+
+      <section class="guide-section" id="guide-content">
+        <h3>Build the right content</h3>
+        <dl class="guide-list">
+          <dt>Bible Reference</dt>
+          <dd>Choose the book, chapter, verses, translation and reference language. Look Up Text shows the passage so that you can check it; turn on <strong>Use verse text as line 2</strong> only when you need the words on air.</dd>
+          <dt>Speaker</dt>
+          <dd>The speaker&rsquo;s name is the first line. Their title or role is the optional second line.</dd>
+          <dt>Custom</dt>
+          <dd>Enter any text and choose 1 to 6 display lines. The text sizes itself to fill the lower third, so keep each line short enough to read at a glance.</dd>
+          <dt>Ticker</dt>
+          <dd>Set the message, badge, speed, position and colours. The ticker can run at the same time as a lower third.</dd>
+          <dt>Media</dt>
+          <dd>Load images, or slides exported from PowerPoint as PNG. Page Down and Page Up change slides. You can cut a video window out of the image so that the camera shows there through your key: pick a layout, drag the window in Preview, or move it with the arrow keys (Alt or Option with the arrow keys resizes it). On a half layout, the image can keep the full frame, fit into its half, or fill it with the edges cropped (keeping its centre, left, right, top or bottom). To move or zoom the image itself, set “Dragging in Preview moves” to the image, then drag it and zoom with the mouse wheel.</dd>
+          <dt>Lyrics</dt>
+          <dd>Follows the live slide of OpenLP, FreeShow or VerseVIEW as the lower third, at one text size from slide to slide, until you press Stop. On a half layout, the lyrics move into the image half.</dd>
+        </dl>
+      </section>
+
+      <section class="guide-section" id="guide-lyrics">
+        <h3>Connect your lyrics app</h3>
+        <h4>FreeShow</h4>
+        <ol class="steps">
+          <li>In FreeShow, open <strong>Settings → Connection</strong> and turn on <strong>API</strong> (it is off by default). You can also set an API password.</li>
+          <li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to FreeShow.</li>
+          <li>Enter the FreeShow computer&rsquo;s IP address (<strong>127.0.0.1</strong> on the same computer). Keep REST API port <strong>5506</strong> unless you changed FreeShow&rsquo;s API port (REST is that port + 1).</li>
+          <li>Enter the API password if you set one. It is not saved, so enter it again after reloading.</li>
+          <li>Press <strong>Follow FreeShow</strong>. The live slide&rsquo;s text appears as the lower third; clearing the slide in FreeShow clears it. Press <strong>Stop</strong> to stop following.</li>
+        </ol>
+        <h4>VerseVIEW</h4>
+        <ol class="steps">
+          <li>In VerseVIEW, open <strong>Remote VerseVIEW</strong>, choose the computer&rsquo;s <strong>IP address</strong>, keep port <strong>50000</strong> (or pick one from 49152 to 65535) and press <strong>Enable</strong>.</li>
+          <li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to VerseVIEW.</li>
+          <li>Enter the same IP address and port you chose in VerseVIEW. VerseVIEW listens only on that address, so use <strong>127.0.0.1</strong> only if you chose 127.0.0.1 there.</li>
+          <li>Press <strong>Follow VerseVIEW</strong>. Each song or Bible slide VerseVIEW presents appears as the lower third; closing or blanking the presentation clears it. Press <strong>Stop</strong> to stop following.</li>
+          <li>To show two languages, set a second language in VerseVIEW. Overlay shows VerseVIEW&rsquo;s first language with its second language on the lines below; if both languages have the same text, it appears once. Two languages make the lower third taller: to keep its size, set <strong>Bar height</strong> in Settings → Layout and the text shrinks to fit.</li>
+        </ol>
+        <h4>OpenLP</h4>
+        <ol class="steps">
+          <li>In OpenLP, turn on the <strong>Remote</strong> plugin (ports 4316 and 4317).</li>
+          <li>In Overlay, press <kbd>L</kbd> and set <strong>Lyrics app</strong> to OpenLP.</li>
+          <li>Enter the OpenLP computer&rsquo;s IP address (<strong>127.0.0.1</strong> on the same computer).</li>
+          <li>Press <strong>Follow OpenLP</strong>. Blanking OpenLP, or showing an image or presentation, clears the lower third. Press <strong>Stop</strong> to stop following.</li>
+        </ol>
+        <h4>Network</h4>
+        <p>The Overlay server, not your browser, connects to the lyrics app, so run Overlay on the same network as the lyrics app. If Overlay is on the internet, use the <strong>Lyrics Bridge app</strong> instead: set Lyrics app to Lyrics Bridge app, press <strong>Create Bridge Key</strong>, run the bridge (<a href="./#bridge" target="_blank" rel="noopener">download</a>) on the lyrics computer, paste the key into its window and press <strong>Save and connect</strong>, then press <strong>Follow Lyrics Bridge</strong>.</p>
+        <p>The bridge can run on a different computer from the lyrics app, even on another subnet. In its window, enter the lyrics computer&rsquo;s IP address (a fixed IP works best; <code>.local</code> names usually fail across subnets). That computer must accept connections on TCP <code>4316</code> and <code>4317</code> (OpenLP), <code>5506</code> (FreeShow) or <code>50000</code> (VerseVIEW, or the port chosen in Remote VerseVIEW): allow the app through its firewall, and between subnets or VLANs make sure the router passes those ports (guest or client-isolated Wi-Fi usually blocks them). To test, open <code>http://&lt;ip&gt;:4316</code> in a browser on the bridge computer for OpenLP; the bridge window shows the lyrics app as connected when it works. This local link is not encrypted, so keep both computers on a trusted network. Running the bridge on the lyrics computer itself avoids all of this.</p>
+      </section>
+
+      <section class="guide-section" id="guide-air">
+        <h3>Preview first, then take it to air</h3>
+        <ol class="steps">
+          <li>Check names, references, line breaks and position in <strong>Preview</strong>. The thin lines mark the 90% and 80% safe areas.</li>
+          <li>Choose the transition. Cut is immediate; Fade, Swipe and Slide animate the change.</li>
+          <li>Press the Take button or <kbd>Enter</kbd>. Its label follows the transition: Cut, Fade, Swipe or Slide to Air. On Ticker and Media it is Take to Air, and on Lyrics it is Follow with the name of the lyrics app.</li>
+          <li>Press <strong>Clear</strong> or <kbd>Esc</kbd> when you are finished. On the Ticker and Media tabs it clears the ticker or the media; on the other tabs it clears the lower third. While lyrics are followed, the button on the Lyrics tab is <strong>Stop</strong>.</li>
+        </ol>
+        <p><strong>Program</strong> shows what your audience sees, with a red frame while something is on air. A red dot marks each tab that has something on air.</p>
+      </section>
+
+      <section class="guide-section" id="guide-style">
+        <h3>Style once, check everywhere</h3>
+        <p>Open Settings. Preview shows every change as you make it, and the output gets it when you let go. Overlay Style, Layout and Text Effects are saved separately for Bible, Speaker and Custom.</p>
+        <dl class="guide-list">
+          <dt>Overlay Style</dt>
+          <dd>The gallery changes the shape and background of the lower third. Then set the accent colour and the position.</dd>
+          <dt>Layout</dt>
+          <dd>Bar width, bar height, offsets, spacing and alignment place the lower third. Bar height is automatic by default; a fixed height keeps the bar one size and shrinks long text to fit. Bible verses use “Line 2: automatic lines”: as many lines as the passage needs (up to 6), shrinking a long passage to fit.</dd>
+          <dt>Text Effects</dt>
+          <dd>Line 1 and Line 2 have their own font, weight, size, colour, outline and shadow.</dd>
+          <dt>Logo</dt>
+          <dd>Adds a logo to the left or right of the lower third, a watermark in a corner or the centre of the output, or both. Use a PNG with a transparent background: empty space around the logo is trimmed, so the height is that of the logo you see. A white logo nearly disappears on the light Frosted glass style.</dd>
+        </dl>
+        <p>The sun or moon button changes the control page only. It does not change what goes to air.</p>
+      </section>
+
+      <section class="guide-section" id="guide-sync">
+        <h3>Settings and presets follow the session</h3>
+        <p>Settings are saved automatically on the server and synchronized across controls connected to the same session.</p>
+        <dl class="guide-list">
+          <dt>Save Preset</dt>
+          <dd>Saves the content of the open tab to this session. Wait for the saved message before you close the page. If you delete one by mistake, press Undo.</dd>
+          <dt>Move to another session</dt>
+          <dd>In Settings → Session &amp; Sync, press Download Session Setup, open the other session ID, then press Import Setup Here. You do not need to import into the same session.</dd>
+          <dt>Lock with a PIN</dt>
+          <dd>So that nobody else who opens your session ID can take over, set a PIN (4 to 8 digits) when the new session offers one, or in <strong>Settings → Session &amp; Sync → Session PIN</strong>. Other control pages, even ones already open, must enter it; outputs never need it. Each browser remembers the PIN until it is changed. A locked session is kept for 2 months without use; an unlocked one for 2 weeks.</dd>
+        </dl>
+      </section>
+
+      <section class="guide-section" id="guide-output">
+        <h3>Choose the output your production needs</h3>
+        <h4>Browser source in OBS, vMix or Wirecast</h4>
+        <ol class="steps">
+          <li>Open <strong>Settings → Output Setup</strong>.</li>
+          <li>Copy the Output URL into a browser source.</li>
+          <li>Set its size to the resolution you chose there.</li>
+          <li>Use the transparent background, or choose a key colour and remove it in your software.</li>
+        </ol>
+        <h4>NDI®</h4>
+        <ol class="steps">
+          <li>Install the Lyrics Bridge app (Windows or Mac) on the same network as your video software. It needs Google Chrome or Microsoft Edge.</li>
+          <li>In the bridge window, under NDI® output, paste the Output URL from Settings → Output Setup and name the source.</li>
+          <li>Tick Send NDI® output and press Save NDI® settings.</li>
+          <li>Add the source in your video software, with no chroma key.</li>
+        </ol>
+        <p><strong>Using OBS Studio?</strong> Try a Browser source with the Transparent background first: it needs no extra software. To receive NDI® in OBS, install the free <a href="https://distroav.org/download" target="_blank" rel="noopener">DistroAV plugin</a> and the NDI® Runtime it asks for, on the computer that runs OBS.</p>
+        <p>On a Mac, press <strong>Allow</strong> when macOS asks about your local network; until then the source stays hidden. You can change it in System Settings → Privacy &amp; Security → Local Network.</p>
+        <p>NDI® is a registered trademark of Vizrt NDI AB. <a href="https://ndi.video" target="_blank" rel="noopener">ndi.video</a></p>
+        <h4>ATEM media pool still</h4>
+        <ol class="steps">
+          <li>Install the Lyrics Bridge app on a computer on the same network as the ATEM, and connect it with a bridge key.</li>
+          <li>In the bridge window, enter the ATEM&rsquo;s IP address and a still slot, then press Save ATEM settings.</li>
+          <li>Set a media player to that still and key it with a downstream or upstream keyer, with Pre Multiplied Key on.</li>
+        </ol>
+        <p>The bridge uploads the lower third to that still every time it changes, sized to the ATEM&rsquo;s video mode: 720p, 1080, Ultra HD or 8K.</p>
+        <p class="notice">Ticker and media are not sent to the ATEM.</p>
+      </section>
+
+      <section class="guide-section" id="guide-help">
+        <h3>Shortcuts and quick fixes</h3>
+        <ul class="guide-shortcuts" aria-label="Keyboard shortcuts">
+          <li><kbd>Enter</kbd> Take to air</li><li><kbd>Esc</kbd> Clear</li><li><kbd>B</kbd> Bible</li><li><kbd>S</kbd> Speaker</li><li><kbd>C</kbd> Custom</li><li><kbd>T</kbd> Ticker</li><li><kbd>M</kbd> Media</li><li><kbd>L</kbd> Lyrics</li><li><kbd>O</kbd> Output window</li><li><kbd>,</kbd> Settings</li><li><kbd>H</kbd> User Guide</li><li><kbd>PgUp</kbd> <kbd>PgDn</kbd> Change slide</li>
+        </ul>
+        <p>Letters work when you are not typing in a field. Esc clears from anywhere on the page. Enter takes to air from the verse, speaker and badge boxes too; in the larger text boxes it starts a new line, and it presses a button that you reached with the Tab key.</p>
+        <div class="guide-fixes">
+          <details class="more"><summary>Controls are not syncing</summary><p>Check that every device uses the same session ID and that the top bar does not say Offline. Reload the page after the network is back.</p></details>
+          <details class="more"><summary>Output does not match Preview</summary><p>Look at Program: it shows what is on air. Preview shows what comes next. Take the corrected Preview to air.</p></details>
+          <details class="more"><summary>ATEM still does not update</summary><p>Check the bridge window: ATEM upload must show connected, and the ATEM must be in 720p, 1080, Ultra HD or 8K. Edges look wrong if Pre Multiplied Key is off in the keyer.</p></details>
+          <details class="more"><summary>Lyrics are not following</summary><p>Read the status line in the Lyrics tab. “Retrying” means the Overlay server cannot reach that address: check the IP, port, and that FreeShow&rsquo;s API, OpenLP&rsquo;s Remote plugin or Remote VerseVIEW is on. For VerseVIEW, use the exact IP address chosen in Remote VerseVIEW. “Rejected the API password” means the FreeShow password is wrong. “Disabled on this server” means lyrics following is turned off where Overlay is hosted; use the Lyrics Bridge app or run Overlay on the church network instead. “Lyrics Bridge app is offline” means the bridge is not running, cannot reach the internet, or was set up with an old key.</p></details>
+          <details class="more"><summary>The session asks for a PIN</summary><p>Someone locked this session with a PIN. Enter it to control the session; the output keeps working either way. If the PIN was just changed, every browser must enter the new one. Forgot it? Choose <strong>Use Another Session</strong>, or ask whoever runs your Overlay server to remove the PIN. After 5 wrong PINs, wait the time shown before trying again.</p></details>
+          <details class="more"><summary>A saved setting is missing</summary><p>Check the session ID and the connection. Presets and settings belong to the session in which they were saved.</p></details>
+        </div>
+      </section>
     </div>
   </div>
-</div>
-<div id="whats-new-modal" class="guide-modal whats-new-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
-  <div class="guide-backdrop" onclick="closeGuideModal()"></div>
-  <div class="guide-dialog whats-new-dialog" role="document">
-    <div class="guide-header">
-      <div class="guide-heading">
-        <span class="guide-eyebrow">Updates</span>
-        <h2 id="whats-new-title">What&rsquo;s new in Overlay</h2>
-        <p>New features and changes since you last looked.</p>
-      </div>
-      <button type="button" class="guide-close" onclick="closeGuideModal()" aria-label="Close What's New">×</button>
-    </div>
-    <div class="whats-new-body" id="whats-new-list"></div>
-    <div class="whats-new-footer">
-      <button type="button" class="whats-new-btn" onclick="openUserGuide()">Open the user guide</button>
-      <button type="button" class="whats-new-btn primary whats-new-done" onclick="closeGuideModal()">Got it</button>
-    </div>
+</dialog>
+
+<!-- ── What's New ─────────────────────────────────────────────────────── -->
+<dialog id="whats-new-modal" class="dialog guide-modal whats-new-modal" aria-labelledby="whats-new-title">
+  <div class="guide-header">
+    <h2 id="whats-new-title">What&rsquo;s new in Overlay</h2>
+    <button type="button" class="icon-btn guide-close" onclick="closeGuideModal()" aria-label="Close What's New"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-</div>
+  <div class="whats-new-body" id="whats-new-list" tabindex="0" role="region" aria-label="List of changes"></div>
+  <div class="dialog-actions">
+    <button type="button" class="btn" onclick="openUserGuide()">Open the User Guide</button>
+    <button type="button" class="btn btn-primary whats-new-done" onclick="closeGuideModal()" autofocus>Got it</button>
+  </div>
+</dialog>
+
+<p id="announcer" class="visually-hidden" role="status" aria-live="polite"></p>
+<input type="file" id="json-file" accept=".json,application/json" aria-label="Import file" hidden />
+
 <script src="js/data.js?v=__CONTROL_ASSET_VERSION__"></script>
 <script src="js/whats-new.js?v=__CONTROL_ASSET_VERSION__"></script>
 <script src="js/session-pin.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/monitor-stage.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-bible.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-verse-text.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-settings.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-styles.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-content.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-presets.js?v=__CONTROL_ASSET_VERSION__"></script>
+<script src="js/control-live.js?v=__CONTROL_ASSET_VERSION__"></script>
 <script src="js/control.js?v=__CONTROL_ASSET_VERSION__"></script>
 </body>
 </html>

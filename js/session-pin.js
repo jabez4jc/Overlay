@@ -32,6 +32,10 @@ function onSessionSocketOpen() {
   pinTokenTried = false;
 }
 
+function onSessionSocketClosed() {
+  if (pinModalMode) setPinModalBusy(false, 'The connection was lost. Trying again.');
+}
+
 // Handles the server's { action: 'session-lock', locked, authed, token?, tokenRejected?, error?, pinSet? }.
 function applySessionLock(msg) {
   sessionLock = { locked: !!msg.locked, authed: !!msg.authed };
@@ -77,13 +81,13 @@ const PIN_MODAL_TEXT = {
     title: 'This session is locked',
     help: (id) => `Enter the PIN for session #${id} to control it. Its outputs keep showing graphics. This browser remembers the PIN until it changes.`,
     primary: 'Unlock',
-    secondary: 'Use another session',
+    secondary: 'Use Another Session',
   },
   setup: {
     title: 'Lock this new session?',
     help: (id) => `Set a PIN so nobody else who opens session #${id} can control it by accident. Outputs do not need the PIN. A locked session is kept for 2 months without use instead of 2 weeks. You can change or remove the PIN in Settings → Session & Sync.`,
-    primary: 'Lock session',
-    secondary: 'Not now',
+    primary: 'Lock Session',
+    secondary: 'Not Now',
   },
   change: {
     title: 'Lock this session with a PIN',
@@ -97,7 +101,7 @@ function showPinModal(mode, error = '') {
   const modal = document.getElementById('pin-modal');
   if (!modal) return;
   const text = PIN_MODAL_TEXT[mode];
-  const reopening = pinModalMode === mode && modal.classList.contains('open');
+  const reopening = pinModalMode === mode && modal.open;
   pinModalMode = mode;
   // A locked session must be unlocked first; anything else open waits.
   if (mode === 'unlock' && getOpenGuideModal()) closeGuideModal({ markSeen: false });
@@ -113,16 +117,13 @@ function showPinModal(mode, error = '') {
     document.getElementById('pin-modal-confirm').value = '';
   }
   setPinModalBusy(false, error);
-  modal.classList.add('open');
-  modal.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => { input.focus(); input.select(); });
+  openDialog(modal, { required: mode === 'unlock' });
+  input.focus();
+  input.select();
 }
 
 function closePinModal() {
-  const modal = document.getElementById('pin-modal');
-  if (!modal) return;
-  modal.classList.remove('open');
-  modal.setAttribute('aria-hidden', 'true');
+  closeDialog(document.getElementById('pin-modal'));
   pinModalMode = '';
 }
 
@@ -194,14 +195,14 @@ function showPendingPinOffer() {
 function initSessionPinModal() {
   document.getElementById('pin-modal-primary')?.addEventListener('click', submitPinModal);
   document.getElementById('pin-modal-secondary')?.addEventListener('click', cancelPinModal);
+  document.getElementById('pin-modal')?.addEventListener('close', ({ currentTarget }) => {
+    if (!currentTarget.open) pinModalMode = ''; // closed with Escape
+  });
   for (const id of ['pin-modal-input', 'pin-modal-confirm']) {
     document.getElementById(id)?.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
         submitPinModal();
-      } else if (event.key === 'Escape' && pinModalMode !== 'unlock') {
-        event.preventDefault();
-        closePinModal();
       }
     });
   }

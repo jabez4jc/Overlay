@@ -6,6 +6,21 @@
 // Kinds: new, improved, fixed, removed.
 const WHATS_NEW = [
   {
+    date: '2026-12-24',
+    title: 'A new control page',
+    items: [
+      ['improved', 'The control page has a new design, in both the dark and the light theme. Preview, Program and the Take to Air and Clear buttons stay in view while you fill in the fields below them. On a phone, the two buttons stay at the bottom of the screen.'],
+      ['improved', 'On a wide screen, Settings opens beside Preview and Program, so you see every change while you make it.'],
+      ['fixed', 'Reloading or reopening the control page no longer takes your graphic off air. Every control page of the session shows the lower third, ticker or slide that is on air.'],
+      ['fixed', 'Preview and Program now match the output: the same fonts, colours, sizes and line breaks. The style pictures in Settings use your own colours and fonts.'],
+      ['new', 'Buttons and tabs show their keyboard shortcut, such as B for Bible Reference and Enter for Take to Air. Phones and tablets do not show them.'],
+      ['fixed', 'Esc clears the graphic from anywhere on the page, also while you type in a field. Copying text with Ctrl+C or Cmd+C no longer switches to the Custom tab.'],
+      ['fixed', 'What you typed stays in place when you switch tabs. Changing the style on one tab no longer changes a graphic from another tab that is on air.'],
+      ['improved', 'If something is missing, such as the speaker’s name, or a verse does not exist, Take to Air tells you what to fix.'],
+      ['new', 'Undo brings back a preset that you deleted by mistake.'],
+    ],
+  },
+  {
     date: '2026-12-23',
     title: 'NDI® output, 8K, and a new home page',
     items: [
@@ -104,9 +119,9 @@ function renderWhatsNew(entries) {
   if (!list) return;
   list.replaceChildren(...entries.map((entry) => {
     const section = document.createElement('section');
-    section.className = 'whats-new-entry';
+    section.className = 'whats-new-release';
     const date = document.createElement('span');
-    date.className = 'guide-step-tag';
+    date.className = 'whats-new-date';
     date.textContent = new Date(`${entry.date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
     const title = document.createElement('h3');
     title.textContent = entry.title;
@@ -131,7 +146,6 @@ function openWhatsNew(entries = WHATS_NEW) {
   const modal = openGuideModal('whats-new-modal');
   if (!modal) return;
   modal.querySelector('.whats-new-body').scrollTop = 0;
-  modal.querySelector('.whats-new-done')?.focus();
 }
 
 function markWhatsNewSeen() {
@@ -142,7 +156,7 @@ function maybeShowWhatsNew() {
   let seenId = '';
   try { seenId = localStorage.getItem(WHATS_NEW_SEEN_KEY) || ''; } catch (_) {}
   const entries = whatsNewToShow(WHATS_NEW, Date.now(), seenId);
-  if (entries.length && !getOpenGuideModal() && !document.querySelector('.session-modal.open')) openWhatsNew(entries);
+  if (entries.length && !document.querySelector('dialog[open]')) openWhatsNew(entries);
 }
 
 if (typeof module !== 'undefined') module.exports = { WHATS_NEW, WHATS_NEW_KINDS, whatsNewToShow, whatsNewId };
