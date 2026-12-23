@@ -92,9 +92,9 @@ npm ci
 npm start
 ```
 
-Then open `http://localhost:3333`. ATEM stills need the Docker version.
+Then open `http://localhost:3333`. On Linux, [ATEM stills need one more command](docs/self-hosting.md#atem-stills).
 
-**A new Ubuntu server**, with Nginx and HTTPS. The installer asks for your domain, which must already point to the server:
+**A new Ubuntu server**, with Nginx and HTTPS. The installer asks for your email and your domain, which must already point to the server:
 
 ```bash
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/jabez4jc/Overlay/main/scripts/bootstrap_ubuntu_server.sh)"

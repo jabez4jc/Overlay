@@ -34,7 +34,13 @@ Set these as environment variables.
 
 ## ATEM stills
 
-The server draws ATEM stills with Chromium, which the Docker image includes. Use Docker if you need them: the Node.js and Ubuntu installs don't set up Chromium fully.
+The server draws ATEM stills with Chromium. The Docker image and the Ubuntu installer set it up for you.
+
+With the Node.js install, `npm ci` downloads Chromium for the user who runs it, so start Overlay as the same user. On Ubuntu or Debian, also install the system libraries Chromium needs:
+
+```bash
+npx playwright install-deps chromium
+```
 
 ## Updating
 
@@ -47,6 +53,8 @@ The server draws ATEM stills with Chromium, which the Docker image includes. Use
   sudo -u overlay -H npm ci
   sudo systemctl restart overlay
   ```
+
+If you used the Ubuntu installer before 24 December 2026, run it again once. It moves the server to Node.js 24 and adds what ATEM stills need. Your sessions are kept.
 
 On Ubuntu, `journalctl -u overlay -f` shows the server log.
 
