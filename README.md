@@ -253,7 +253,11 @@ The [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) 1.5.0 or later sen
 1. Install the bridge with the Windows or Mac installer, on a computer on the same network as your video software. It needs Google Chrome or Microsoft Edge, which it runs hidden. The Linux file has no NDI® output.
 2. In the bridge window, under **NDI® output**, paste the Output URL from **Settings → Output Setup**, name the source, and choose 1920×1080 or 1280×720 at 25 or 30 fps.
 3. Tick **Send NDI® output** and press **Save NDI® settings**. No bridge key or lyrics app is needed.
-4. Add the source in software that accepts NDI®. OBS Studio needs an NDI® plugin.
+4. Add the source in software that accepts NDI®.
+
+The bridge installers already include the NDI® library, so sending needs no other NDI® download.
+
+**OBS Studio:** try a [Browser Source](#browser-source) with **Chroma Key Background** set to **Transparent** first: it needs no plugin and no bridge. OBS cannot receive NDI® on its own. To use NDI® there, install the free [DistroAV plugin](https://distroav.org/download) and the NDI® Runtime it needs ([instructions](https://github.com/DistroAV/DistroAV/wiki/1.-Installation)) on the computer that runs OBS.
 
 On a Mac, macOS asks once whether the Lyrics Bridge may find devices on your local network: press **Allow**. Until you do, macOS hides the source from other apps even though the bridge shows it as sending. To change it later, open **System Settings → Privacy & Security → Local Network**.
 
