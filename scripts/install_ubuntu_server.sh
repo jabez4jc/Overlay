@@ -11,6 +11,14 @@ if ! command -v apt-get >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! { : </dev/tty; } 2>/dev/null; then
+  echo "This installer asks for your domain and email, so it needs a terminal."
+  echo "Log in to the server (with ssh, use ssh -t) and run the command there."
+  exit 1
+fi
+# With "curl ... | sudo bash", stdin is the finished pipe and every prompt would read as empty.
+exec </dev/tty
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
@@ -18,13 +26,14 @@ DEFAULT_REPO_URL="https://github.com/jabez4jc/Overlay"
 REPO_URL="${DEFAULT_REPO_URL}"
 BRANCH="main"
 
+# As the folder's owner: git refuses to run in another user's repo, and on a re-run that is the service user.
+repo_git() {
+  sudo -u "$(stat -c %U "${REPO_ROOT}")" git -C "${REPO_ROOT}" "$@" 2>/dev/null
+}
+
 if [[ -d "${REPO_ROOT}/.git" ]]; then
-  if git -C "${REPO_ROOT}" remote get-url origin >/dev/null 2>&1; then
-    REPO_URL="$(git -C "${REPO_ROOT}" remote get-url origin)"
-  fi
-  if git -C "${REPO_ROOT}" symbolic-ref --short HEAD >/dev/null 2>&1; then
-    BRANCH="$(git -C "${REPO_ROOT}" symbolic-ref --short HEAD)"
-  fi
+  REPO_URL="$(repo_git remote get-url origin)" || REPO_URL="${DEFAULT_REPO_URL}"
+  BRANCH="$(repo_git symbolic-ref --short HEAD)" || BRANCH="main"
 fi
 
 APP_DIR="/opt/overlay"
@@ -32,15 +41,24 @@ APP_USER="overlay"
 APP_PORT="3333"
 SERVICE_NAME="overlay"
 
+DOMAIN_PATTERN='^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z0-9]$'
+EMAIL_PATTERN='^[^@[:space:]]+@([a-z0-9-]+\.)+[a-z0-9-]+$'
+
+# Asks until the answer matches the pattern and is not an example.com placeholder.
 prompt() {
   local label="$1"
-  local default="$2"
+  local pattern="$2"
   local value
-  read -r -p "${label} [${default}]: " value
-  if [[ -z "${value}" ]]; then
-    value="${default}"
-  fi
-  echo "${value}"
+  while read -r -p "${label}: " value; do
+    value="${value,,}"
+    if [[ "${value}" =~ ${pattern} && ! "${value}" =~ (^|[.@])example\.(com|net|org)$ ]]; then
+      echo "${value}"
+      return
+    fi
+    echo "Enter your own, not a blank or example value and without https://." >&2
+  done
+  echo "No answer given. Installation cancelled." >&2
+  return 1
 }
 
 confirm() {
@@ -67,8 +85,8 @@ echo "  App port:      ${APP_PORT}"
 echo "  Service name:  ${SERVICE_NAME}"
 echo
 
-DOMAIN="$(prompt "Domain name (must already point DNS to this server)" "overlay.example.com")"
-ADMIN_EMAIL="$(prompt "Email for Let's Encrypt notifications" "admin@example.com")"
+DOMAIN="$(prompt "Domain name (its DNS must already point to this server)" "${DOMAIN_PATTERN}")"
+ADMIN_EMAIL="$(prompt "Email for Let's Encrypt notifications" "${EMAIL_PATTERN}")"
 
 echo
 if ! confirm "Proceed with installation?" "y"; then
@@ -85,8 +103,8 @@ apt-get upgrade -y
 echo "[2/9] Installing prerequisites..."
 apt-get install -y curl git nginx certbot python3-certbot-nginx ca-certificates gnupg ufw
 
-echo "[3/9] Installing Node.js 20.x..."
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+echo "[3/9] Installing Node.js 24.x..."
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
 apt-get install -y nodejs
 
 echo "[4/9] Preparing service user and app directory..."
@@ -112,9 +130,13 @@ fi
 
 echo "[6/9] Installing Node dependencies..."
 if [[ -f "${APP_DIR}/package-lock.json" ]]; then
-  sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" ci
+  sudo -u "${APP_USER}" -H npm --prefix "${APP_DIR}" ci
 else
-  sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" install
+  sudo -u "${APP_USER}" -H npm --prefix "${APP_DIR}" install
+fi
+# npm has downloaded Chromium for ATEM stills. The system libraries it needs can only be installed as root.
+if ! node "${APP_DIR}/node_modules/playwright/cli.js" install-deps chromium; then
+  echo "Warning: Chromium's system libraries were not installed. Everything except ATEM stills will work."
 fi
 
 echo "[7/9] Creating/updating systemd service..."
