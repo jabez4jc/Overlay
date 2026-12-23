@@ -255,6 +255,8 @@ The [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) 1.5.0 or later sen
 3. Tick **Send NDI® output** and press **Save NDI® settings**. No bridge key or lyrics app is needed.
 4. Add the source in software that accepts NDI®. OBS Studio needs an NDI® plugin.
 
+On a Mac, macOS asks once whether the Lyrics Bridge may find devices on your local network: press **Allow**. Until you do, macOS hides the source from other apps even though the bridge shows it as sending. To change it later, open **System Settings → Privacy & Security → Local Network**.
+
 Picture only: no sound is sent. The Output URL contains your session ID, and the bridge keeps it on that computer. Do not add a chroma key to the source.
 
 NDI® is a registered trademark of Vizrt NDI AB. <https://ndi.video>

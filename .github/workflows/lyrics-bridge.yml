@@ -164,6 +164,7 @@ jobs:
           /usr/local/bin/overlay-lyrics-bridge --check-ndi
           codesign --verify "$APP"
           test "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$APP/Contents/Info.plist")" = true
+          /usr/libexec/PlistBuddy -c 'Print :NSBonjourServices' "$APP/Contents/Info.plist" | grep -q _ndi._tcp   # or macOS hides the NDI® source
           if xattr -p com.apple.quarantine "$APP/Contents/MacOS/overlay-lyrics-bridge" 2>/dev/null; then echo "installed app is quarantined"; exit 1; fi
           sudo rm -rf "$APP" /usr/local/bin/overlay-lyrics-bridge
           sudo pkgutil --forget in.simplifyed.overlay-lyrics-bridge

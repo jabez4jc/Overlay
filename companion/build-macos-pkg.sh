@@ -46,6 +46,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>overlay-lyrics-bridge</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>The Lyrics Bridge uses your local network to reach your lyrics app and ATEM switcher, and to send NDI® output to your video software.</string>
+  <key>NSBonjourServices</key><array><string>_ndi._tcp</string></array>
 </dict></plist>
 PLIST
 # Ad-hoc signed so Apple Silicon will run it. The bridge starts itself in the background, opens its

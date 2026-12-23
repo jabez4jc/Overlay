@@ -112,6 +112,7 @@ function serve(argv, {
     const s = running?.state || {};
     return {
       app: 'overlay-lyrics-bridge',
+      platform: process.platform,
       version: bridge.VERSION,
       config: config ? {
         server: config.server, app: config.app, host: config.host,
@@ -359,6 +360,7 @@ const PAGE = `<!DOCTYPE html>
     </div>
     <div class="buttons"><button class="primary" type="submit">Save NDI® settings</button></div>
     <p class="message" id="ndi-message" role="status"></p>
+    <p class="hint" id="ndi-mac" hidden>If your video software does not list the source, allow Overlay Lyrics Bridge in System Settings → Privacy &amp; Security → Local Network. macOS hides the source until you do.</p>
     <p class="hint">By using NDI® output you accept the NDI® runtime terms in NDI-NOTICE.txt, in the app’s ndi folder. NDI® is a registered trademark of Vizrt NDI AB. <a href="https://ndi.video" target="_blank" rel="noopener">ndi.video</a></p>
     </form>
   </details>
@@ -459,6 +461,7 @@ const PAGE = `<!DOCTYPE html>
     setDetail('atem-detail', !a ? '' : a.error || (a.connected ? (a.size ? 'Video mode ' + a.size.replace('x', '×') + '. ' : '') + (a.uploadedAt ? 'Still ' + c.atemSlot + ' updated ' + new Date(a.uploadedAt).toLocaleTimeString() + '.' : 'No still uploaded yet.') : ''), a && a.error ? (a.connected ? 'bad' : 'warn') : 'ok');
 
     const n = state.ndi;
+    $('ndi-mac').hidden = state.platform !== 'darwin';
     setStatus($('st-ndi'), { live: 'Sending · ' + n.receivers + (n.receivers === 1 ? ' receiver' : ' receivers'), error: 'Problem', starting: 'Starting…' }[n.state] || 'Off', { live: 'ok', error: 'bad', starting: 'warn' }[n.state]);
     setDetail('ndi-detail', n.message, n.state === 'live' ? 'ok' : n.state === 'error' ? 'bad' : 'warn');
     $('btn-start').disabled = state.running || !state.config;
