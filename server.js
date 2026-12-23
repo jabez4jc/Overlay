@@ -1605,7 +1605,10 @@ process.on('SIGINT', () => {
     clearExportSession(sessionId);
   }
   const closeBrowser = exportBrowser ? exportBrowser.close().catch(() => {}) : Promise.resolve();
-  closeBrowser.finally(() => server.close(() => process.exit(0)));
+  closeBrowser.finally(() => {
+    server.close(() => process.exit(0));
+    server.closeAllConnections(); // browsers keep spare connections open, which would hold up the exit
+  });
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────

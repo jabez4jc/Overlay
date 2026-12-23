@@ -354,3 +354,18 @@ test('rejects invalid WebSocket connection parameters', async () => {
   });
   assert.equal(code, 1008);
 });
+
+// Stays last, because it stops the server that this file uses.
+test('quits on Ctrl+C although a browser keeps a spare connection open', async () => {
+  const spare = net.connect(new URL(baseUrl).port, '127.0.0.1');
+  spare.on('error', () => {});
+  await new Promise((resolve) => spare.once('connect', resolve));
+  await fetch(`${baseUrl}/robots.txt`); // answered after the server has accepted the spare connection
+  child.kill('SIGINT');
+  try {
+    await waitFor(() => child.exitCode !== null, 5000);
+  } finally {
+    spare.destroy(); // so that a server that waits for it can still quit
+  }
+  assert.equal(child.exitCode, 0);
+});
