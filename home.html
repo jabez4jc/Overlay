@@ -7,7 +7,7 @@
   <meta name="description" content="Overlay is 100% free and open-source live graphics software for churches and events. Lower thirds, Bible verses in 50+ translations, song lyrics from OpenLP, FreeShow and VerseVIEW, slides and tickers for OBS, vMix, Wirecast and Blackmagic ATEM switchers. Runs in a browser tab." />
   <meta name="keywords" content="church streaming software, free lower thirds, Bible verse overlay, worship lyrics overlay, OBS lower thirds, vMix titles, Wirecast graphics, ATEM media pool, OpenLP, FreeShow, VerseVIEW, open source broadcast graphics" />
   <link rel="canonical" href="https://overlay.simplifyed.in/" />
-  <meta name="theme-color" content="#161826" />
+  <meta name="theme-color" content="#00b140" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Overlay" />
   <meta property="og:url" content="https://overlay.simplifyed.in/" />
@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://overlay.simplifyed.in/assets/screens/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="The Overlay control page with John 3:16 live in Preview and Program" />
+  <meta property="og:image:alt" content="Overlay: live graphics for your church stream, with a John 3:16 graphic on a green screen" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Overlay — Free live graphics for church streaming" />
   <meta name="twitter:description" content="Lower thirds, Bible verses, lyrics, slides and tickers for OBS, vMix and ATEM. 100% free and open source." />
@@ -26,7 +26,7 @@
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/home.css" />
   <script type="application/ld+json">
   {
@@ -61,295 +61,187 @@
 <body>
 <a class="skip-link" href="#session">Skip to sessions</a>
 
-<header class="nav">
-  <a class="nav-brand" href="./">
-    <img src="assets/brand/reference-overlay-mark.svg" alt="" width="28" height="28" />
-    Overlay
-  </a>
-  <nav aria-label="Page">
-    <a href="#features">Features</a>
-    <a href="#output">Output</a>
-    <a href="#atem">ATEM</a>
-    <a href="#bridge">Lyrics Bridge</a>
-    <a href="#free">Free &amp; open source</a>
-    <a href="#faq">FAQ</a>
-    <a href="#feedback">Feedback</a>
-    <a href="#contact">Contact</a>
-    <a href="https://github.com/jabez4jc/Overlay" rel="noopener">GitHub</a>
-  </nav>
-</header>
+<div class="hero" id="hero">
+  <header class="nav wrap">
+    <a class="brand" href="./"><img src="assets/brand/reference-overlay-mark.svg" alt="" width="32" height="32" /> Overlay</a>
+    <nav aria-label="Page">
+      <a class="nav-extra" href="#output">Connect it</a>
+      <a href="#bridge">Lyrics Bridge</a>
+      <a href="#help">Help</a>
+      <a class="nav-extra" href="https://github.com/jabez4jc/Overlay" rel="noopener">GitHub</a>
+    </nav>
+  </header>
 
-<main>
-  <section class="hero">
-    <div class="hero-copy">
-      <a class="pill" href="#free">100% free · Open source · No sign-up</a>
-      <h1>Broadcast-quality graphics for your church stream, from a browser tab.</h1>
-      <p class="lede">Lower thirds, Bible verses, song lyrics, slides and tickers. Build the next graphic in Preview, take it to Program, and send it to OBS, vMix, Wirecast or straight into your Blackmagic Design ATEM. Nothing to install on the control computer, and nothing to pay, ever.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#new-form">Start a free session</a>
-        <a class="btn btn-secondary" href="https://github.com/jabez4jc/Overlay" rel="noopener">View the source on GitHub</a>
+  <main id="top">
+    <div class="wrap">
+      <h1>Live graphics for your church stream</h1>
+      <div class="hero-row">
+        <p class="lede">Put Bible verses, lyrics, names, slides and tickers over your cameras, at church or any live event. Free, open source, and it runs in a browser tab.</p>
+
+        <form id="open-form" class="session" novalidate>
+          <fieldset class="modes" id="session">
+            <legend class="sr">What would you like to do?</legend>
+            <label><input type="radio" name="mode" value="new" checked /> <span>Start a session</span></label>
+            <label><input type="radio" name="mode" value="open" /> <span>Open mine</span></label>
+          </fieldset>
+          <label class="sr" for="open-id">Session ID</label>
+          <div class="session-row">
+            <input id="open-id" class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="Choose a session ID" aria-describedby="open-msg" required />
+            <button class="btn btn-ink" type="submit" id="open-btn">Start</button>
+          </div>
+          <p class="field-msg" id="open-msg" aria-live="polite"></p>
+        </form>
       </div>
-      <ul class="hero-points">
-        <li>Works with OBS, vMix, Wirecast and ATEM switchers</li>
-        <li>Lyrics follow OpenLP, FreeShow and VerseVIEW</li>
-        <li>Several operators, one session, always in sync</li>
-      </ul>
     </div>
 
-    <div class="card session-card" id="session">
-      <form id="open-form" class="session-form" novalidate>
-        <span class="card-kicker">Already have a session?</span>
-        <h2 class="card-title">Open your session</h2>
-        <label class="field-label" for="open-id">Session ID</label>
-        <div class="field-row">
-          <input id="open-id" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="e.g. sunday-main" required />
-          <button class="btn btn-primary" type="submit" id="open-btn">Open</button>
-        </div>
-        <p class="field-msg" id="open-msg" aria-live="polite"></p>
-      </form>
-
-      <div class="or"><span>or</span></div>
-
-      <form id="new-form" class="session-form" novalidate>
-        <span class="card-kicker">First time here?</span>
-        <h2 class="card-title">Start a new session</h2>
-        <label class="field-label" for="new-id">Choose a session ID</label>
-        <div class="field-row">
-          <input id="new-id" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="At least 6 characters" required />
-          <button class="btn btn-secondary" type="submit">Create</button>
-        </div>
-        <p class="field-help">Letters, numbers, - or _. Anyone with the ID can open the session, so pick something hard to guess, and lock it with a PIN once it is open.</p>
-        <p class="field-msg" id="new-msg" aria-live="polite"></p>
-      </form>
+    <div class="stage" id="stage">
+      <div class="wrap stage-frame">
+        <img class="gfx on" data-gfx="verse" src="assets/screens/graphic-verse.png" width="1970" height="480" alt="Overlay graphic of John 3:16 in the King James Version, with the full verse text." fetchpriority="high" />
+        <img class="gfx" data-gfx="speaker" src="assets/screens/graphic-speaker.png" width="1216" height="308" alt="Overlay graphic with a speaker’s name, Ruth Abraham, and role, Worship leader." />
+        <img class="gfx" data-gfx="lyrics" src="assets/screens/graphic-lyrics.png" width="2064" height="320" alt="Overlay graphic with two lines of Amazing Grace." />
+      </div>
+      <img class="gfx gfx-ticker" data-gfx="ticker" src="assets/screens/graphic-ticker.png" width="2560" height="136" alt="Overlay ticker with church announcements along the bottom of the screen." />
     </div>
-  </section>
 
-  <section class="showcase" aria-label="Product screenshot">
-    <figure class="frame">
-      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>overlay.simplifyed.in</span></div>
-      <img src="assets/screens/control-bible.jpg" width="1600" height="1000" alt="The Overlay control page: John 3:16 from the King James Version is live in Program while the next graphic waits in Preview, with Fade to Air and Clear buttons below." fetchpriority="high" />
+    <div class="switcher">
+      <div class="wrap switcher-row">
+        <div class="takes" role="group" aria-label="Show a graphic">
+          <button type="button" data-take="verse" aria-pressed="true">Verse</button>
+          <button type="button" data-take="speaker" aria-pressed="false">Speaker</button>
+          <button type="button" data-take="lyrics" aria-pressed="false">Lyrics</button>
+          <button type="button" data-take="ticker" aria-pressed="false">Ticker</button>
+        </div>
+        <button type="button" class="key" id="key-btn" aria-pressed="false">Key out the green</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section class="section wrap" id="features">
+  <div class="split-head">
+    <h2>Check it in Preview, then take it to air</h2>
+    <p>Build the next graphic while the last one is still on screen. Press Enter to take it and Esc to clear it. Run one session from a laptop, a tablet and a phone, and they all stay in sync.</p>
+  </div>
+  <img class="shot" src="assets/screens/control-bible.jpg" width="2400" height="1327" loading="lazy" alt="The Overlay control page. A speaker’s name waits in Preview on the left while John 3:16 is on air in Program on the right, with Fade to Air and Clear buttons below." />
+
+  <div class="kinds">
+    <figure>
+      <img src="assets/screens/output-slide-camera.jpg" width="1600" height="900" loading="lazy" alt="An Overlay slide for Family worship night on the right half of the screen, with the left half left green for the camera." />
+      <figcaption>A slide beside your camera. The green half is where the camera shows.</figcaption>
     </figure>
-    <p class="caption">The control page. Preview on the left, Program on the right, one button to take it to air.</p>
-  </section>
-
-  <section class="tested" aria-labelledby="tested-title">
-    <h2 class="tested-title" id="tested-title">Tested with</h2>
-    <ul class="tested-list">
-      <li class="tested-logo"><img src="assets/logos/obs-studio.svg" width="36" height="36" alt="" /> OBS Studio</li>
-      <li class="tested-logo"><img src="assets/logos/vmix-white.png" width="98" height="40" alt="vMix" /></li>
-      <li class="tested-logo"><img src="assets/logos/wirecast-white.png" width="114" height="48" alt="Wirecast by Telestream" /></li>
-      <li class="tested-logo"><img src="assets/logos/blackmagic-design.svg" width="104" height="36" alt="Blackmagic Design" /> ATEM</li>
-      <li class="tested-logo"><img src="assets/logos/openlp.png" width="34" height="34" alt="" /> OpenLP</li>
-      <li class="tested-logo"><img src="assets/logos/freeshow.png" width="36" height="36" alt="" /> FreeShow</li>
-      <li>VerseVIEW</li>
-    </ul>
-    <p class="tested-note">OBS Studio, vMix, Wirecast, ATEM, OpenLP, FreeShow and VerseVIEW are trademarks of their owners. Overlay is an independent project, not affiliated with or endorsed by them.</p>
-  </section>
-
-  <section class="band" aria-label="At a glance">
-    <div><strong>$0</strong><span>free forever: no subscription, no watermark, no account</span></div>
-    <div><strong>6 modes</strong><span>Bible, Speaker, Custom, Ticker, Media and Lyrics</span></div>
-    <div><strong>PVW → PGM</strong><span>take to air with Cut, Swipe, Fade or Slide Up</span></div>
-    <div><strong>ATEM</strong><span>graphics land in the switcher’s media pool</span></div>
-  </section>
-
-  <section class="section" id="gallery">
-    <span class="kicker">On air</span>
-    <h2>Clean, readable graphics your congregation will notice.</h2>
-    <div class="gallery">
-      <figure>
-        <img src="assets/screens/output-bible.jpg" width="1280" height="720" loading="lazy" alt="A Bible verse lower third: John 3:16 (KJV) with the verse text below it." />
-        <figcaption><strong>Bible verses</strong> Type a reference, look up the text, and show it with the translation named.</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/screens/output-speaker-ticker.jpg" width="1280" height="720" loading="lazy" alt="A speaker lower third for Pastor Daniel Joseph, Senior Pastor, with a news ticker scrolling along the bottom." />
-        <figcaption><strong>Speakers and tickers</strong> Names and titles, with announcements scrolling underneath.</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/screens/output-lyrics.jpg" width="1280" height="720" loading="lazy" alt="Song lyrics on screen: Amazing grace! How sweet the sound, that saved a wretch like me!" />
-        <figcaption><strong>Worship lyrics</strong> Follow the live slide in your lyrics app, line by line.</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/screens/output-slide-camera.jpg" width="1280" height="720" loading="lazy" alt="A split screen: the camera on the left half and an announcement slide for Family Worship Night on the right." />
-        <figcaption><strong>Slides with your camera</strong> Split screen, insets or full frame, keyed in your switcher.</figcaption>
-      </figure>
+    <div>
+      <h3>What you can put on screen</h3>
+      <dl>
+        <div><dt>Bible verses</dt><dd>About 50 English translations, plus Hindi, Tamil, Telugu, Malayalam and Kannada. Long passages shrink to fit.</dd></div>
+        <div><dt>Lyrics</dt><dd>Follow the live slide in OpenLP, FreeShow or VerseVIEW.</dd></div>
+        <div><dt>Speakers</dt><dd>Names and roles, with presets for the people you show every week.</dd></div>
+        <div><dt>Slides</dt><dd>Images and PowerPoint, full screen or beside your camera. Presentation clickers work too.</dd></div>
+        <div><dt>Tickers</dt><dd>Announcements along the edge of the screen, alone or with another graphic.</dd></div>
+        <div><dt>Custom text</dt><dd>Any words you need, in twelve built-in styles with your own fonts, colours and logo.</dd></div>
+      </dl>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="section" id="features">
-    <span class="kicker">Features</span>
-    <h2>Everything a Sunday service or live event needs on screen.</h2>
-    <div class="grid">
-      <article class="card">
-        <h3 class="card-title">Bible verses in 50+ translations</h3>
-        <p class="card-body">KJV, NIV, ESV, NKJV, NLT and about 50 English translations, plus Hindi, Tamil, Telugu, Malayalam and Kannada. Long passages wrap and shrink to fit.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Speakers and custom text</h3>
-        <p class="card-body">Names, titles and any two lines of text, with logos and saved presets for the people you show every week.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Lyrics that follow along</h3>
-        <p class="card-body">Follow the live slide in OpenLP, FreeShow or VerseVIEW, locally or over the internet through the Lyrics Bridge.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Media and slides</h3>
-        <p class="card-body">Show images or PowerPoint slides full screen, or with a window cut out for your camera in split-screen and inset layouts.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Tickers</h3>
-        <p class="card-body">Scroll announcements along the bottom of the screen, on their own or alongside other graphics.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Sessions and PINs</h3>
-        <p class="card-body">Each session keeps its own settings and presets. Lock one with a PIN so nobody else can take it over.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">OBS, vMix and Wirecast ready</h3>
-        <p class="card-body">Add the output as a browser source and chroma key it, with a blue, green, magenta or custom key colour.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Built for live operators</h3>
-        <p class="card-body">Keyboard shortcuts for every mode, Take with Enter, Clear with Esc, and presentation clickers for slides.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">A team on one session</h3>
-        <p class="card-body">Run the control page on a laptop, a tablet and a phone at once. Every screen stays in sync.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="section" id="output">
-    <span class="kicker">Using the output</span>
-    <h2>Key it into vMix, Wirecast or OBS with a chroma key.</h2>
-    <p class="lede">Overlay draws your graphics on a solid key colour. Add the Output URL to your production software as a browser source, key out the colour, and the graphics sit cleanly over your cameras.</p>
-
-    <div class="key-compare">
-      <figure>
-        <img src="assets/screens/output-key-colour.jpg" width="1280" height="720" loading="lazy" alt="The Overlay output window: a speaker lower third on a solid blue key colour." />
-        <figcaption><strong>1. The output</strong> Graphics on blue, the default key colour.</figcaption>
-      </figure>
-      <span class="key-arrow" aria-hidden="true">→</span>
-      <figure>
-        <img src="assets/screens/output-keyed.jpg" width="1280" height="720" loading="lazy" alt="The same speaker lower third after the chroma key, over the camera picture." />
-        <figcaption><strong>2. After the chroma key</strong> The blue is gone and the graphic sits over your camera.</figcaption>
-      </figure>
+<section class="connect" id="output">
+  <div class="wrap">
+    <h2>Works with the gear you have</h2>
+    <div class="tabs" role="tablist" aria-label="Video software and switchers">
+      <button type="button" role="tab" id="tab-obs" aria-controls="panel-obs" aria-selected="true"><img src="assets/logos/obs-studio.svg" width="32" height="32" alt="" /> OBS Studio</button>
+      <button type="button" role="tab" id="tab-vmix" aria-controls="panel-vmix" aria-selected="false" tabindex="-1"><img src="assets/logos/vmix-white.png" width="88" height="36" alt="vMix" /></button>
+      <button type="button" role="tab" id="tab-wirecast" aria-controls="panel-wirecast" aria-selected="false" tabindex="-1"><img src="assets/logos/wirecast-white.png" width="105" height="44" alt="Wirecast" /></button>
+      <button type="button" role="tab" id="atem" aria-controls="panel-atem" aria-selected="false" tabindex="-1"><img src="assets/logos/blackmagic-design.svg" width="118" height="41" alt="Blackmagic Design" /> ATEM</button>
+      <button type="button" role="tab" id="ndi" aria-controls="panel-ndi" aria-selected="false" tabindex="-1">NDI®</button>
     </div>
 
-    <div class="grid key-steps">
-      <article class="card">
-        <h3 class="card-title">vMix</h3>
-        <p class="card-body">Add a <strong>Web Browser</strong> input with the Output URL at 1920 × 1080, then turn on the colour key in the input’s settings and pick the key colour.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">Wirecast</h3>
-        <p class="card-body">Add a <strong>web page</strong> source with the Output URL, then turn on <strong>Chroma Key</strong> in the source’s properties and pick the key colour.</p>
-      </article>
-      <article class="card">
-        <h3 class="card-title">OBS Studio</h3>
-        <p class="card-body">Add a <strong>Browser</strong> source with the Output URL, then add a <strong>Chroma Key</strong> filter set to the same colour.</p>
-      </article>
-    </div>
-
-    <ul class="hero-points key-notes">
-      <li>Choose blue, green, magenta or any custom colour in <strong>Settings → Output Setup</strong>. Pick one that is not in your graphics or your set.</li>
-      <li>Output at 1920 × 1080, 1280 × 720 or 3840 × 2160, matched to your production.</li>
-      <li>Hardware switcher? Show the output full screen on a monitor output and key it in the switcher, or send lower thirds straight to an ATEM with the Lyrics Bridge.</li>
-      <li>Browser sources that support transparency can use the <strong>Transparent</strong> background instead, with no key needed.</li>
-    </ul>
-
-    <article class="card" id="ndi">
-      <h3 class="card-title">Or send it over NDI®, with no key at all</h3>
-      <p class="card-body">The free <a href="#bridge">Lyrics Bridge</a> for Windows and Mac puts the whole output on your video network as an <a href="https://ndi.video" target="_blank" rel="noopener">NDI®</a> source with a transparent background: lower thirds, lyrics, Bible verses, ticker, slides and animations, at up to 1080p and 30 fps. It needs Google Chrome or Microsoft Edge on that computer. Picture only, no sound.</p>
-      <p class="field-help">NDI® is a registered trademark of Vizrt NDI AB.</p>
-    </article>
-  </section>
-
-  <section class="section" id="atem">
-    <div class="atem-copy">
-      <span class="kicker">Blackmagic Design ATEM support</span>
-      <h2>Your lower thirds, straight into the ATEM media pool.</h2>
-      <p class="lede">No capture card, no extra computer, no chroma key. The free Lyrics Bridge uploads each graphic to a still in your ATEM switcher over the local network, ready to key on air.</p>
-      <ul class="hero-points">
-        <li>Rendered at the switcher’s own video mode: 720p, 1080 (i or p), Ultra HD or 8K, picked up on its own when you change it</li>
-        <li>Pre-multiplied alpha for clean edges: key the media player with Pre Multiplied Key on, in a downstream or upstream keyer</li>
-        <li>Colours converted with Rec. 709, so text and accents look the way they do in Preview</li>
-        <li>Talks to the ATEM like ATEM Software Control does, on UDP port 9910, and shows whether it is connected and when the still last changed</li>
-        <li>Every Take updates the still, including each new lyric line from your lyrics app</li>
-      </ul>
-      <p class="field-help">Lower thirds go to the ATEM. Tickers and slides are sent to browser outputs only. SD video modes are not supported. ATEM is a trademark of Blackmagic Design; Overlay is an independent project.</p>
-    </div>
-    <div class="card session-card flow" aria-label="How graphics reach the ATEM">
-      <span class="card-kicker">How it connects</span>
-      <ol class="flow-list">
-        <li><strong>Overlay</strong><span>You press Take. The server renders the lower third as a PNG.</span></li>
-        <li><strong>Lyrics Bridge</strong><span>Runs on a computer at church and receives the PNG over HTTPS.</span></li>
-        <li><strong>ATEM media pool</strong><span>The bridge uploads it to the still slot you chose.</span></li>
-        <li><strong>On air</strong><span>A media player and keyer put it over your camera.</span></li>
+    <div class="panel" role="tabpanel" id="panel-obs" aria-labelledby="tab-obs">
+      <p class="panel-lead">Add Overlay as a Browser source. No key needed.</p>
+      <ol>
+        <li>In Overlay, set the background to <strong>Transparent</strong> and copy the Output URL.</li>
+        <li>In OBS, add a <strong>Browser</strong> source with that URL at 1920 × 1080.</li>
+        <li>Put it above your cameras.</li>
       </ol>
-      <a class="btn btn-primary btn-block" href="#bridge">Get the Lyrics Bridge</a>
+      <p class="panel-note">Prefer a key? Keep the colour and add a Chroma Key filter instead.</p>
     </div>
-  </section>
-
-  <section class="section" id="free">
-    <div class="free-panel">
-      <div>
-        <span class="kicker">100% free and open source</span>
-        <h2>Free for every church. No catch.</h2>
-        <p class="lede">Overlay is free to use and free to change. There is no paid tier, no trial, no watermark and no account to create. The full source code is on GitHub under the AGPL-3.0 licence.</p>
-        <p class="verse">“Freely you have received; freely give.” — Matthew 10:8</p>
-      </div>
-      <ul class="free-list">
-        <li><strong>Use it now</strong><span>Open a session on this site, free, with no sign-up.</span></li>
-        <li><strong>Host it yourself</strong><span>Run it on your own server with Docker or Node.js, on your church network or in the cloud.</span></li>
-        <li><strong>Read every line</strong><span>The code is public, so you can check what it does with your data.</span></li>
-        <li><strong>Make it better</strong><span>Report bugs, ask for features or send a pull request.</span></li>
-      </ul>
+    <div class="panel" role="tabpanel" id="panel-vmix" aria-labelledby="tab-vmix">
+      <p class="panel-lead">Add a Web Browser input and key out the colour.</p>
+      <ol>
+        <li>In Overlay, pick a key colour and copy the Output URL.</li>
+        <li>In vMix, add a <strong>Web Browser</strong> input with that URL at 1920 × 1080.</li>
+        <li>Turn on the colour key in the input’s settings and pick the same colour.</li>
+      </ol>
+      <p class="panel-note">Choose blue, green, magenta or your own colour: one that is not in your graphics.</p>
     </div>
-  </section>
-
-  <section class="section" id="bridge">
-    <div class="bridge-copy">
-      <span class="kicker">Overlay Lyrics Bridge</span>
-      <h2>Your lyrics, live on screen, wherever Overlay runs.</h2>
-      <p class="lede">A small free app for the computer that runs OpenLP, FreeShow or VerseVIEW. It sends the live slide to Overlay over the internet, so the lyrics on your stream change when your projection does.</p>
-      <ul class="hero-points">
-        <li>No port forwarding or firewall changes: it connects out over HTTPS</li>
-        <li>Puts your lower thirds straight into an ATEM switcher’s media pool</li>
-        <li>Runs quietly in the background and reconnects on its own each time it starts</li>
-        <li>Set it up once in its own window with the bridge key from the Lyrics tab</li>
-      </ul>
+    <div class="panel" role="tabpanel" id="panel-wirecast" aria-labelledby="tab-wirecast">
+      <p class="panel-lead">Add a web page source and key out the colour.</p>
+      <ol>
+        <li>In Overlay, pick a key colour and copy the Output URL.</li>
+        <li>In Wirecast, add a <strong>web page</strong> source with that URL.</li>
+        <li>Turn on <strong>Chroma Key</strong> in the source’s properties and pick the same colour.</li>
+      </ol>
+      <p class="panel-note">Choose blue, green, magenta or your own colour: one that is not in your graphics.</p>
     </div>
-
-    <div class="card session-card download-card">
-      <span class="card-kicker">Free download</span>
-      <h3 class="card-title" id="dl-title">Get the Lyrics Bridge</h3>
-      <a class="btn btn-primary btn-block" id="dl-main" href="https://github.com/jabez4jc/Overlay/releases/latest">Download the latest release</a>
-      <p class="field-help" id="dl-note">For Windows, macOS and Linux.</p>
-      <span class="field-label">All downloads</span>
-      <ul class="dl-list">
-        <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-setup-windows-x64.exe">Windows installer</a> <span>64-bit, no administrator rights needed</span></li>
-        <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-windows-x64.exe">Windows portable</a> <span>runs without installing</span></li>
-        <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-macos.pkg">macOS installer</a> <span>Apple silicon and Intel</span></li>
-        <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-linux-x64">Linux</a> <span>64-bit, add <code>--cli</code> on a server</span></li>
-      </ul>
-      <p class="field-help"><a href="https://github.com/jabez4jc/Overlay/releases/latest" rel="noopener">Release notes</a> · <a href="https://github.com/jabez4jc/Overlay#lyrics-bridge-app-over-the-internet" rel="noopener">Setup guide</a></p>
+    <div class="panel" role="tabpanel" id="panel-atem" aria-labelledby="atem">
+      <p class="panel-lead">Lower thirds go straight into the ATEM’s media pool. No capture card, no chroma key.</p>
+      <ol>
+        <li>Install the free <a href="#bridge">Lyrics Bridge</a> on a computer on the ATEM’s network.</li>
+        <li>Enter the ATEM’s IP address and choose a still slot.</li>
+        <li>Key that media player with <strong>Pre Multiplied Key</strong> on.</li>
+      </ol>
+      <p class="panel-note">Matches the switcher’s video mode, from 720p to 8K; SD is not supported. Tickers and slides are not sent to the ATEM: use the browser output for those.</p>
     </div>
-  </section>
+    <div class="panel" role="tabpanel" id="panel-ndi" aria-labelledby="ndi">
+      <p class="panel-lead">Send the whole output over your network with a transparent background.</p>
+      <ol>
+        <li>Install the free <a href="#bridge">Lyrics Bridge</a> for Windows or Mac. It needs Chrome or Edge.</li>
+        <li>Paste the Output URL and tick <strong>Send NDI® output</strong>.</li>
+        <li>Pick the source in any software that accepts <a href="https://ndi.video" target="_blank" rel="noopener">NDI®</a>.</li>
+      </ol>
+      <p class="panel-note">Up to 1080p at 30 fps. Picture only, no sound.</p>
+    </div>
+    <p class="connect-foot">Another hardware switcher? Show the output full screen on a second monitor output and key it there.</p>
+  </div>
+</section>
 
-  <section class="section" id="how">
-    <span class="kicker">How it works</span>
-    <h2>On air in three steps.</h2>
-    <ol class="steps">
-      <li><strong>Open a session.</strong> Pick an ID above. The control page remembers your settings and presets for that ID.</li>
-      <li><strong>Add the output.</strong> Copy the Output URL from the control page into vMix, Wirecast or OBS as a browser source and key out the background colour, or connect the Lyrics Bridge to your ATEM.</li>
-      <li><strong>Build, then take.</strong> Prepare the next graphic in Preview while Program stays on air, then press Take to Air.</li>
-    </ol>
-  </section>
+<section class="section wrap bridge" id="bridge">
+  <div class="bridge-copy">
+    <h2>Lyrics Bridge links Overlay to your building</h2>
+    <p>A small free app for the computer at church. Set it up once and it runs quietly in the background, with no firewall changes.</p>
+    <ul>
+      <li><strong>Follows your lyrics app.</strong> When the slide changes in the room, it changes on the stream.
+        <span class="apps"><span><img src="assets/logos/openlp.png" width="28" height="28" alt="" /> OpenLP</span> <span><img src="assets/logos/freeshow.png" width="28" height="28" alt="" /> FreeShow</span> <span>VerseVIEW</span></span></li>
+      <li><strong>Feeds your ATEM.</strong> Every lower third lands in the media pool.</li>
+      <li><strong>Sends NDI®.</strong> Your graphics, transparent, anywhere on the network.</li>
+    </ul>
+  </div>
+  <div class="download">
+    <h3 id="dl-title">Download it free</h3>
+    <a class="btn btn-ink btn-block" id="dl-main" href="https://github.com/jabez4jc/Overlay/releases/latest">Get the latest release</a>
+    <p id="dl-note">For Windows, macOS and Linux.</p>
+    <ul class="dl-list">
+      <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-setup-windows-x64.exe">Windows installer</a> <span>64-bit</span></li>
+      <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-macos.pkg">Mac installer</a> <span>Apple silicon and Intel</span></li>
+      <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-windows-x64.exe">Windows portable</a> <span>no NDI®</span></li>
+      <li><a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-linux-x64">Linux</a> <span>64-bit, no NDI®</span></li>
+    </ul>
+    <p><a href="https://github.com/jabez4jc/Overlay#lyrics-bridge-app-over-the-internet" rel="noopener">Setup guide</a></p>
+  </div>
+</section>
 
-  <section class="section" id="faq">
-    <span class="kicker">Questions</span>
-    <h2>Frequently asked questions.</h2>
+<section class="free" id="free">
+  <div class="wrap">
+    <h2>Free for every church. No catch.</h2>
+    <div class="free-row">
+      <p>No paid plan, no account and no watermark. Use it here, or run it on your own server with Docker or Node.js. The code is open under the AGPL-3.0 licence, so anyone can read it and improve it.</p>
+      <p class="verse">“Freely you have received; freely give.” <span>Matthew 10:8</span></p>
+      <a class="btn btn-line" href="https://github.com/jabez4jc/Overlay" rel="noopener">See the code on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap help" id="help">
+  <div id="faq">
+    <h2>Questions</h2>
     <div class="faq">
       <details><summary>Is Overlay really free?</summary><p>Yes. Overlay is 100% free and open source under the AGPL-3.0 licence. There is no paid plan, no trial, no watermark and no account.</p></details>
       <details><summary>Does Overlay work with Blackmagic Design ATEM switchers?</summary><p>Yes. The free Lyrics Bridge uploads lower thirds to a still in the ATEM media pool, rendered at the switcher’s video mode (720p, 1080, Ultra HD or 8K) with pre-multiplied alpha. Key the media player with Pre Multiplied Key on.</p></details>
@@ -359,16 +251,21 @@
       <details><summary>Do I need to install anything?</summary><p>No. The control page and the output run in a web browser. Install the Lyrics Bridge only to send graphics to an ATEM or to follow a lyrics app over the internet.</p></details>
       <details><summary>Can I host Overlay on my own server?</summary><p>Yes. It runs on Node.js 20 or newer, or with the included Dockerfile. The setup guide is in the README on GitHub.</p></details>
     </div>
-  </section>
-
-  <section class="section" id="feedback">
-    <div class="feedback-intro">
-      <span class="kicker">Feedback</span>
-      <h2>Found a bug? Want something new?</h2>
-      <p class="lede">Tell us here and it goes straight to the project’s GitHub issues. Reports are public, so leave out anything private.</p>
+  </div>
+  <div class="help-side">
+    <div id="contact">
+      <h3>Ask the person who builds it</h3>
+      <p>Jabez Vettriselvan can help you set Overlay up for your church or event.</p>
+      <ul class="contact-list">
+        <li><a id="contact-whatsapp" href="https://wa.me/919731742722" target="_blank" rel="noopener">WhatsApp +91 97317 42722</a></li>
+        <li><a href="mailto:jabez4jc@gmail.com?subject=Overlay">jabez4jc@gmail.com</a></li>
+        <li><a href="https://simplifyed.in" target="_blank" rel="noopener">simplifyed.in</a></li>
+      </ul>
     </div>
-
-    <form id="feedback-form" class="card feedback-form" novalidate>
+    <details class="feedback" id="feedback">
+      <summary>Report a bug or suggest a feature</summary>
+      <p>This becomes a public issue on GitHub, so leave out anything private.</p>
+      <form id="feedback-form" class="feedback-form" novalidate>
       <fieldset class="seg" aria-label="Type">
         <label class="seg-opt"><input type="radio" name="kind" value="bug" checked /> <span>Bug report</span></label>
         <label class="seg-opt"><input type="radio" name="kind" value="feature" /> <span>Feature request</span></label>
@@ -391,29 +288,17 @@
       <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
 
       <div class="form-actions">
-        <button class="btn btn-primary" type="submit" id="fb-submit">Send to GitHub</button>
+        <button class="btn btn-ink" type="submit" id="fb-submit">Send to GitHub</button>
         <p class="field-msg" id="fb-msg" aria-live="polite"></p>
       </div>
     </form>
-  </section>
+    </details>
+  </div>
+</section>
 
-  <section class="section" id="contact">
-    <div>
-      <span class="kicker">Contact</span>
-      <h2>Talk to the person who builds Overlay.</h2>
-      <p class="lede">Questions, help setting it up for your church or event, or an idea to talk through? Get in touch with Jabez Vettriselvan.</p>
-    </div>
-    <ul class="card session-card contact-list">
-      <li><span>WhatsApp</span><a id="contact-whatsapp" href="https://wa.me/919731742722" target="_blank" rel="noopener">+91 97317 42722</a></li>
-      <li><span>Email</span><a href="mailto:jabez4jc@gmail.com?subject=Overlay">jabez4jc@gmail.com</a></li>
-      <li><span>Website</span><a href="https://simplifyed.in" target="_blank" rel="noopener">simplifyed.in</a></li>
-    </ul>
-  </section>
-</main>
-
-<footer class="footer">
-  <span>Overlay · free and open-source live graphics · © 2026 Jabez Vettriselvan · AGPL-3.0</span>
-  <a href="https://github.com/jabez4jc/Overlay" rel="noopener">Source on GitHub</a>
+<footer class="footer wrap">
+  <p>© 2026 Jabez Vettriselvan. Overlay is open source under AGPL-3.0. <a href="https://github.com/jabez4jc/Overlay" rel="noopener">Source on GitHub</a></p>
+  <p class="marks">OBS Studio, vMix, Wirecast, ATEM, Blackmagic Design, OpenLP, FreeShow and VerseVIEW are trademarks of their owners. NDI® is a registered trademark of Vizrt NDI AB. Overlay is an independent project, not affiliated with or endorsed by them.</p>
 </footer>
 
 <script type="application/ld+json">

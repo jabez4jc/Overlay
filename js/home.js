@@ -50,42 +50,103 @@ function goToSession(id) {
 })();
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
-try { $('open-id').value = sanitizeSessionId(localStorage.getItem('overlayLastSessionId')); } catch (_) {}
-
+// One form, two intents: a new session must not land on an ID somebody already uses.
+const sessionForm = $('open-form');
+const sessionInput = $('open-id');
+const sessionMsg = $('open-msg');
 let confirmOpenId = ''; // a second Open on an ID with nothing saved opens it anyway
-$('open-id').addEventListener('input', () => { confirmOpenId = ''; $('open-btn').textContent = 'Open'; say($('open-msg'), ''); });
+let lastSessionId = '';
+try { lastSessionId = sanitizeSessionId(localStorage.getItem('overlayLastSessionId')); } catch (_) {}
 
-$('open-form').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const msg = $('open-msg');
-  const id = sanitizeSessionId($('open-id').value);
-  if (!id) return say(msg, 'Type your session ID.', 'error');
-  if (id === confirmOpenId) return goToSession(id);
-  try {
-    if (await hasSavedSettings(id)) return goToSession(id);
-  } catch (err) {
-    return say(msg, err.message, 'error');
-  }
-  if (id.length < MIN_SESSION_ID_LENGTH) return say(msg, `No session #${id} here. New session IDs need at least ${MIN_SESSION_ID_LENGTH} characters.`, 'error');
+const NEW_HINT = `At least ${MIN_SESSION_ID_LENGTH} characters. Anyone with the ID can open the session, so make it hard to guess.`;
+
+function resetSessionForm() {
+  const opening = sessionForm.mode.value === 'open';
+  confirmOpenId = '';
+  sessionInput.placeholder = opening ? 'Your session ID' : 'Choose a session ID';
+  $('open-btn').textContent = opening ? 'Open' : 'Start';
+  say(sessionMsg, opening ? '' : NEW_HINT);
+}
+
+sessionForm.querySelectorAll('[name="mode"]').forEach((radio) => radio.addEventListener('change', () => {
+  if (radio.value === 'open' && !sessionInput.value) sessionInput.value = lastSessionId;
+  if (radio.value === 'new' && sessionInput.value === lastSessionId) sessionInput.value = '';
+  resetSessionForm();
+}));
+sessionInput.addEventListener('input', resetSessionForm);
+if (lastSessionId) {
+  sessionForm.mode.value = 'open';
+  sessionInput.value = lastSessionId;
+}
+resetSessionForm();
+
+async function openSession(id) {
+  if (!id) return say(sessionMsg, 'Type your session ID.', 'error');
+  if (id === confirmOpenId || await hasSavedSettings(id)) return goToSession(id);
+  if (id.length < MIN_SESSION_ID_LENGTH) return say(sessionMsg, `No session #${id} here. New session IDs need at least ${MIN_SESSION_ID_LENGTH} characters.`, 'error');
   confirmOpenId = id;
   $('open-btn').textContent = 'Open anyway';
-  say(msg, `Nothing is saved for #${id}. Check the spelling (unused sessions are cleared after 2 weeks), or open it anyway.`, 'error');
+  say(sessionMsg, `Nothing is saved for #${id}. Check the spelling (unused sessions are cleared after 2 weeks), or open it anyway.`, 'error');
+}
+
+async function startSession(id) {
+  if (id.length < MIN_SESSION_ID_LENGTH) return say(sessionMsg, `Use at least ${MIN_SESSION_ID_LENGTH} letters, numbers, - or _.`, 'error');
+  if (await hasSavedSettings(id)) return say(sessionMsg, `#${id} is already in use. If it is yours, choose Open mine; otherwise pick another ID.`, 'error');
+  goToSession(id);
+}
+
+sessionForm.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const id = sanitizeSessionId(sessionInput.value);
+  try {
+    await (sessionForm.mode.value === 'open' ? openSession(id) : startSession(id));
+  } catch (err) {
+    say(sessionMsg, err.message, 'error');
+  }
 });
 
-$('new-form').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const msg = $('new-msg');
-  const id = sanitizeSessionId($('new-id').value);
-  if (id.length < MIN_SESSION_ID_LENGTH) return say(msg, `Use at least ${MIN_SESSION_ID_LENGTH} letters, numbers, - or _.`, 'error');
-  try {
-    if (await hasSavedSettings(id)) {
-      return say(msg, `#${id} is already in use. If it is yours, open it above; otherwise choose another ID.`, 'error');
-    }
-  } catch (err) {
-    return say(msg, err.message, 'error');
-  }
-  goToSession(id);
+// ── Hero: take a graphic, key out the green ───────────────────────────────────
+const takes = [...document.querySelectorAll('[data-take]')];
+takes.forEach((button) => button.addEventListener('click', () => {
+  takes.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+  document.querySelectorAll('.gfx').forEach((g) => g.classList.toggle('on', g.dataset.gfx === button.dataset.take));
+}));
+$('key-btn').addEventListener('click', (ev) => {
+  const keyed = $('hero').classList.toggle('keyed');
+  ev.currentTarget.textContent = keyed ? 'Bring the green back' : 'Key out the green';
 });
+
+// ── Connect: one tab per video app (without this script every panel shows) ────
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab, focus) {
+  tabs.forEach((t) => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', (ev) => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ev.key];
+    if (to === undefined) return;
+    ev.preventDefault();
+    selectTab(tabs[(to + tabs.length) % tabs.length], true);
+  });
+});
+selectTab(tabs[0]);
+
+// Links straight to #atem, #ndi or #feedback open that part of the page.
+function openHashTarget() {
+  const target = location.hash && $(location.hash.slice(1));
+  if (!target) return;
+  if (target.matches('[role="tab"]')) selectTab(target);
+  if (target.matches('details')) target.open = true;
+}
+window.addEventListener('hashchange', openHashTarget);
+openHashTarget();
 
 // ── Feedback ──────────────────────────────────────────────────────────────────
 const images = []; // { file, url }
@@ -189,7 +250,7 @@ $('feedback-form').addEventListener('submit', async (ev) => {
   }
 });
 
-// ── Contact ─
+// ── Contact ───────────────────────────────────────────────────────────────────
 // WhatsApp can't say who is writing, so the message names this page and asks for the rest.
 $('contact-whatsapp').href = 'https://wa.me/919731742722?text=' + encodeURIComponent(
   `Hi Jabez, I'm writing from the Overlay home page (${location.origin}/).\nMy name: \nChurch or organisation: \n`);
