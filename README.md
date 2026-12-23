@@ -7,6 +7,22 @@ Live demo: `https://overlay.simplifyed.in`
 > “Freely you have received; freely give.”  
 > - Matthew 10:8
 
+## What It Looks Like
+
+**The control page.** Build the next graphic in Preview (PVW) on the left while the current one stays on air in Program (PGM) on the right. Here a speaker's name is ready to follow John 3:16.
+
+![The Overlay control page: a speaker's name waits in Preview, John 3:16 is on air in Program, and the Fade to Air and Clear buttons sit below them](assets/screens/control-bible.jpg)
+
+**The output.** This is what your video software receives. Key out the green, or use a transparent background, and the graphic sits over your camera.
+
+| Bible verse | Speaker name |
+|---|---|
+| ![Output with John 3:16 and its text in a lower third on key green](docs/images/on-air-verse.png) | ![Output with the name Ruth Abraham, Worship leader, in a yellow lower third on key green](docs/images/on-air-speaker.png) |
+| **Lyrics** | **Ticker** |
+| ![Output with two lines of Amazing Grace in a lower third on key green](docs/images/on-air-lyrics.png) | ![Output with a news ticker along the bottom edge on key green](docs/images/on-air-ticker.png) |
+
+More screenshots: [slides with a camera window](#media-images-and-slides), the [Lyrics Bridge app](#lyrics-bridge-app-over-the-internet) and [output settings](#output-setup).
+
 ## Quick Start
 
 Requires Node.js 20 or newer. Use the lockfile for a reproducible install:
@@ -119,6 +135,10 @@ Recommended runbook:
 
 ### Media (Images and Slides)
 
+![Media mode: a slide fills the right half of Program, and the left half is cut out for the camera](docs/images/media-video-window.png)
+
+*A slide on air with the **Split ◧ video left** layout. The camera shows in the empty half.*
+
 - Load one or more images (PNG, JPEG, WebP, GIF, SVG). Multiple files become a slide deck ordered by file name (`slide-2` before `slide-10`).
 - PowerPoint, Keynote, and Google Slides decks: export the deck as PNG images (PowerPoint: **File → Export → PNG → All Slides**) and select every exported file.
 - Optional **video window**: cut a rectangle out of the image. The window shows the output's key colour, or true transparency in `Transparent` mode, so the switcher's chroma key reveals the camera inside it. Set it any of these ways (the **Video window** panel appears in Media and Lyrics modes):
@@ -171,6 +191,10 @@ Overlay reads the same feed as VerseVIEW's **Stage View** web page (`/stageview/
 #### Lyrics Bridge app (over the internet)
 
 The **Overlay Lyrics Bridge** is a small app for the computer running OpenLP, FreeShow or VerseVIEW. It reads the live slide there and sends it to an Overlay server anywhere on the internet. It connects out over HTTPS, so no port forwarding or firewall change is needed, and server-side following (`LYRICS_INTEGRATION`) can stay off.
+
+<img src="docs/images/lyrics-bridge.png" width="600" alt="The Lyrics Bridge window: connected to Overlay and to OpenLP, showing the live slide, with ATEM media pool, NDI output and Activity sections closed below">
+
+*The bridge window, connected to Overlay and OpenLP and showing the live slide.*
 
 1. In Overlay, open the Lyrics tab, set **Lyrics app** to **Lyrics Bridge app**, and press **Create bridge key**. Copy the key: it is shown only once.
 2. Download the bridge for that computer from the [latest release](https://github.com/jabez4jc/Overlay/releases/latest). On Windows, run `overlay-lyrics-bridge-setup-windows-x64.exe`: it installs for your user (no administrator rights), adds a Start menu shortcut, an optional desktop shortcut, an optional start-at-sign-in shortcut, and an uninstaller in **Settings → Apps**. On a Mac (Apple Silicon or Intel), open `overlay-lyrics-bridge-macos.pkg`: it installs **Overlay Lyrics Bridge** in Applications and the `overlay-lyrics-bridge` Terminal command. On Linux, run the downloaded file. Set up the lyrics app as above (OpenLP's Remote plugin, FreeShow's API, or Remote VerseVIEW on).
@@ -245,6 +269,10 @@ An export cannot be imported back into the same session ID because that session 
 ## Output Setup
 
 `Settings -> Output Setup`
+
+<img src="docs/images/settings-output.png" width="420" alt="Settings: the chroma key choices Blue, Green, Magenta, Custom and Transparent, then Output Setup with the Output URL and the first of 12 overlay styles">
+
+*Choose the key colour, copy the Output URL and pick a style. **Resolution** is further down the same panel.*
 
 ### Resolution
 
