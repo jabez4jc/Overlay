@@ -4,6 +4,20 @@ Free, open-source live graphics for churches and events. Put Bible verses, lyric
 
 **Use it now:** <https://overlay.simplifyed.in> (nothing to install, no account)
 
+<p align="center">
+  <a href="https://github.com/jabez4jc/Overlay/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jabez4jc/Overlay?label=release&color=2ea44f"></a>
+  <a href="https://github.com/jabez4jc/Overlay/actions/workflows/deploy.yml"><img alt="Test status" src="https://img.shields.io/github/actions/workflow/status/jabez4jc/Overlay/deploy.yml?branch=main&label=tests"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-blue"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-setup-windows-x64.exe"><img alt="Download Lyrics Bridge for Windows" src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge"></a>
+  <a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-macos.pkg"><img alt="Download Lyrics Bridge for macOS" src="https://img.shields.io/badge/Download-macOS-000000?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/jabez4jc/Overlay/releases/latest/download/overlay-lyrics-bridge-linux-x64"><img alt="Download Lyrics Bridge for Linux" src="https://img.shields.io/badge/Download-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white"></a>
+  <br>
+  <sub>Downloads are for the optional <a href="#lyrics-bridge-app-over-the-internet">Lyrics Bridge app</a>. Overlay itself runs in your browser.</sub>
+</p>
+
 ![The Overlay control page: a speaker's name waits in Preview, John 3:16 is on air in Program, and the Fade to Air and Clear buttons sit below them](assets/screens/control-bible.jpg)
 
 *Build the next graphic in Preview while the current one stays on air in Program.*
