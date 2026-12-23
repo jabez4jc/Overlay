@@ -102,7 +102,10 @@
         <img class="gfx" data-gfx="speaker" src="assets/screens/graphic-speaker.png" width="1216" height="308" alt="Overlay graphic with a speaker’s name, Ruth Abraham, and role, Worship leader." />
         <img class="gfx" data-gfx="lyrics" src="assets/screens/graphic-lyrics.png" width="2064" height="320" alt="Overlay graphic with two lines of Amazing Grace." />
       </div>
-      <img class="gfx gfx-ticker" data-gfx="ticker" src="assets/screens/graphic-ticker.png" width="2560" height="136" alt="Overlay ticker with church announcements along the bottom of the screen." />
+      <div class="gfx gfx-ticker" data-gfx="ticker">
+        <strong>News</strong>
+        <div class="ticker-view"><span id="ticker-text">Welcome to church. Coffee is served in the hall after the service • Youth meeting on Friday at 7 pm • Family worship night this Sunday</span></div>
+      </div>
     </div>
 
     <div class="switcher">
@@ -115,6 +118,11 @@
         </div>
         <button type="button" class="key" id="key-btn" aria-pressed="false">Key out the green</button>
       </div>
+      <form class="wrap ticker-form" id="ticker-form" hidden>
+        <label for="ticker-input">Try your own message</label>
+        <input id="ticker-input" class="input" type="text" maxlength="200" autocomplete="off" required value="Welcome to church. Coffee is served in the hall after the service • Youth meeting on Friday at 7 pm • Family worship night this Sunday" />
+        <button type="submit" class="key">Take</button>
+      </form>
     </div>
   </main>
 </div>

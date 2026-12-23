@@ -110,7 +110,26 @@ const takes = [...document.querySelectorAll('[data-take]')];
 takes.forEach((button) => button.addEventListener('click', () => {
   takes.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
   document.querySelectorAll('.gfx').forEach((g) => g.classList.toggle('on', g.dataset.gfx === button.dataset.take));
+  $('ticker-form').hidden = button.dataset.take !== 'ticker';
+  if (button.dataset.take === 'ticker') runTicker();
 }));
+
+// A working ticker: same motion and default speed as the output (showTicker in js/output.js).
+const TICKER_SPEED = 140; // px per second
+function runTicker() {
+  const text = $('ticker-text');
+  text.style.animation = 'none';
+  const travel = text.offsetWidth; // includes a lead-in as wide as the bar; reading it also restarts the scroll
+  text.style.animation = '';
+  text.style.animationDuration = Math.max(4, travel / TICKER_SPEED) + 's';
+}
+$('ticker-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const message = $('ticker-input').value.trim();
+  if (!message) return;
+  $('ticker-text').textContent = message;
+  runTicker();
+});
 $('key-btn').addEventListener('click', (ev) => {
   const keyed = $('hero').classList.toggle('keyed');
   ev.currentTarget.textContent = keyed ? 'Bring the green back' : 'Key out the green';
